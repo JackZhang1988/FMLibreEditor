@@ -96,7 +96,7 @@ pub use export::{ChangeRow, ExportFormat, ExportHeader, Exported, export_changes
 pub use familiarity::{Familiarity, TacticsPlan, TacticsSet, TrainingHistory};
 pub use filter::{
     AttributeBound, ClubFilter, PlayerFilter, PlayerListFilter, PlayerOrder, PlayerSort, StaffFilter, StaffOrder,
-    StaffSort, sort_players, sort_staff,
+    StaffSort, StrongFoot, sort_players, sort_staff,
 };
 pub use fixtures::{FixtureError, Fixtures, Match};
 pub use game::{GAME_EXE, GAME_PLUGIN, GameInfo, Storefront};
@@ -120,7 +120,7 @@ pub use national::{
 pub use next_sale::{ClubSaleShares, NextSale, NextSaleError, OWED, OwedClubs, PAID, SaleShare};
 pub use object_pool::ObjectPool;
 pub use players::{
-    Nation, PLAYABLE_RATING, PlayerIndex, PlayerSummary, fill_secondary_nations, is_woman, nations, read_players,
+    Nation, PLAYABLE_RATING, PlayerIndex, PlayerSummary, TieNames, fill_tie_names, is_woman, nations, read_players,
 };
 pub use prize_money::{
     Competition, CompetitionPrizes, MOST_PRIZE, PrizeAmount, PrizeChange, PrizeEdit, PrizeError, PrizeMoney,
@@ -132,7 +132,9 @@ pub use profile::{
     layout_for, layout_lender, layout_of, profile_for, profile_text,
 };
 pub use recipes::{Kept, LeftOut, RECIPES, Recipe, RecipeError, RecipePlan, Subject, recipe};
-pub use relations::{HOMEGROWN_RULES, Relation, RelationPlan, RelationSet, Tie, TieTarget, secondary_nation_names};
+pub use relations::{
+    HOMEGROWN_RULES, Relation, RelationPlan, RelationSet, Tie, TieTarget, secondary_nation_names, trained_names,
+};
 pub use retirement::{PlannedRetirement, RetirementPlan, RetirementSet};
 pub use rules::{
     CompetitionRules, MOST_RULE_VALUE, RecordedRule, Registration, RuleChange, RuleEdit, RuleError, RulePlaces,

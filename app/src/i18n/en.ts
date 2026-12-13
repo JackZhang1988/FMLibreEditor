@@ -1001,7 +1001,29 @@ export const en = {
       /** The nation filter's small "2" button: its name, and its hover text while it is pressed. */
       nationSecondary: "Also match secondary nationality",
       nationSecondaryActive: "Secondary nationality included",
+      /** The button that shows the rest of the fields, and the one that hides them again. */
+      more: "More filters",
+      fewer: "Fewer filters",
+      /** The chips of the filters in effect, in the head of the bar: their name for assistive technology, the hover
+          text that takes one away, and how a chip names its value. */
+      chips: "Filters in effect",
+      removeChip: (label: string) => `Remove the filter: ${label}`,
+      chipValue: (label: string, value: string) => `${label}: ${value}`,
+      /** The row under a picker's box when nothing matches what was typed. */
+      noMatch: "No matches",
+      /** The line under the fields: the list leaves out the players of the clubs the user's managers run. */
+      ownClubHidden: "Players of the clubs you manage are left out.",
+      ownClubShow: "Show them",
       clear: "Clear",
+      /** The headings of the filter groups. */
+      groups: {
+        general: "General",
+        ability: "Ability",
+        physical: "Physical",
+        nationClub: "Nation & club",
+        health: "Health",
+        contract: "Contract",
+      },
       /** The entry of the position select that is no filter. */
       any: "Any",
       position: "Position",
@@ -1015,14 +1037,39 @@ export const en = {
       /** The hint in an empty age input. */
       minPlaceholder: "Min",
       maxPlaceholder: "Max",
-      minCurrentAbility: "Min CA",
-      minCurrentAbilityTitle: "Minimum current ability",
-      minPotentialAbility: "Min PA",
-      minPotentialAbilityTitle: "Minimum potential ability",
+      currentAbility: "CA",
+      currentAbilityTitle: "Current ability",
+      potentialAbility: "PA",
+      potentialAbilityTitle: "Potential ability",
       minValue: "Min value",
       maxValue: "Max value",
+      /** Bounds on his height in centimetres, and on his wage in pounds a week. */
+      height: "Height",
+      minHeight: "Minimum height",
+      maxHeight: "Maximum height",
+      wage: "Wage",
+      /** Part of the name of a nation he was trained in, and of a club he was trained at. */
+      homegrownNation: "Homegrown nation",
+      homegrownClub: "Homegrown club",
+      /** Also shows the players of the clubs the user's human managers run, whom the list leaves out by default. */
+      includeOwnClub: "Include my club",
+      /** His stronger foot: the select's name, and its choices after `any`. */
+      strongFoot: "Strong foot",
+      footLeft: "Left",
+      footRight: "Right",
+      injured: "Injured",
+      injuredOnly: "Injured only",
+      notInjuredOnly: "Not injured only",
+      banned: "Banned",
+      bannedOnly: "Banned only",
+      notBannedOnly: "Not banned only",
+      /** Traits (preferred moves) to keep: at least one of the ones picked. */
+      traits: "Traits",
+      traitsTitle: "Preferred moves: match players with at least one of the ones chosen",
+      traitsPick: "Trait",
+      traitsAdd: "Add trait",
+      traitsRemove: (name: string) => (name ? `Remove ${name}` : "Remove this row"),
       /** The hint in an empty ability input: what it accepts. */
-      abilityPlaceholder: "1–200",
       nation: "Nation",
       club: "Club",
       freeAgentsOnly: "Free agents only",

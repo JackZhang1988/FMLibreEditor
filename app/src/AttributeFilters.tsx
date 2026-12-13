@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { ATTRIBUTE_LABELS, playerListText, profileText, STAFF_ATTRIBUTE_LABELS } from "./labels";
 import { FEET, GOALKEEPING, HIDDEN, MENTAL, PHYSICAL, TECHNICAL } from "./playerAttributes";
 import { isRecord } from "./restore";
+import { Picker, type Suggestion } from "./Suggest";
 import type { AttributeBound } from "./types";
 
 const text = playerListText.filters;
@@ -106,38 +107,48 @@ interface AttributeFiltersProps {
 }
 
 /**
- * Bounds on attributes, across the filter panel: a row each, with the attribute, the least and the most it may be, and
- * a button that takes the row away; then a button for one more row.
+ * Bounds on attributes, across the filter panel: a heading with a button for one more row beside it, then a row each,
+ * with the attribute, the least and the most it may be, and a button that takes the row away.
  */
 export function AttributeFilters({ rows, choices, onChange }: AttributeFiltersProps) {
-  const heading = useId();
+  const id = useId();
   // A row the button just added gets keyboard focus; rows that come back with the panel do not take it.
   const [added, setAdded] = useState(false);
   const set = (index: number, row: AttributeRow) => onChange(rows.map((old, i) => (i === index ? row : old)));
   const name = (key: string) => choices.labels[key] ?? key;
+  const options: Suggestion[] = choices.groups.flatMap((group) =>
+    group.keys.map((key) => ({ value: key, label: name(key), group: group.label })),
+  );
+  const add =
+    rows.length < MAX_ROWS ? (
+      <button
+        type="button"
+        className="bound-add"
+        onClick={() => {
+          setAdded(true);
+          onChange([...rows, { key: "", min: "", max: "" }]);
+        }}
+      >
+        {text.attributes.add}
+      </button>
+    ) : null;
 
   return (
-    <div className="filter-attributes" role="group" aria-labelledby={heading}>
-      <span id={heading}>{text.attributes.heading}</span>
+    <div className="filter-attributes" role="group" aria-labelledby={id}>
+      <div className="filter-attributes-head">
+        <span id={id}>{text.attributes.heading}</span>
+        {add}
+      </div>
       {rows.map((row, index) => (
         <div key={index} className="attribute-bound">
-          <select
-            aria-label={text.attributes.attribute}
-            autoFocus={added && index === rows.length - 1}
+          <Picker
+            label={text.attributes.attribute}
             value={row.key}
-            onChange={(e) => set(index, { ...row, key: e.currentTarget.value })}
-          >
-            <option value="">{text.attributes.pick}</option>
-            {choices.groups.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.keys.map((key) => (
-                  <option key={key} value={key}>
-                    {name(key)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+            options={options}
+            onChange={(key) => set(index, { ...row, key })}
+            placeholder={text.attributes.pick}
+            autoFocus={added && index === rows.length - 1}
+          />
           <input
             type="number"
             min={SCALE.min}
@@ -170,18 +181,6 @@ export function AttributeFilters({ rows, choices, onChange }: AttributeFiltersPr
           </button>
         </div>
       ))}
-      {rows.length < MAX_ROWS && (
-        <button
-          type="button"
-          className="bound-add"
-          onClick={() => {
-            setAdded(true);
-            onChange([...rows, { key: "", min: "", max: "" }]);
-          }}
-        >
-          {text.attributes.add}
-        </button>
-      )}
     </div>
   );
 }

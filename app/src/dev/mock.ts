@@ -1218,6 +1218,11 @@ staff.push(
   },
 );
 
+/** The clubs the fixture's human managers run: the player list leaves their players out by default, as the real one. */
+const humanClubs = new Set(
+  staff.flatMap((member) => (member.isHuman && member.clubUid !== null ? [member.clubUid] : [])),
+);
+
 /** Made-up but self-consistent profile for a fixture member of staff. */
 function staffDetails(member: StaffSummary): StaffDetails {
   const next = random(member.uid);
@@ -4871,27 +4876,59 @@ function holds(bound: AttributeBound, value: number | undefined): boolean {
 
 /** The player filter of the real command: fields that are not set match everyone. */
 function matchesPlayerFilter(p: PlayerSummary, f: PlayerFilter): boolean {
-  // The listings and the attributes are in the profile, made only when a filter asks for them.
-  const needsDetails = f.transferListed || f.loanListed || (f.attributes?.length ?? 0) > 0;
+  // The listings, the attributes and the values a filter asks for are in the profile, made only when one asks for them.
+  const needsDetails =
+    f.transferListed ||
+    f.loanListed ||
+    (f.attributes?.length ?? 0) > 0 ||
+    f.minHeight !== undefined ||
+    f.maxHeight !== undefined ||
+    f.minWage !== undefined ||
+    f.maxWage !== undefined ||
+    f.injured !== undefined ||
+    f.banned !== undefined ||
+    (f.traits?.length ?? 0) > 0 ||
+    f.strongFoot !== undefined ||
+    f.homegrownNation !== undefined ||
+    f.homegrownClub !== undefined;
   const d = needsDetails ? details(p) : null;
+  const height = d?.heightCm;
+  const wage = d?.contract?.wage ?? null;
+  const trained = (kind: TieKind) => (d?.ties ?? []).filter((tie) => tie.tie === kind);
+  const leftFoot = d?.attributes.left_foot?.value ?? 0;
+  const rightFoot = d?.attributes.right_foot?.value ?? 0;
   return (
     (f.position === undefined || p.positions.includes(f.position)) &&
     (f.minAge === undefined || (p.age !== null && p.age >= f.minAge)) &&
     (f.maxAge === undefined || (p.age !== null && p.age <= f.maxAge)) &&
     (f.minCurrentAbility === undefined || p.currentAbility >= f.minCurrentAbility) &&
+    (f.maxCurrentAbility === undefined || p.currentAbility <= f.maxCurrentAbility) &&
     (f.minPotentialAbility === undefined || p.potentialAbility >= f.minPotentialAbility) &&
+    (f.maxPotentialAbility === undefined || p.potentialAbility <= f.maxPotentialAbility) &&
     (f.minValue === undefined || (p.value !== null && p.value >= f.minValue)) &&
     (f.maxValue === undefined || (p.value !== null && p.value <= f.maxValue)) &&
+    (f.minHeight === undefined || (height !== undefined && height >= f.minHeight)) &&
+    (f.maxHeight === undefined || (height !== undefined && height <= f.maxHeight)) &&
+    (f.minWage === undefined || (wage !== null && wage >= f.minWage)) &&
+    (f.maxWage === undefined || (wage !== null && wage <= f.maxWage)) &&
     (contains(p.nation, f.nation) ||
       (f.nationSecondary === true &&
         details(p).ties.some((tie) => tie.tie === "nationality" && contains(tie.name, f.nation)))) &&
     contains(p.club, f.club) &&
     (f.clubUid === undefined || p.clubUid === f.clubUid) &&
+    (f.excludeOwnClub !== true || p.clubUid === null || !humanClubs.has(p.clubUid)) &&
     (!f.freeAgents || p.club === null) &&
     (f.contractExpiresBy === undefined ||
       (p.contractExpires !== null && dayNumber(p.contractExpires) <= dayNumber(f.contractExpiresBy))) &&
     (!f.transferListed || d?.contract?.transferListed === true) &&
     (!f.loanListed || d?.contract?.loanListed === true) &&
+    (f.homegrownNation === undefined || trained("trainedInNation").some((tie) => contains(tie.name, f.homegrownNation))) &&
+    (f.homegrownClub === undefined || trained("trainedAtClub").some((tie) => contains(tie.name, f.homegrownClub))) &&
+    (f.strongFoot === undefined ||
+      (f.strongFoot === "left" ? leftFoot > rightFoot : f.strongFoot === "right" && rightFoot > leftFoot)) &&
+    (f.injured === undefined || ((d?.injuries.length ?? 0) > 0) === f.injured) &&
+    (f.banned === undefined || ((d?.bans.length ?? 0) > 0) === f.banned) &&
+    (f.traits === undefined || f.traits.length === 0 || f.traits.some((bit) => (d?.traits ?? []).includes(bit))) &&
     (f.women === undefined || isWoman(p.uid) === f.women) &&
     (f.madeByGame === undefined || madeByGame(p.uid) === f.madeByGame) &&
     (f.attributes ?? []).every((bound) => holds(bound, d?.attributes[bound.key]?.value))
@@ -4978,7 +5015,9 @@ function matchesStaffFilter(s: StaffSummary, f: StaffFilter): boolean {
     (f.minAge === undefined || (s.age !== null && s.age >= f.minAge)) &&
     (f.maxAge === undefined || (s.age !== null && s.age <= f.maxAge)) &&
     (f.minCurrentAbility === undefined || s.currentAbility >= f.minCurrentAbility) &&
+    (f.maxCurrentAbility === undefined || s.currentAbility <= f.maxCurrentAbility) &&
     (f.minPotentialAbility === undefined || s.potentialAbility >= f.minPotentialAbility) &&
+    (f.maxPotentialAbility === undefined || s.potentialAbility <= f.maxPotentialAbility) &&
     contains(s.nation, f.nation) &&
     contains(s.club, f.club) &&
     (f.clubUid === undefined || s.clubUid === f.clubUid) &&
@@ -5281,6 +5320,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         // The fixtures know who is a woman, and whom the game made, as a layout that places those flags does.
         genderKnown: true,
         madeByGameKnown: true,
+        ownsClubs: true,
         arrangesTransfers: true,
         arrangesLoans: true,
         arrangesSellOn: true,

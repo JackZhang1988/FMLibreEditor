@@ -707,9 +707,19 @@ impl PlayerSummary {
             }
             return;
         }
+        // A preferred move: one bit of the mask the list's filter reads.
+        if let Some(bit) = field.strip_prefix("trait.").and_then(|n| n.parse::<u8>().ok()) {
+            if bit < 64 {
+                let mask = 1u64 << bit;
+                self.traits = if value != 0 { self.traits | mask } else { self.traits & !mask };
+            }
+            return;
+        }
         match field {
             "current_ability" => self.current_ability = value as u16,
             "potential_ability" => self.potential_ability = value as i16,
+            "height" => self.height_cm = value as u16,
+            "contract.wage" => self.wage = Some(value as i32),
             "contract.expires" => self.contract_expires = FmDate::from_number(value),
             // The age follows from the game's date, which the caller has (see `note_birth`).
             "date_of_birth" => self.date_of_birth = FmDate::from_number(value),
@@ -1861,28 +1871,13 @@ mod tests {
         let mut player = PlayerSummary {
             uid: 1,
             name: "A".to_owned(),
-            full_name: None,
-            date_of_birth: None,
             age: None,
-            nation: None,
-            nation_uid: None,
-            club: None,
-            club_uid: None,
             positions: vec!["st"],
-            contract_expires: None,
             current_ability: 120,
             potential_ability: 150,
             position_ratings,
-            nation_address: 0,
-            secondary_nations: Vec::new(),
             attributes: vec![10; crate::ATTRIBUTE_GROUPS.iter().map(|(_, keys)| keys.len()).sum()],
-            transfer_listed: false,
-            loan_listed: false,
-            transfer_value: None,
-            woman: None,
-            made_by_game: None,
-            address: 0,
-            shift: 0,
+            ..PlayerSummary::test(1, "A")
         };
         player.note_change("current_ability", 130);
         player.note_change("potential_ability", 160);
@@ -1890,11 +1885,18 @@ mod tests {
         player.note_change("attribute.finishing", 18);
         player.note_change("contract.transfer_listed", 1);
         player.note_change("contract.expires", 20290630);
+        player.note_change("contract.wage", 12_000);
+        player.note_change("height", 184);
+        player.note_change("trait.7", 1);
+        player.note_change("trait.7", 0);
+        player.note_change("trait.61", 1);
         assert_eq!(player.attributes[crate::filter::player_attribute("finishing").unwrap()], 18);
         assert!(player.transfer_listed && !player.loan_listed);
         assert_eq!((player.current_ability, player.potential_ability), (130, 160));
         assert_eq!(player.positions, ["dc", "st"]);
         assert_eq!(player.contract_expires, Some(FmDate { year: 2029, month: 6, day: 30 }));
+        assert_eq!((player.wage, player.height_cm), (Some(12_000), 184));
+        assert_eq!(player.traits, 1 << 61);
         player.note_change("position.st", 10);
         assert_eq!(player.positions, ["dc"]);
 

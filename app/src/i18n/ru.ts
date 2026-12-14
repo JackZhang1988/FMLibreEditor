@@ -1971,7 +1971,9 @@ export const ru: Strings = {
       time: "Время",
       name: "Имя",
       field: "Поле",
-      change: "Изменение",
+      before: "До",
+      after: "После",
+      lasts: "Срок",
       status: "Статус",
     },
     kinds: { player: "Игрок", staff: "Персонал", club: "Клуб", nationalTeam: "Сборная", competition: "Турнир" },
@@ -1996,7 +1998,7 @@ export const ru: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Поиск изменений по имени, UID, полю или клубу",
+    searchPlaceholder: "Поиск изменений по имени, UID, полю, клубу или заметке",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Сеанс",
     sessions: { all: "Все", this: "Этот сеанс", earlier: "Прошлые сеансы" },
@@ -2015,6 +2017,31 @@ export const ru: Strings = {
     batchMatching: (matching, total) => `Совпадений: ${format(matching)} из ${format(total)}`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Нет изменений, подходящих под поиск и фильтры.",
+
+    lasting: { save: "В сохранении", season: "Этот сезон", open: "Пока открыто" },
+    lastingTitle: {
+      save: "Остаётся, когда игра сохранится.",
+      season: "Пока игра не подготовит следующий сезон.",
+      open: "Игра возвращает своё значение при загрузке сохранения; приложение пишет это снова, пока подключено.",
+    },
+    addNote: "Добавить заметку",
+    editNote: "Изменить заметку",
+    pickAll: "Выбрать все показанные изменения",
+    pickChange: "Выбрать это изменение",
+    picked: (count: number) => `Выбрано: ${format(count)}`,
+    undoPicked: "Отменить выбранные",
+    clearPicked: "Сбросить",
+    redo: "Повторить",
+    redoTitle: "Записывает значение снова, как новое изменение.",
+    mark: "Метка",
+    markPlaceholder: "Название метки",
+    addMark: "Добавить",
+    markSince: (count: number) => `После неё: ${changes(count)}`,
+    undoSince: "Отменить после метки",
+    undoSinceTitle: "Отменяет то, что редактор записал после этой метки. Сделанное игрой за это время остаётся.",
+    removeMark: "Удалить метку",
+    undoUntilLoad: "Отменить можно, пока игра не загрузит сохранение или приложение не закроется.",
+    undoUntilMove: "Отменить можно, пока игра не проведёт это на следующий день.",
   },
 
   export: {
@@ -3498,6 +3525,8 @@ export const ru: Strings = {
     hintMove: "Перемещение",
     hintOpen: "Открыть",
     hintClose: "Закрыть",
+    undoLast: "Отменить последнее изменение",
+    redo: "Повторить",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

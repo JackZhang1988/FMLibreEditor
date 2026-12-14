@@ -3,11 +3,13 @@
 // earlier move, say) stays as history. A mass edit is one row, with an Undo of the whole mass edit and a toggle that
 // opens its changes. One mass edit can log thousands of changes, so the list, and the changes of a mass edit that is
 // open, are shown a page at a time. The history can grow long, so the list has a search and filters, and what they
-// leave can be exported to a CSV file; a mass edit with a change they leave is listed, opened on those.
+// leave can be exported to a CSV file; a mass edit with a change they leave is listed, opened on those. A change can
+// have a note of the user's, several can be picked and undone together, an undone one can be written again (Redo), and
+// marks the user puts in the history sit among the changes, each with an Undo of what was written since.
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "./api";
-import { changeWords, exportRow } from "./changeText";
+import { changeWords, exportRow, lasting } from "./changeText";
 import {
   type ChangeFilter,
   isFiltering,
@@ -19,14 +21,27 @@ import {
   searchTexts,
   SESSION_CHOICES,
 } from "./changeFilter";
-import { changeLog, clearHistory, isStoredFiner, undoBatch, undoChange } from "./editing";
+import {
+  addMark,
+  changeLog,
+  changeMarks,
+  clearHistory,
+  isStoredFiner,
+  noteChange,
+  redoChange,
+  removeMark,
+  undoBatch,
+  undoChange,
+  undoChanges,
+  undoSinceMark,
+} from "./editing";
 import { CSV_FORMATS, ExportToggle, type ExportJob } from "./ExportDialog";
 import { fieldTable } from "./fieldTables";
 import { describeError, formatDateTime, formatTime } from "./format";
 import { changesText as text, exportText, fieldLabel, massEditText, profileText, valueChange } from "./labels";
 import { undoFailureLines } from "./massDraft";
 import { restored, useSnapshot } from "./restore";
-import type { EditEntity, EditField, ExportReport, LoggedChange } from "./types";
+import type { BatchUndo, EditEntity, EditField, ExportReport, LoggedChange, MarkInfo } from "./types";
 
 /**
  * The change log of the career the game has loaded: this connection's changes and the earlier ones from the app's
@@ -99,7 +114,11 @@ function useFieldIndex(): { fields: ReadonlyMap<string, EditField> | null; error
 const PAGE_SIZE = 100;
 
 /** The columns of the table, for a cell that spans them all. */
-const COLUMNS = 5;
+const COLUMNS = 8;
+
+/** The most a note on a change, and a mark's name, hold. */
+const NOTE_LENGTH = 80;
+const MARK_LENGTH = 60;
 
 /**
  * How many rows the mass edits of a page that open by themselves (see `autoOpened`) may put under their rows at the
@@ -140,8 +159,41 @@ interface Batch {
   fields: string[];
 }
 
-/** A row of the list: a change that was made on its own, or a whole mass edit. */
-type Entry = { kind: "change"; change: LoggedChange } | { kind: "batch"; batch: Batch };
+/** A row of the list: a change that was made on its own, a whole mass edit, or a mark the user put in the history. */
+type Entry =
+  | { kind: "change"; change: LoggedChange }
+  | { kind: "batch"; batch: Batch }
+  | { kind: "mark"; mark: MarkInfo };
+
+/** When the change or the mass edit of `entry` was written: a mass edit is as old as its newest change. */
+const writtenAt = (entry: Entry): number =>
+  entry.kind === "change" ? entry.change.at : entry.kind === "batch" ? entry.batch.changes[0].at : entry.mark.at;
+
+/**
+ * `entries` (newest first) with `marks` (newest first) among them, each where it was put: after the changes written
+ * since, before those written earlier.
+ */
+function withMarks(entries: readonly Entry[], marks: readonly MarkInfo[]): Entry[] {
+  const rows: Entry[] = [];
+  let next = 0;
+  for (const entry of entries) {
+    while (next < marks.length && marks[next].at > writtenAt(entry)) {
+      rows.push({ kind: "mark", mark: marks[next++] });
+    }
+    rows.push(entry);
+  }
+  for (; next < marks.length; next++) {
+    rows.push({ kind: "mark", mark: marks[next] });
+  }
+  return rows;
+}
+
+/** Whether `change` can be picked to be undone with others: one made on its own, not undone, that Undo takes back. */
+const isPickable = (change: LoggedChange): boolean =>
+  change.batch === null && change.undoneAt === null && change.undoable;
+
+/** No change picked. */
+const NO_PICKS: ReadonlySet<number> = new Set();
 
 /**
  * The mass edits among `entries`, the rows of the page on show, that are open until the user opens or closes them:
@@ -277,6 +329,21 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
   // How the mass edits were opened or closed, by batch.
   const [views, setViews] = useState<Partial<Record<number, BatchView>>>({});
   const tableWrap = useRef<HTMLDivElement>(null);
+  // The changes picked to be undone together, for the log they were picked in: reading the log again drops them.
+  const [picks, setPicks] = useState<{ log: LoggedChange[]; ids: ReadonlySet<number> }>({ log, ids: NO_PICKS });
+  const picked = picks.log === log ? picks.ids : NO_PICKS;
+  const setPicked = (ids: ReadonlySet<number>) => setPicks({ log, ids });
+  // What undoing the picked changes did, shown in the toolbar until changes are picked again.
+  const [pickedOutcome, setPickedOutcome] = useState<BatchOutcome | null>(null);
+  // The marks in the history, newest first, read with the log; why they could not be read or changed.
+  const [marks, setMarks] = useState<MarkInfo[]>([]);
+  const [markError, setMarkError] = useState<string | null>(null);
+  // What undoing since a mark did, by mark: it is shown on the mark's row.
+  const [markOutcomes, setMarkOutcomes] = useState<Record<number, BatchOutcome>>({});
+  // The form for a new mark: whether it is open, and the name typed in it.
+  const [marking, setMarking] = useState(false);
+  const [markName, setMarkName] = useState("");
+  const markButton = useRef<HTMLButtonElement>(null);
 
   const filtering = isFiltering(filter);
   const searching = isSearching(filter);
@@ -286,8 +353,17 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
   const passes = useMemo(() => passingChanges(log, texts, filter), [log, texts, filter]);
   const matching = useMemo(() => (passes === null ? log : log.filter((_, at) => passes[at])), [log, passes]);
   const entries = useMemo(() => entriesOf(log, passes), [log, passes]);
-  const shownPage = withinPages(page, entries.length);
-  const autoOpen = useMemo(() => autoOpened(pageOf(entries, shownPage), filtering), [entries, shownPage, filtering]);
+  // The rows of the list: the marks sit among the changes, but not while a search or a filter is on.
+  const rows = useMemo(() => (filtering ? entries : withMarks(entries, marks)), [entries, marks, filtering]);
+  const shownPage = withinPages(page, rows.length);
+  const shownRows = pageOf(rows, shownPage);
+  const autoOpen = useMemo(() => autoOpened(pageOf(rows, shownPage), filtering), [rows, shownPage, filtering]);
+  // The changes on show that can be picked, for the check box in the head.
+  const pickableOnShow = shownRows.flatMap((entry) =>
+    entry.kind === "change" && isPickable(entry.change) ? [entry.change.id] : [],
+  );
+  const allPicked = pickableOnShow.length > 0 && pickableOnShow.every((id) => picked.has(id));
+  const somePicked = pickableOnShow.some((id) => picked.has(id));
   const undone = useMemo(() => matching.filter((change) => change.undoneAt !== null).length, [matching]);
   // The earlier changes of the whole log, whatever the filter leaves, for the note on what the history holds: how
   // many, and how many of those the game did not hold when the data was last read and that are still to be undone.
@@ -300,13 +376,167 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
     reload();
   }, [reload]);
 
-  const undo = async (change: LoggedChange) => {
-    setUndoing(true);
+  // The marks are read whenever the log is, which is when the view opens and after every change.
+  useEffect(() => {
+    let cancelled = false;
+    changeMarks().then(
+      (read) => {
+        if (!cancelled) {
+          setMarks(read);
+          setMarkError(null);
+        }
+      },
+      (e) => {
+        if (!cancelled) {
+          setMarkError(describeError(e));
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [log]);
+
+  /** Forgets why the last try at `id` failed. */
+  const forgetFailure = (id: number) =>
     setFailures((old) => {
       const rest = { ...old };
-      delete rest[change.id];
+      delete rest[id];
       return rest;
     });
+
+  /** What an undo of several changes came to, worded as a mass edit's; the log is read again after it. */
+  const undoneMany = (done: BatchUndo): BatchOutcome => {
+    const outcome = { undone: done.undone, problems: undoFailureLines(done.failed, log) };
+    if (done.undone > 0) {
+      onUndone();
+    } else {
+      reload();
+    }
+    return outcome;
+  };
+
+  const undoPicked = async () => {
+    const ids = [...picked];
+    setUndoing(true);
+    setPickedOutcome(null);
+    try {
+      const done = await undoChanges(ids);
+      setPicked(NO_PICKS);
+      setPickedOutcome(undoneMany(done));
+    } catch (e) {
+      setPickedOutcome({ error: describeError(e) });
+      reload();
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  /** Picks `id`, or takes it out of the picked changes. */
+  const togglePick = (id: number, on: boolean) => {
+    const next = new Set(picked);
+    if (on) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    setPicked(next);
+    setPickedOutcome(null);
+  };
+
+  /** The check box in the head: picks every change on show that can be, or, when all are picked, none of them. */
+  const pickAllOnShow = () => {
+    const next = new Set(picked);
+    for (const id of pickableOnShow) {
+      if (allPicked) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+    }
+    setPicked(next);
+    setPickedOutcome(null);
+  };
+
+  const redo = async (change: LoggedChange) => {
+    setUndoing(true);
+    forgetFailure(change.id);
+    try {
+      await redoChange(change.id);
+      onUndone();
+    } catch (e) {
+      setFailures((old) => ({ ...old, [change.id]: describeError(e) }));
+      reload();
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  /** Keeps `note` as the user's note about `change`; an empty one takes the note away. */
+  const saveNote = async (change: LoggedChange, note: string) => {
+    if (note === (change.note ?? "")) {
+      return;
+    }
+    forgetFailure(change.id);
+    try {
+      await noteChange(change.id, note);
+      reload();
+    } catch (e) {
+      setFailures((old) => ({ ...old, [change.id]: describeError(e) }));
+    }
+  };
+
+  const putMark = async () => {
+    const name = markName.trim();
+    if (name === "") {
+      return;
+    }
+    try {
+      setMarks(await addMark(name));
+      setMarkError(null);
+      setMarking(false);
+      setMarkName("");
+      markButton.current?.focus();
+    } catch (e) {
+      setMarkError(describeError(e));
+    }
+  };
+
+  const closeMarkForm = () => {
+    setMarking(false);
+    setMarkName("");
+  };
+
+  const dropMark = async (mark: MarkInfo) => {
+    try {
+      setMarks(await removeMark(mark.id));
+      setMarkError(null);
+    } catch (e) {
+      setMarkError(describeError(e));
+    }
+  };
+
+  const undoSince = async (mark: MarkInfo) => {
+    setUndoing(true);
+    setMarkOutcomes((old) => {
+      const rest = { ...old };
+      delete rest[mark.id];
+      return rest;
+    });
+    try {
+      const done = await undoSinceMark(mark.id);
+      setMarkOutcomes((old) => ({ ...old, [mark.id]: undoneMany(done) }));
+    } catch (e) {
+      setMarkOutcomes((old) => ({ ...old, [mark.id]: { error: describeError(e) } }));
+      reload();
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  const undo = async (change: LoggedChange) => {
+    setUndoing(true);
+    forgetFailure(change.id);
     try {
       await undoChange(change.id);
       onUndone();
@@ -358,6 +588,8 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
       await clearHistory();
       setFailures({});
       setOutcomes({});
+      setMarkOutcomes({});
+      setPickedOutcome(null);
       setViews({});
       setPage(0);
       reload();
@@ -395,7 +627,7 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
 
   // Stored values are turned into shown ones with the field tables, so the rows wait for them.
   const ready = fields !== null || fieldsError !== null;
-  const problem = clearError ?? error ?? fieldsError;
+  const problem = clearError ?? error ?? fieldsError ?? markError;
 
   /** What the Export button writes: the changes the search and the filters leave, as the list was when it was pressed. */
   const exportJob = (): ExportJob => {
@@ -420,6 +652,10 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
       failure={failures[change.id]}
       undoing={undoing}
       onUndo={undo}
+      onRedo={redo}
+      onNote={saveNote}
+      picked={picked.has(change.id)}
+      onPick={togglePick}
       inBatch={inBatch}
     />
   );
@@ -435,6 +671,19 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
               ? text.filteredCount(matching.length, log.length, undone)
               : text.count(log.length, undone)}
           </span>
+          {picked.size > 0 ? (
+            <>
+              <span className="count">{text.picked(picked.size)}</span>
+              <button type="button" className="primary" disabled={undoing} onClick={() => void undoPicked()}>
+                {text.undoPicked}
+              </button>
+              <button type="button" disabled={undoing} onClick={() => setPicked(NO_PICKS)}>
+                {text.clearPicked}
+              </button>
+            </>
+          ) : (
+            pickedOutcome !== null && <BatchOutcomeNote outcome={pickedOutcome} />
+          )}
           {confirming ? (
             <>
               <span className="clear-question">{text.confirmClear}</span>
@@ -467,6 +716,39 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
             </>
           ) : (
             <>
+              {marking ? (
+                <form
+                  className="saved-form mark-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void putMark();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.stopPropagation();
+                      closeMarkForm();
+                      markButton.current?.focus();
+                    }
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={markName}
+                    maxLength={MARK_LENGTH}
+                    placeholder={text.markPlaceholder}
+                    aria-label={text.markPlaceholder}
+                    spellCheck={false}
+                    onChange={(e) => setMarkName(e.currentTarget.value)}
+                  />
+                  <button type="submit" disabled={markName.trim() === ""}>
+                    {text.addMark}
+                  </button>
+                </form>
+              ) : (
+                <button type="button" ref={markButton} className="mark-button" onClick={() => setMarking(true)}>
+                  {text.mark}
+                </button>
+              )}
               <ExportToggle
                 title={exportText.changes.buttonTitle}
                 disabled={!ready || log.length === 0}
@@ -555,18 +837,46 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
           <table className="grid changes-grid">
             <thead>
               <tr>
-                <th>{text.columns.time}</th>
-                <th>{text.columns.name}</th>
-                <th>{text.columns.field}</th>
-                <th>{text.columns.change}</th>
-                <th>{text.columns.status}</th>
+                <th className="col-pick">
+                  <input
+                    type="checkbox"
+                    ref={(box) => {
+                      if (box) {
+                        box.indeterminate = somePicked && !allPicked;
+                      }
+                    }}
+                    checked={allPicked}
+                    disabled={pickableOnShow.length === 0 || undoing}
+                    aria-label={text.pickAll}
+                    onChange={pickAllOnShow}
+                  />
+                </th>
+                <th className="col-time">{text.columns.time}</th>
+                <th className="col-person">{text.columns.name}</th>
+                <th className="col-field">{text.columns.field}</th>
+                <th className="col-before">{text.columns.before}</th>
+                <th className="col-after">{text.columns.after}</th>
+                <th className="col-lasts">{text.columns.lasts}</th>
+                <th className="col-status">{text.columns.status}</th>
               </tr>
             </thead>
             <tbody>
               {ready &&
-                pageOf(entries, shownPage).map((entry) => {
+                shownRows.map((entry) => {
                   if (entry.kind === "change") {
                     return changeRow(entry.change, false);
+                  }
+                  if (entry.kind === "mark") {
+                    return (
+                      <MarkRow
+                        key={`mark-${entry.mark.id}`}
+                        mark={entry.mark}
+                        undoing={undoing}
+                        outcome={markOutcomes[entry.mark.id]}
+                        onUndo={(mark) => void undoSince(mark)}
+                        onRemove={(mark) => void dropMark(mark)}
+                      />
+                    );
                   }
                   const { batch } = entry;
                   const opened = isOpen(batch.id);
@@ -607,9 +917,9 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
           {ready && log.length === 0 && <p className="empty">{text.empty}</p>}
           {ready && log.length > 0 && entries.length === 0 && <p className="empty">{text.noMatches}</p>}
         </div>
-        {ready && pageCount(entries.length) > 1 && (
+        {ready && pageCount(rows.length) > 1 && (
           <div className="pager-bar">
-            <Pager label={text.pages} page={shownPage} total={entries.length} onPage={showPage} />
+            <Pager label={text.pages} page={shownPage} total={rows.length} onPage={showPage} />
           </div>
         )}
       </section>
@@ -685,10 +995,12 @@ function BatchRow({ batch, open, filtering, undoing, outcome, onToggle, onUndo }
 
   return (
     <tr className={batch.remaining === 0 ? "batch-row undone" : "batch-row"}>
+      {/* A mass edit is undone as a whole, with its own button: it is not picked. */}
+      <td className="col-pick" />
       <td className="date" title={formatDateTime(newest.at)}>
         {earlier ? formatDateTime(newest.at) : formatTime(newest.at)}
       </td>
-      <td className="col-person col-batch" colSpan={3}>
+      <td className="col-person col-batch" colSpan={2}>
         <div className="name">
           {batch.fields.join(", ")}
           <span className="tag kind">{text.kinds[batch.entity]}</span>
@@ -705,6 +1017,10 @@ function BatchRow({ batch, open, filtering, undoing, outcome, onToggle, onUndo }
         )}
         {batch.notInGame > 0 && <div className="sub in-game missing">{text.batchNotInGame(batch.notInGame)}</div>}
       </td>
+      {/* Its values are those of its changes, shown when it is opened. */}
+      <td />
+      <td />
+      <td />
       <td className="col-status">
         <div className="row-actions">
           {batch.undoable > 0 && (
@@ -740,20 +1056,40 @@ interface ChangeRowProps {
   /** Whether any undo is under way: one at a time. */
   undoing: boolean;
   onUndo: (change: LoggedChange) => void;
+  /** Writes the value of the change again, once it is undone. */
+  onRedo: (change: LoggedChange) => void;
+  /** Keeps the user's note about the change (empty: none). */
+  onNote: (change: LoggedChange, note: string) => Promise<void>;
+  /** Whether it is picked to be undone with others, and what picks it or takes it out. */
+  picked: boolean;
+  onPick: (id: number, on: boolean) => void;
   /** Whether it is shown under the row of the mass edit it is part of. */
   inBatch: boolean;
 }
 
-function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeRowProps) {
+function ChangeRow(props: ChangeRowProps) {
+  const { change, field, failure, undoing, onUndo, onRedo, onNote, picked, onPick, inBatch } = props;
   const label = fieldLabel(change.entity, change.field);
   // An attribute or a percentage is stored on a finer scale than it is shown: its hover text has the values as stored.
   const storedNote = isStoredFiner(field) ? text.stored(valueChange(change.old, change.new)) : undefined;
   const className = [change.undoneAt !== null && "undone", inBatch && "in-batch"].filter(Boolean).join(" ");
   // What the row says of the change: its values as shown, and the notes under them (see `changeWords`).
   const words = changeWords(change, field);
+  const lasts = lasting(change);
 
   return (
     <tr className={className || undefined}>
+      <td className="col-pick">
+        {!inBatch && isPickable(change) && (
+          <input
+            type="checkbox"
+            checked={picked}
+            disabled={undoing}
+            aria-label={text.pickChange}
+            onChange={(e) => onPick(change.id, e.currentTarget.checked)}
+          />
+        )}
+      </td>
       <td className="date" title={formatDateTime(change.at)}>
         {change.earlier ? formatDateTime(change.at) : formatTime(change.at)}
       </td>
@@ -767,18 +1103,24 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
             </span>
           )}
         </div>
-        <div className="sub uid">
+        <ChangeNote change={change} onSave={onNote}>
           {change.entity === "staff" ? profileText.id : profileText.uid} {change.uid}
-        </div>
+        </ChangeNote>
       </td>
       <td className="col-field">{label}</td>
       <td className="change-value" title={storedNote}>
-        {words.text}
-        {words.notes.map((note) => (
+        {words.from}
+      </td>
+      <td className="change-value" title={storedNote}>
+        {words.to}
+        {[...(words.summary === null ? [] : [words.summary]), ...words.notes].map((note) => (
           <div key={note} className="sub">
             {note}
           </div>
         ))}
+      </td>
+      <td className="col-lasts">
+        <span data-tip={text.lastingTitle[lasts]}>{text.lasting[lasts]}</span>
       </td>
       <td className="col-status">
         <div className="row-actions">
@@ -793,8 +1135,15 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
               </span>
             )
           ) : (
-            // An earlier change may have been undone days ago.
-            text.undone(change.earlier ? formatDateTime(change.undoneAt) : formatTime(change.undoneAt))
+            <>
+              {/* An earlier change may have been undone days ago. */}
+              <span>{text.undone(change.earlier ? formatDateTime(change.undoneAt) : formatTime(change.undoneAt))}</span>
+              {change.redoable && (
+                <button type="button" disabled={undoing} data-tip={text.redoTitle} onClick={() => onRedo(change)}>
+                  {text.redo}
+                </button>
+              )}
+            </>
           )}
         </div>
         {change.undoneAt === null && change.earlier && change.inGame !== undefined && (
@@ -805,7 +1154,7 @@ function ChangeRow({ change, field, failure, undoing, onUndo, inBatch }: ChangeR
             {change.inGame ? text.inGame : text.notInGame}
           </div>
         )}
-        {change.undoneAt === null && failure !== undefined && (
+        {failure !== undefined && (
           <span className="row-error" role="alert">
             {failure}
           </span>
@@ -835,5 +1184,138 @@ function BatchOutcomeNote({ outcome }: { outcome: BatchOutcome }) {
         </ul>
       )}
     </div>
+  );
+}
+
+interface ChangeNoteProps {
+  change: LoggedChange;
+  onSave: (change: LoggedChange, note: string) => Promise<void>;
+  /** The line the pencil sits at the end of: the UID. */
+  children: ReactNode;
+}
+
+/**
+ * The UID line under a change's name with a pencil at its end, and the user's note under it. The pencil turns the note
+ * into a box: Enter or leaving the box keeps what it holds, Escape gives up.
+ */
+function ChangeNote({ change, onSave, children }: ChangeNoteProps) {
+  // What the box holds while it is open; null while it is shut.
+  const [draft, setDraft] = useState<string | null>(null);
+  const pencil = useRef<HTMLButtonElement>(null);
+  // Set once Enter, Escape or leaving the box has dealt with it, so that the blur of a box going away does nothing.
+  const settled = useRef(false);
+  const label = change.note ? text.editNote : text.addNote;
+
+  const open = () => {
+    settled.current = false;
+    setDraft(change.note ?? "");
+  };
+
+  const close = (keep: boolean) => {
+    if (settled.current || draft === null) {
+      return;
+    }
+    settled.current = true;
+    const note = draft.trim();
+    setDraft(null);
+    if (keep) {
+      void onSave(change, note);
+    }
+  };
+
+  return (
+    <>
+      <div className="sub uid">
+        {children}
+        {draft === null && (
+          <button
+            type="button"
+            ref={pencil}
+            className="icon-button note-edit"
+            aria-label={label}
+            data-tip={label}
+            onClick={open}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 16l1-4 8-8 3 3-8 8-4 1zM11 6l3 3" />
+            </svg>
+          </button>
+        )}
+      </div>
+      {draft !== null ? (
+        <input
+          className="change-note-input"
+          autoFocus
+          value={draft}
+          maxLength={NOTE_LENGTH}
+          aria-label={label}
+          onChange={(e) => setDraft(e.currentTarget.value)}
+          onBlur={() => close(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              close(true);
+              requestAnimationFrame(() => pencil.current?.focus());
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              close(false);
+              requestAnimationFrame(() => pencil.current?.focus());
+            }
+          }}
+        />
+      ) : (
+        change.note && <div className="sub change-note">{change.note}</div>
+      )}
+    </>
+  );
+}
+
+interface MarkRowProps {
+  mark: MarkInfo;
+  /** Whether any undo is under way: one at a time. */
+  undoing: boolean;
+  /** What undoing since the mark did. */
+  outcome: BatchOutcome | undefined;
+  onUndo: (mark: MarkInfo) => void;
+  onRemove: (mark: MarkInfo) => void;
+}
+
+/** A mark in the history, across the table where it was put: its name, its time, and Undo since with what it takes. */
+function MarkRow({ mark, undoing, outcome, onUndo, onRemove }: MarkRowProps) {
+  return (
+    <tr className="mark-row">
+      <td colSpan={COLUMNS}>
+        <div className="mark-line">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 17V3M5 4h9l-2 3.5 2 3.5H5" />
+          </svg>
+          <span className="mark-name">{mark.name}</span>
+          <span className="date">{formatDateTime(mark.at)}</span>
+          <span className="mark-since">{text.markSince(mark.changes)}</span>
+          <button
+            type="button"
+            disabled={undoing || mark.changes === 0}
+            data-tip={text.undoSinceTitle}
+            onClick={() => onUndo(mark)}
+          >
+            {text.undoSince}
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={text.removeMark}
+            data-tip={text.removeMark}
+            disabled={undoing}
+            onClick={() => onRemove(mark)}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m6 6 8 8M14 6l-8 8" />
+            </svg>
+          </button>
+        </div>
+        {outcome !== undefined && <BatchOutcomeNote outcome={outcome} />}
+      </td>
+    </tr>
   );
 }

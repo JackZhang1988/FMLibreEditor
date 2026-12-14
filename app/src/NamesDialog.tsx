@@ -8,7 +8,7 @@ import { useContext, useEffect, useId, useRef, useState, type FormEvent } from "
 import { createPortal } from "react-dom";
 import { playerNames, renamePlayer, renameStaff, staffNames } from "./editing";
 import { describeError } from "./format";
-import { renameText as text } from "./labels";
+import { changesText, renameText as text } from "./labels";
 import type { Entity, NameKind, PersonNames } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
@@ -337,7 +337,10 @@ function NamesDialog({ person, kind, onRenamed, onClose }: NamesDialogProps) {
         )}
 
         <footer className="modal-foot">
-          <span className="move-foot-note">{text.hint}</span>
+          <span className="move-foot-note">
+            {text.hint}
+            <span className="move-foot-undo">{changesText.undoUntilLoad}</span>
+          </span>
           <button type="submit" form={id("form")} className="primary" disabled={!canRename}>
             {renaming ? text.renaming : text.rename}
           </button>

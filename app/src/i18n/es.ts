@@ -1981,7 +1981,9 @@ export const es: Strings = {
       time: "Hora",
       name: "Nombre",
       field: "Campo",
-      change: "Cambio",
+      before: "Antes",
+      after: "Después",
+      lasts: "Dura",
       status: "Estado",
     },
     kinds: { player: "Jugador", staff: "Personal", club: "Club", nationalTeam: "Selección", competition: "Competición" },
@@ -2008,7 +2010,7 @@ export const es: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Buscar cambios por nombre, UID, campo o club",
+    searchPlaceholder: "Buscar cambios por nombre, UID, campo, club o nota",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Sesión",
     sessions: { all: "Todos", this: "Esta sesión", earlier: "Sesiones anteriores" },
@@ -2027,6 +2029,31 @@ export const es: Strings = {
     batchMatching: (matching, total) => `${format(matching)} de ${format(total)} ${matching === 1 ? "coincide" : "coinciden"}`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Ningún cambio coincide con la búsqueda y los filtros.",
+
+    lasting: { save: "En la partida", season: "Esta temporada", open: "Con la app abierta" },
+    lastingTitle: {
+      save: "Se queda en cuanto el juego guarda la partida.",
+      season: "Hasta que el juego prepara la temporada siguiente.",
+      open: "El juego pone su propio valor al cargar la partida; la app lo vuelve a escribir mientras está conectada.",
+    },
+    addNote: "Añadir una nota",
+    editNote: "Editar la nota",
+    pickAll: "Elegir todos los cambios mostrados",
+    pickChange: "Elegir este cambio",
+    picked: (count: number) => (count === 1 ? "1 elegido" : `${format(count)} elegidos`),
+    undoPicked: "Deshacer elegidos",
+    clearPicked: "Quitar",
+    redo: "Rehacer",
+    redoTitle: "Vuelve a escribir el valor, como un cambio nuevo.",
+    mark: "Marca",
+    markPlaceholder: "Nombre de la marca",
+    addMark: "Añadir",
+    markSince: (count: number) => `${changeCount(count)} desde entonces`,
+    undoSince: "Deshacer desde aquí",
+    undoSinceTitle: "Deshace lo que el editor escribió desde esta marca. Lo que hizo el juego desde entonces se queda.",
+    removeMark: "Quitar la marca",
+    undoUntilLoad: "Se puede deshacer hasta que el juego cargue una partida o se cierre la app.",
+    undoUntilMove: "Se puede deshacer hasta que el juego haga la operación, al día siguiente.",
   },
 
   export: {
@@ -3613,6 +3640,8 @@ export const es: Strings = {
     hintMove: "Moverse",
     hintOpen: "Abrir",
     hintClose: "Cerrar",
+    undoLast: "Deshacer el último cambio",
+    redo: "Rehacer",
     keys: { ctrl: "Ctrl", shift: "Mayús", enter: "Intro", escape: "Esc" },
   },
 

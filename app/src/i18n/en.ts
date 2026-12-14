@@ -2240,7 +2240,11 @@ export const en = {
       /** The player, member of staff or club the change was made to. */
       name: "Name",
       field: "Field",
-      change: "Change",
+      before: "Before",
+      /** The value written; under it, what the change says more (a fee, the league of a prize). */
+      after: "After",
+      /** How long the change stays (see `lasting`). */
+      lasts: "Lasts",
       status: "Status",
     },
     /** The small tag after a name. */
@@ -2284,7 +2288,7 @@ export const en = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Search changes by name, UID, field or club",
+    searchPlaceholder: "Search changes by name, UID, field, club or note",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Session",
     sessions: { all: "All", this: "This session", earlier: "Earlier sessions" } satisfies Record<SessionChoice, string>,
@@ -2303,6 +2307,41 @@ export const en = {
     batchMatching: (matching: number, total: number) => `${format(matching)} of ${format(total)} match`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "No change matches the search and the filters.",
+
+    // How long a change stays, notes, picking several, redo and marks
+    /** The Lasts column: in the save, until the next season, or while the app is connected; and their hover texts. */
+    lasting: { save: "In the save", season: "This season", open: "While open" },
+    lastingTitle: {
+      save: "Kept once the game saves.",
+      season: "Until the game sets the next season up.",
+      open: "The game puts its own back when it loads the save; the app writes this again while it is connected.",
+    },
+    /** The pencil under a change's name that opens the box for the user's note about it, and the box's name. */
+    addNote: "Add a note",
+    editNote: "Edit the note",
+    /** The names of the check boxes that pick changes to undo together: the one in the head, and a row's. */
+    pickAll: "Pick every change on show",
+    pickChange: "Pick this change",
+    /** In the toolbar while changes are picked: how many, the button that undoes them, and the one that unpicks them. */
+    picked: (count: number) => `${format(count)} picked`,
+    undoPicked: "Undo picked",
+    clearPicked: "Clear",
+    /** Beside the time an undone change was undone at: writes its value again; and its hover text. */
+    redo: "Redo",
+    redoTitle: "Writes the value again, as a new change.",
+    /** The button that opens the form for a mark in the history, the form's box and its button. */
+    mark: "Mark",
+    markPlaceholder: "Name of the mark",
+    addMark: "Add",
+    /** On a mark's row: how many changes since it can still be undone, the button that undoes them and its hover text. */
+    markSince: (count: number) => `${changeCount(count)} since`,
+    undoSince: "Undo since",
+    undoSinceTitle: "Undoes what the editor wrote since this mark. What the game did since stays.",
+    /** The name of the small button that takes a mark away. */
+    removeMark: "Remove the mark",
+    /** In the foot of the dialogs that move, release or rename: how long their undo lasts; for an arranged one, until the game makes it. */
+    undoUntilLoad: "Undo works until the game loads a save or the app closes.",
+    undoUntilMove: "Can be undone until the game makes the move, the next day.",
   },
 
   /** Exporting players or clubs to a file: the button in the toolbar of the player and club lists and its dialog. */
@@ -4196,6 +4235,9 @@ export const en = {
     hintOpen: "Open",
     hintClose: "Close",
     /** The names of the keys as Windows keyboards have them ("Ctrl+K"); macOS shows the keys' signs instead. */
+    /** The commands that undo the newest change of this session, and write the change undone last again. */
+    undoLast: "Undo the last change",
+    redo: "Redo",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

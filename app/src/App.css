@@ -3409,6 +3409,163 @@ button.destroy[aria-disabled="true"]:hover {
   font-weight: 400;
 }
 
+/* The columns keep their widths, so that the table fits the window without scrolling sideways: the check box, the time,
+   Lasts and Status are narrow and fixed; Name, Field, Before and After share the rest, a long value wrapping and a long
+   name cut short. */
+.changes-grid {
+  table-layout: fixed;
+}
+
+.changes-grid .col-pick {
+  width: 34px;
+  padding-right: 0;
+}
+
+.changes-grid th.col-time {
+  width: 6.5rem;
+}
+
+.changes-grid th.col-lasts {
+  width: 6.5rem;
+}
+
+.changes-grid th.col-status {
+  width: 11.5rem;
+}
+
+/* An earlier day's change has its date over its time: broken between the two, never within one. */
+.changes-grid td.date {
+  white-space: normal;
+}
+
+.changes-grid .change-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.changes-grid .col-field {
+  overflow-wrap: anywhere;
+}
+
+.changes-grid .col-person:not(.col-batch) :is(.name, .uid) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.changes-grid :is(th, td).col-pick input {
+  margin: 0;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+
+/* How long a change stays: one or two quiet words, the sentence in their hover text. */
+.changes-grid .col-lasts {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* The pencil at the end of the UID line, and the user's note under it. */
+.changes-grid .note-edit {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.changes-grid .note-edit svg {
+  width: 12px;
+  height: 12px;
+}
+
+.changes-grid .change-note {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.changes-grid .change-note-input {
+  width: 100%;
+  min-height: 24px;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.changes-grid .change-note-input:focus-visible {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+
+/* A mark in the history: one quiet line across the table, its count and buttons at the right. */
+.changes-grid tr.mark-row td {
+  height: 30px;
+  white-space: normal;
+}
+
+.mark-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mark-line > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark-line .mark-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark-line .mark-since {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.mark-line button:not(.icon-button) {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 12px;
+}
+
+.mark-line .icon-button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+}
+
+/* What undoing the picked changes did, in the toolbar beside the count. */
+.changes .toolbar .row-note {
+  font-size: 12px;
+}
+
+.changes .toolbar .row-note p {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* Mass edit */
 
 /* The button at the end of a list's toolbar. */
@@ -3920,7 +4077,7 @@ button.destroy[aria-disabled="true"]:hover {
   background: var(--accent-faint);
 }
 
-.changes-grid tr.in-batch td:first-child {
+.changes-grid tr.in-batch td.date {
   padding-left: 28px;
 }
 
@@ -4771,6 +4928,13 @@ button.destroy[aria-disabled="true"]:hover {
   min-width: 8rem;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Under the note: how long the undo of what the dialog writes lasts. */
+.move-foot-undo {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
 }
 
 /* A move that failed: a bar across the foot of the dialog. */

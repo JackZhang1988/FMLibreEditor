@@ -1944,7 +1944,9 @@ export const tr: Strings = {
       time: "Saat",
       name: "İsim",
       field: "Alan",
-      change: "Değişiklik",
+      before: "Önce",
+      after: "Sonra",
+      lasts: "Kalıcılık",
       status: "Durum",
     },
     kinds: {
@@ -1977,7 +1979,7 @@ export const tr: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "İsim, UID, alan veya kulüp ile değişiklik ara",
+    searchPlaceholder: "İsim, UID, alan, kulüp veya not ile değişiklik ara",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Oturum",
     sessions: { all: "Tümü", this: "Bu oturum", earlier: "Önceki oturumlar" },
@@ -1996,6 +1998,31 @@ export const tr: Strings = {
     batchMatching: (matching, total) => `${format(matching)} / ${format(total)} eşleşiyor`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Arama ve filtrelere uyan değişiklik yok.",
+
+    lasting: { save: "Kayıtta", season: "Bu sezon", open: "Açıkken" },
+    lastingTitle: {
+      save: "Oyun kaydedince kalır.",
+      season: "Oyun yeni sezonu kurana kadar.",
+      open: "Oyun kaydı yükleyince kendi değerini geri koyar; uygulama bağlıyken bunu yeniden yazar.",
+    },
+    addNote: "Not ekle",
+    editNote: "Notu düzenle",
+    pickAll: "Görünen tüm değişiklikleri seç",
+    pickChange: "Bu değişikliği seç",
+    picked: (count: number) => `${format(count)} seçili`,
+    undoPicked: "Seçilenleri geri al",
+    clearPicked: "Temizle",
+    redo: "Yinele",
+    redoTitle: "Değeri yeni bir değişiklik olarak yeniden yazar.",
+    mark: "İşaret",
+    markPlaceholder: "İşaretin adı",
+    addMark: "Ekle",
+    markSince: (count: number) => `Bu işaretten beri ${changes(count)}`,
+    undoSince: "İşaretten beri geri al",
+    undoSinceTitle: "Editörün bu işaretten sonra yazdıklarını geri alır. Oyunun o zamandan beri yaptıkları kalır.",
+    removeMark: "İşareti kaldır",
+    undoUntilLoad: "Geri alma, oyun bir kayıt yükleyene ya da uygulama kapanana kadar çalışır.",
+    undoUntilMove: "Oyun bu işlemi ertesi gün yapana kadar geri alabilirsin.",
   },
 
   export: {
@@ -3534,6 +3561,8 @@ export const tr: Strings = {
     hintMove: "Gezin",
     hintOpen: "Aç",
     hintClose: "Kapat",
+    undoLast: "Son değişikliği geri al",
+    redo: "Yinele",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

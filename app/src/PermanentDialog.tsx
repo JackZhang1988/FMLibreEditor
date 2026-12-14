@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { toPounds, toShown } from "./currency";
 import { isoFromNumber, makeLoanPermanent, numberFromDate, planLoanPermanent } from "./editing";
 import { currencySymbol, describeError, formatAmount, formatDate, formatMoney } from "./format";
-import { fieldLabel, moveText, permanentText as text, profileText } from "./labels";
+import { changesText, fieldLabel, moveText, permanentText as text, profileText } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import {
   inputClass,
@@ -315,7 +315,10 @@ export function PermanentDialog({ uid, name, loan, contract, onDone, onClose }: 
         )}
 
         <footer className="modal-foot">
-          <span className="move-foot-note">{text.hint}</span>
+          <span className="move-foot-note">
+            {text.hint}
+            <span className="move-foot-undo">{changesText.undoUntilLoad}</span>
+          </span>
           <button type="button" className="primary" disabled={!canMake} onClick={() => void make()}>
             {making ? text.confirming : text.confirm}
           </button>

@@ -1920,7 +1920,9 @@ export const ja: Strings = {
       time: "時刻",
       name: "名前",
       field: "項目",
-      change: "変更",
+      before: "変更前",
+      after: "変更後",
+      lasts: "持続",
       status: "状態",
     },
     kinds: { player: "選手", staff: "スタッフ", club: "クラブ", nationalTeam: "代表チーム", competition: "大会" },
@@ -1947,7 +1949,7 @@ export const ja: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "名前、UID、項目、クラブで変更を検索",
+    searchPlaceholder: "名前、UID、項目、クラブ、メモで変更を検索",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "セッション",
     sessions: { all: "すべて", this: "このセッション", earlier: "以前のセッション" },
@@ -1966,6 +1968,31 @@ export const ja: Strings = {
     batchMatching: (matching: number, total: number) => `${format(total)}件中${format(matching)}件が一致`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "検索とフィルターに一致する変更はありません。",
+
+    lasting: { save: "セーブに残る", season: "今シーズン", open: "起動中のみ" },
+    lastingTitle: {
+      save: "ゲームがセーブすれば残ります。",
+      season: "ゲームが次のシーズンを準備するまでです。",
+      open: "ゲームはセーブを読み込むと自分の値に戻します。アプリは接続中にこれを再度書き込みます。",
+    },
+    addNote: "メモを追加",
+    editNote: "メモを編集",
+    pickAll: "表示中の変更をすべて選択",
+    pickChange: "この変更を選択",
+    picked: (count: number) => `${format(count)}件を選択中`,
+    undoPicked: "選択した変更を元に戻す",
+    clearPicked: "解除",
+    redo: "やり直す",
+    redoTitle: "値を新しい変更として再度書き込みます。",
+    mark: "マーク",
+    markPlaceholder: "マークの名前",
+    addMark: "追加",
+    markSince: (count: number) => `以降の変更 ${format(count)}件`,
+    undoSince: "ここ以降を元に戻す",
+    undoSinceTitle: "このマーク以降にエディターが書き込んだものを元に戻します。その間にゲームが行ったことはそのままです。",
+    removeMark: "マークを削除",
+    undoUntilLoad: "元に戻せるのは、ゲームがセーブを読み込むかアプリを閉じるまでです。",
+    undoUntilMove: "ゲームが翌日に実行するまで元に戻せます。",
   },
 
   export: {
@@ -3466,6 +3493,8 @@ export const ja: Strings = {
     hintMove: "移動",
     hintOpen: "開く",
     hintClose: "閉じる",
+    undoLast: "最後の変更を元に戻す",
+    redo: "やり直す",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

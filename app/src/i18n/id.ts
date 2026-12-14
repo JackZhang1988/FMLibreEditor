@@ -1903,7 +1903,9 @@ export const id: Strings = {
       time: "Waktu",
       name: "Nama",
       field: "Kolom",
-      change: "Perubahan",
+      before: "Sebelum",
+      after: "Sesudah",
+      lasts: "Bertahan",
       status: "Status",
     },
     kinds: { player: "Pemain", staff: "Staf", club: "Klub", nationalTeam: "Tim nasional", competition: "Kompetisi" },
@@ -1931,7 +1933,7 @@ export const id: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Cari perubahan berdasarkan nama, UID, kolom, atau klub",
+    searchPlaceholder: "Cari perubahan berdasarkan nama, UID, kolom, klub, atau catatan",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Sesi",
     sessions: { all: "Semua", this: "Sesi ini", earlier: "Sesi sebelumnya" },
@@ -1950,6 +1952,31 @@ export const id: Strings = {
     batchMatching: (matching: number, total: number) => `${format(matching)} dari ${format(total)} cocok`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Tidak ada perubahan yang cocok dengan pencarian dan filter.",
+
+    lasting: { save: "Di save", season: "Musim ini", open: "Saat terbuka" },
+    lastingTitle: {
+      save: "Tetap ada setelah game menyimpan.",
+      season: "Sampai game menyiapkan musim berikutnya.",
+      open: "Game mengembalikan nilainya sendiri saat memuat save; aplikasi menulisnya lagi selama terhubung.",
+    },
+    addNote: "Tambah catatan",
+    editNote: "Ubah catatan",
+    pickAll: "Pilih semua perubahan yang tampil",
+    pickChange: "Pilih perubahan ini",
+    picked: (count: number) => `${format(count)} dipilih`,
+    undoPicked: "Urungkan yang dipilih",
+    clearPicked: "Kosongkan",
+    redo: "Ulangi",
+    redoTitle: "Menulis nilainya lagi, sebagai perubahan baru.",
+    mark: "Tanda",
+    markPlaceholder: "Nama tanda",
+    addMark: "Tambah",
+    markSince: (count: number) => `${changeCount(count)} sejak itu`,
+    undoSince: "Urungkan sejak tanda",
+    undoSinceTitle: "Mengurungkan yang ditulis editor sejak tanda ini. Yang dilakukan game sejak itu tetap.",
+    removeMark: "Hapus tanda",
+    undoUntilLoad: "Urungkan berlaku sampai game memuat save atau aplikasi ditutup.",
+    undoUntilMove: "Bisa diurungkan sampai game menjalankannya, keesokan harinya.",
   },
 
   export: {
@@ -3450,6 +3477,8 @@ export const id: Strings = {
     hintMove: "Pindah",
     hintOpen: "Buka",
     hintClose: "Tutup",
+    undoLast: "Urungkan perubahan terakhir",
+    redo: "Ulangi",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

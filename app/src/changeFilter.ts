@@ -1,7 +1,7 @@
 // What the Changes view filters by, and which changes of the log pass: a search text, and three more choices (this
 // session or earlier ones, only what is not undone, only what the game does not hold). The search looks for whose
 // change it is (a name, a UID), the field it changed, and the names the change involves (the clubs of a move, the
-// names of a rename); it ignores case and accents, as the lists' searches do.
+// names of a rename) and the note the user wrote about it; it ignores case and accents, as the lists' searches do.
 
 import { fold } from "./format";
 import { fieldLabel } from "./labels";
@@ -53,7 +53,8 @@ export const isNotInGame = (change: LoggedChange): boolean =>
 /**
  * What a search looks through for `change`, folded: the name, the field's name and its key, and the names the change
  * involves: the clubs of a move (and the other player of a swap, the one released to make room), the players of a
- * captaincy, the nations and clubs of a tie, a stadium's, a person's or a nation's or city's names. Not its values.
+ * captaincy, the nations and clubs of a tie, a stadium's, a person's or a nation's or city's names, and the user's note.
+ * Not its values.
  * Separate names are apart by a line break, which a word of the search never holds.
  */
 function searchTextOf(change: LoggedChange): string {
@@ -76,6 +77,7 @@ function searchTextOf(change: LoggedChange): string {
     personName?.to,
     objects?.from,
     objects?.to,
+    change.note,
   ];
   return fold(parts.filter((part) => part !== undefined && part !== null && part !== "").join("\n"));
 }

@@ -1949,7 +1949,9 @@ export const ko: Strings = {
       time: "시간",
       name: "이름",
       field: "항목",
-      change: "변경",
+      before: "이전",
+      after: "이후",
+      lasts: "유지",
       status: "상태",
     },
     kinds: { player: "선수", staff: "스태프", club: "구단", nationalTeam: "국가대표", competition: "대회" },
@@ -1976,7 +1978,7 @@ export const ko: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "이름, UID, 항목, 구단으로 변경 사항 검색",
+    searchPlaceholder: "이름, UID, 항목, 구단, 메모로 변경 사항 검색",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "세션",
     sessions: { all: "전체", this: "이번 세션", earlier: "이전 세션" },
@@ -1995,6 +1997,31 @@ export const ko: Strings = {
     batchMatching: (matching, total) => `${format(total)}건 중 ${format(matching)}건 일치`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "검색과 필터에 맞는 변경 사항이 없습니다.",
+
+    lasting: { save: "세이브에 유지", season: "이번 시즌", open: "열려 있는 동안" },
+    lastingTitle: {
+      save: "게임이 저장하면 유지됩니다.",
+      season: "게임이 다음 시즌을 준비할 때까지입니다.",
+      open: "게임은 세이브를 불러올 때 자기 값으로 되돌립니다. 앱은 연결된 동안 이 값을 다시 씁니다.",
+    },
+    addNote: "메모 추가",
+    editNote: "메모 편집",
+    pickAll: "보이는 변경 사항 모두 선택",
+    pickChange: "이 변경 사항 선택",
+    picked: (count: number) => `${format(count)}건 선택됨`,
+    undoPicked: "선택한 항목 되돌리기",
+    clearPicked: "선택 해제",
+    redo: "다시 실행",
+    redoTitle: "값을 새 변경 사항으로 다시 씁니다.",
+    mark: "표시",
+    markPlaceholder: "표시 이름",
+    addMark: "추가",
+    markSince: (count: number) => `이후 ${changes(count)}`,
+    undoSince: "이후 되돌리기",
+    undoSinceTitle: "이 표시 이후 에디터가 쓴 것을 되돌립니다. 그동안 게임이 한 일은 남습니다.",
+    removeMark: "표시 삭제",
+    undoUntilLoad: "게임이 세이브를 불러오거나 앱을 닫기 전까지 되돌릴 수 있습니다.",
+    undoUntilMove: "다음 날 게임이 실행하기 전까지 되돌릴 수 있습니다.",
   },
 
   export: {
@@ -3501,6 +3528,8 @@ export const ko: Strings = {
     hintMove: "이동",
     hintOpen: "열기",
     hintClose: "닫기",
+    undoLast: "마지막 변경 되돌리기",
+    redo: "다시 실행",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

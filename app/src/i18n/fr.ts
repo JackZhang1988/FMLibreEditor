@@ -2071,7 +2071,9 @@ export const fr: Strings = {
       time: "Heure",
       name: "Nom",
       field: "Champ",
-      change: "Modification",
+      before: "Avant",
+      after: "Après",
+      lasts: "Durée",
       status: "Statut",
     },
     kinds: { player: "Joueur", staff: "Staff", club: "Club", nationalTeam: "Sélection", competition: "Compétition" },
@@ -2098,7 +2100,7 @@ export const fr: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Rechercher des modifications par nom, UID, champ ou club",
+    searchPlaceholder: "Rechercher des modifications par nom, UID, champ, club ou note",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Session",
     sessions: { all: "Toutes", this: "Cette session", earlier: "Sessions précédentes" },
@@ -2117,6 +2119,31 @@ export const fr: Strings = {
     batchMatching: (matching, total) => `${format(matching)} sur ${format(total)} ${plural(matching) ? "correspondent" : "correspond"}`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Aucune modification ne correspond à la recherche et aux filtres.",
+
+    lasting: { save: "Dans la partie", season: "Cette saison", open: "App ouverte" },
+    lastingTitle: {
+      save: "Reste une fois que le jeu sauvegarde.",
+      season: "Jusqu'à ce que le jeu prépare la saison suivante.",
+      open: "Le jeu remet sa propre valeur en chargeant la partie ; l'app la réécrit tant qu'elle est connectée.",
+    },
+    addNote: "Ajouter une note",
+    editNote: "Modifier la note",
+    pickAll: "Choisir toutes les modifications affichées",
+    pickChange: "Choisir cette modification",
+    picked: (count: number) => (count === 1 ? "1 choisie" : `${format(count)} choisies`),
+    undoPicked: "Annuler les choisies",
+    clearPicked: "Décocher",
+    redo: "Rétablir",
+    redoTitle: "Réécrit la valeur, comme une nouvelle modification.",
+    mark: "Repère",
+    markPlaceholder: "Nom du repère",
+    addMark: "Ajouter",
+    markSince: (count: number) => `${changeCount(count)} depuis`,
+    undoSince: "Annuler depuis",
+    undoSinceTitle: "Annule ce que l'éditeur a écrit depuis ce repère. Ce que le jeu a fait depuis reste.",
+    removeMark: "Retirer le repère",
+    undoUntilLoad: "L'annulation marche jusqu'à ce que le jeu charge une partie ou que l'app se ferme.",
+    undoUntilMove: "Annulable jusqu'à ce que le jeu fasse l'opération, le lendemain.",
   },
 
   export: {
@@ -3717,6 +3744,8 @@ export const fr: Strings = {
     hintMove: "Naviguer",
     hintOpen: "Ouvrir",
     hintClose: "Fermer",
+    undoLast: "Annuler la dernière modification",
+    redo: "Rétablir",
     keys: { ctrl: "Ctrl", shift: "Maj", enter: "Entrée", escape: "Échap" },
   },
 

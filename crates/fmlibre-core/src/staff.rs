@@ -271,6 +271,62 @@ pub fn read_staff(
     Ok(staff)
 }
 
+/// Reads only the UIDs of the human managers in `array`, in the order they are found there. They are the members of
+/// staff whose class shifts their person block (see [`read_staff`], where the same test is `is_human`), less the
+/// account placeholder of that class, which has no date of birth behind it. What [`read_staff`] resolves for every
+/// member — names, nation, contract and attributes — is not read here: checking whose save the game holds (see
+/// `Session::human_uids`) asks for the managers alone, and often (see the app). Only reads memory.
+pub fn read_human_uids(
+    process: &Process,
+    module: &Module,
+    array: &ArrayRef,
+    layout: &Layout,
+) -> fmlibre_mem::Result<Vec<u32>> {
+    let s = &layout.staff;
+    let (begin, count) = array.locate(process, module)?;
+    let pointers = process.read_bytes(begin, (count * 8) as usize)?;
+    let plain_len = s.end() as usize;
+    let mut buf = Vec::with_capacity(plain_len + s.max_shift() as usize);
+    // The person-block shift is a property of the object's class, so decide it once per vtable.
+    let mut shifts: HashMap<u64, u64> = HashMap::new();
+    let mut humans = Vec::new();
+    for chunk in pointers.as_chunks::<8>().0 {
+        let object = u64::from_le_bytes(*chunk);
+        if !is_user_pointer(object) {
+            continue;
+        }
+        buf.resize(plain_len, 0);
+        if process.read_into(object, &mut buf).is_err() {
+            continue;
+        }
+        let class = u64::from_le_bytes(buf[..8].try_into().expect("8 bytes"));
+        let shift = *shifts.entry(class).or_insert_with(|| person_shift(process, s, object));
+        if shift > 0 {
+            buf.resize(plain_len + shift as usize, 0);
+            if process.read_into(object, &mut buf).is_err() {
+                continue;
+            }
+        }
+        if let Some(uid) = human_at(&buf, s, shift) {
+            humans.push(uid);
+        }
+    }
+    Ok(humans)
+}
+
+/// The UID held in `buf`, read from an object of `shift` as [`read_staff`] reads it, where the object is a human
+/// manager's: its class shifts its person block, and it has a date of birth, which the class's account placeholder
+/// has not.
+fn human_at(buf: &[u8], s: &StaffLayout, shift: u64) -> Option<u32> {
+    if shift == 0 {
+        return None;
+    }
+    let at = |offset: u64| s.at(offset, shift) as usize;
+    let u16_at = |offset: usize| Some(u16::from_le_bytes(buf.get(offset..offset + 2)?.try_into().ok()?));
+    let _born = FmDate::from_raw(u16_at(at(s.date_of_birth))?, u16_at(at(s.date_of_birth) + 2)?)?;
+    Some(u32::from_le_bytes(buf.get(at(s.uid)..at(s.uid) + 4)?.try_into().ok()?))
+}
+
 /// Finds where `object` keeps its person block: the candidate shift under which most
 /// of the name decodes, preferring the smaller shift on a tie.
 pub(crate) fn person_shift(process: &Process, s: &StaffLayout, object: u64) -> u64 {
@@ -486,5 +542,23 @@ mod tests {
             layout.staff.attributes.keys().chain(layout.staff.ratings.keys()).map(String::as_str).collect();
         mapped.sort_unstable();
         assert_eq!(grouped, mapped);
+    }
+
+    #[test]
+    fn a_human_manager_shows_his_uid_at_his_shift_and_a_placeholder_none() {
+        let layout = crate::layout_for(27).expect("FM27 layout");
+        let s = &layout.staff;
+        let shift = 0x340;
+        assert!(s.person_block_shifts.contains(&shift), "the human manager's shift");
+        let born = FmDate { year: 1980, month: 5, day: 17 };
+        let mut buf = vec![0u8; usize::try_from(s.end() + shift).expect("a buffer length")];
+        let put = |buf: &mut [u8], at: usize, bytes: &[u8]| buf[at..at + bytes.len()].copy_from_slice(bytes);
+        put(&mut buf, s.at(s.date_of_birth, shift) as usize, &born.day_of_year().to_le_bytes());
+        put(&mut buf, s.at(s.date_of_birth, shift) as usize + 2, &born.year.to_le_bytes());
+        put(&mut buf, s.at(s.uid, shift) as usize, &2_900_000_001u32.to_le_bytes());
+        assert_eq!(human_at(&buf, s, shift), Some(2_900_000_001), "a human manager, at his shift");
+        assert_eq!(human_at(&buf, s, 0), None, "a plain member of staff is no human manager");
+        buf[s.at(s.date_of_birth, shift) as usize..].fill(0);
+        assert_eq!(human_at(&buf, s, shift), None, "the account placeholder has no date of birth");
     }
 }

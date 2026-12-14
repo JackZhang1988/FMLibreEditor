@@ -346,7 +346,16 @@ function App() {
       });
     }
   };
-  const teamsSwitch = <TeamsSwitch teams={teams} onChange={showTeams} />;
+  // The same element while the choice is the same, so that the lists it is given to are not drawn again for it; it
+  // calls the `showTeams` of the last draw.
+  const latestShowTeams = useRef(showTeams);
+  useLayoutEffect(() => {
+    latestShowTeams.current = showTeams;
+  });
+  const teamsSwitch = useMemo(
+    () => <TeamsSwitch teams={teams} onChange={(next) => latestShowTeams.current(next)} />,
+    [teams],
+  );
 
   // A club's profile, opened from My club: the Clubs tab shows it.
   const openClub = (club: ClubSummary) => {

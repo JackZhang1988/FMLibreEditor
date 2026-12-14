@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Ability } from "./Ability";
 import { ExportButton } from "./ExportDialog";
 import { formatDate } from "./format";
@@ -33,7 +33,7 @@ interface StaffBrowserProps {
 }
 
 /** The staff table with the profile of the selected member of staff beside it. */
-export function StaffBrowser({ version, active, genderKnown, request }: StaffBrowserProps) {
+function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowserProps) {
   // The filters and the sort start as they were before the language was switched, if it was (see `restore.ts`).
   const [fields, setFields] = useState(() => restored("staffFields", readStaffFields));
   // Null until a header is clicked: no order is asked for, and the search answers with the human manager first.
@@ -116,6 +116,9 @@ export function StaffBrowser({ version, active, genderKnown, request }: StaffBro
     />
   );
 }
+
+/** Drawn again only when what it is given changes, not whenever the app around it is. */
+export const StaffBrowser = memo(StaffBrowserView);
 
 function StaffCells({ staff: s }: { staff: StaffSummary }) {
   return (

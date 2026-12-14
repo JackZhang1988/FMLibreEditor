@@ -44,13 +44,36 @@ impl Session {
         People(players.iter().filter_map(|player| Some((self.game_person(player)?, player.uid))).collect())
     }
 
-    /// Names the teammate each of `concerns` is about, for those held about one: only a player `people` and the list
-    /// know, so an id that is nobody's, or not a person's at all, shows nothing.
-    pub fn name_concerns(&self, concerns: &mut [Concern], people: &People, players: &PlayerIndex) {
+    /// Names the teammate each of `player`'s `concerns` is about, for those held about one: only a player the list
+    /// knows, so an id that is nobody's, or not a person's at all, shows nothing. The players of his club are asked
+    /// first, a read each; `everyone` (see [`Session::people`], a read for each player of the game) only for a
+    /// teammate who is not among them, as one who has left the club.
+    pub fn name_concerns<'a>(
+        &self,
+        player: &PlayerSummary,
+        concerns: &mut [Concern],
+        everyone: impl FnOnce() -> &'a People,
+        players: &PlayerIndex,
+    ) {
+        let about: Vec<u32> = concerns.iter().filter_map(Concern::teammate).collect();
+        if about.is_empty() {
+            return;
+        }
+        let mates: HashMap<u32, u32> = match player.club_uid {
+            Some(club) => players
+                .iter()
+                .filter(|mate| mate.club_uid == Some(club))
+                .filter_map(|mate| Some((self.game_person(mate)?, mate.uid)))
+                .collect(),
+            None => HashMap::new(),
+        };
+        let everyone = about.iter().any(|id| !mates.contains_key(id)).then(everyone);
+        let uid_of = |id: u32| mates.get(&id).or_else(|| everyone?.0.get(&id)).copied();
         for concern in concerns {
             concern.about = concern
                 .teammate()
-                .and_then(|id| players.get(*people.0.get(&id)?))
+                .and_then(uid_of)
+                .and_then(|uid| players.get(uid))
                 .map(|player| ConcernSubject { uid: player.uid, name: player.name.clone() });
         }
     }

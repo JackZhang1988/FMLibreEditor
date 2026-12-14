@@ -482,6 +482,8 @@ struct History {
     /// What tells the changes of this connection from the others in the file, as each connection numbers its own from
     /// 1: those of another copy of the app, or of this one before a restart.
     session: String,
+    /// The marks the user put in the history, oldest first.
+    marks: Vec<Mark>,
 }
 
 impl History {
@@ -489,9 +491,9 @@ impl History {
     /// from 1 (see `read_history`). Nothing without a folder or a career.
     fn open(folder: Option<&Path>, save: Option<&str>) -> (Self, Vec<LoggedChange>) {
         let path = folder.zip(save).map(|(folder, save)| folder.join(history_file_name(save)));
-        let log = path.as_deref().map(read_history).unwrap_or_default();
+        let (log, marks) = path.as_deref().map(read_history).unwrap_or_default();
         let session = format!("{}-{}", now_ms(), std::process::id());
-        (Self { path, file: None, session }, log)
+        (Self { path, file: None, session, marks }, log)
     }
 
     /// Adds `line` to the end of the file. A file that cannot be written only means that the history lacks the line.
@@ -543,10 +545,11 @@ fn history_file_name(save: &str) -> String {
 /// The changes the history file at `path` lists, oldest first, numbered from 1; undone where a later line says so. A
 /// line that cannot be read (cut short by a crash, or of a later version) is passed over, and so is a change listed
 /// twice. The mass edits are numbered afresh, as each connection numbers its own from 1.
-fn read_history(path: &Path) -> Vec<LoggedChange> {
+fn read_history(path: &Path) -> (Vec<LoggedChange>, Vec<Mark>) {
     let Ok(bytes) = std::fs::read(path) else {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     };
+    let mut marks: Vec<Mark> = Vec::new();
     let mut log: Vec<LoggedChange> = Vec::new();
     let mut places: HashMap<StoredKey, usize> = HashMap::new();
     let mut batches: HashMap<(String, u32), u32> = HashMap::new();
@@ -572,11 +575,53 @@ fn read_history(path: &Path) -> Vec<LoggedChange> {
                     log[place].note = note;
                 }
             }
+            Ok(HistoryLine::Mark { session, id, at, name }) => {
+                let key = StoredKey { session, id };
+                if !marks.iter().any(|mark| mark.key == key) {
+                    marks.push(Mark { id: 0, at, name, key });
+                }
+            }
+            Ok(HistoryLine::Unmark { session, id }) => {
+                let key = StoredKey { session, id };
+                marks.retain(|mark| mark.key != key);
+            }
             Err(_) => {}
         }
     }
-    log
+    marks.sort_by_key(|mark| mark.at);
+    for (place, mark) in marks.iter_mut().enumerate() {
+        mark.id = place + 1;
+    }
+    (log, marks)
 }
+
+/// A mark the user put in a career's history: a name at a moment, which the changes written since can be undone
+/// back to (see `Connection::undo_since`). It marks the editor's own changes only: what the game did since is the
+/// game's, and stays.
+#[derive(Debug, Clone)]
+struct Mark {
+    /// What the window calls it: its place among the marks when they were read, then counted on.
+    id: usize,
+    /// When it was put, in milliseconds since 1970.
+    at: u64,
+    name: String,
+    /// What the history file calls it.
+    key: StoredKey,
+}
+
+/// A mark as the window shows it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MarkInfo {
+    id: usize,
+    at: u64,
+    name: String,
+    /// How many changes written since it can still be undone.
+    changes: usize,
+}
+
+/// The longest name a mark is given, in characters.
+const LONGEST_MARK: usize = 60;
 
 /// A line of a history file (see `History`): one JSON object, which says what it is in `line`.
 #[derive(Serialize, Deserialize)]
@@ -588,6 +633,10 @@ enum HistoryLine {
     Undone { session: String, id: usize, at: u64 },
     /// What the user wrote about that change, the last such line for it: none takes the note away.
     Note { session: String, id: usize, note: Option<String> },
+    /// A mark the user put in the history at `at`, under a name: the connection `session` numbered it `id`.
+    Mark { session: String, id: usize, at: u64, name: String },
+    /// That mark, taken away again.
+    Unmark { session: String, id: usize },
 }
 
 /// What a history file calls a change: the connection that wrote it (see `History::session`) and its id there.
@@ -1287,7 +1336,7 @@ impl Connection {
                 let (frozen, development) = remembered.saves.get(other).map_or((0, 0), RememberedSave::counts);
                 let held = remembered.saves.get(other).is_some_and(|entry| !entry.is_empty());
                 let history = folders.history.as_ref().map(|folder| folder.join(history_file_name(other)));
-                let changes = history.as_deref().map_or(0, |path| read_history(path).len());
+                let changes = history.as_deref().map_or(0, |path| read_history(path).0.len());
                 if held || changes > 0 {
                     let career = known.careers.get(other).cloned().unwrap_or_default();
                     earlier.push(EarlierCareer {
@@ -3495,6 +3544,55 @@ impl Connection {
         let StoredKey { session, id } = self.history.key(&logged);
         self.history.add(&HistoryLine::Note { session, id, note });
         Ok(logged)
+    }
+
+    /// The changes written since the mark `mark` that Undo can still take back, newest first.
+    fn since(&self, mark: &Mark) -> Vec<usize> {
+        let since = self.log.iter().rev().filter(|logged| logged.at >= mark.at);
+        since.filter(|logged| logged.undone_at.is_none() && logged.undoable).map(|logged| logged.id).collect()
+    }
+
+    /// The marks of the career's history as the window shows them, newest first.
+    fn mark_infos(&self) -> Vec<MarkInfo> {
+        let info = |mark: &Mark| MarkInfo {
+            id: mark.id,
+            at: mark.at,
+            name: mark.name.clone(),
+            changes: self.since(mark).len(),
+        };
+        self.history.marks.iter().rev().map(info).collect()
+    }
+
+    /// Puts a mark in the career's history now, under `name`.
+    fn add_mark(&mut self, name: &str) -> Result<(), Failure> {
+        let name: String = name.trim().chars().filter(|c| !c.is_control()).take(LONGEST_MARK).collect();
+        let name = name.trim().to_owned();
+        if name.is_empty() {
+            return Err(Failure::new("app.markName", "A mark needs a name."));
+        }
+        let id = self.history.marks.iter().map(|mark| mark.id).max().unwrap_or(0) + 1;
+        let key = StoredKey { session: self.history.session.clone(), id };
+        let at = now_ms();
+        self.history.add(&HistoryLine::Mark { session: key.session.clone(), id, at, name: name.clone() });
+        self.history.marks.push(Mark { id, at, name, key });
+        Ok(())
+    }
+
+    /// Takes the mark `id` out of the career's history. The changes stay as they are.
+    fn remove_mark(&mut self, id: usize) -> Result<(), Failure> {
+        let place = self.history.marks.iter().position(|mark| mark.id == id);
+        let place = place.ok_or_else(|| Failure::new("app.noMark", format!("No mark {id}")).with("id", id))?;
+        let mark = self.history.marks.remove(place);
+        self.history.add(&HistoryLine::Unmark { session: mark.key.session, id: mark.key.id });
+        Ok(())
+    }
+
+    /// Undoes every change written since the mark `id` that can still be undone, the newest first (see
+    /// `undo_several`). Only what the editor wrote goes back: what the game did since is left as it is.
+    fn undo_since(&mut self, id: usize) -> Result<BatchUndo, Failure> {
+        let mark = self.history.marks.iter().find(|mark| mark.id == id).cloned();
+        let mark = mark.ok_or_else(|| Failure::new("app.noMark", format!("No mark {id}")).with("id", id))?;
+        self.undo_several(self.since(&mark))
     }
 
     /// Undoes the changes `ids`, the newest first, each as `undo` does: one the game has changed since, or that is
@@ -6587,6 +6685,40 @@ fn note_change(state: State<'_, AppState>, id: usize, note: String) -> Result<Lo
     connection.set_note(id, Some(note))
 }
 
+/// The marks the user put in the career's history, newest first.
+#[tauri::command(async)]
+fn change_marks(state: State<'_, AppState>) -> Result<Vec<MarkInfo>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(connection.mark_infos())
+}
+
+/// Puts a mark in the career's history now, under `name`; the marks as they are then.
+#[tauri::command(async)]
+fn add_mark(state: State<'_, AppState>, name: String) -> Result<Vec<MarkInfo>, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.add_mark(&name)?;
+    Ok(connection.mark_infos())
+}
+
+/// Takes the mark `id` away; the marks as they are then.
+#[tauri::command(async)]
+fn remove_mark(state: State<'_, AppState>, id: usize) -> Result<Vec<MarkInfo>, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.remove_mark(id)?;
+    Ok(connection.mark_infos())
+}
+
+/// Undoes every change written since the mark `id` (see `Connection::undo_since`).
+#[tauri::command(async)]
+fn undo_since_mark(state: State<'_, AppState>, id: usize) -> Result<BatchUndo, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.undo_since(id)
+}
+
 /// Undoes the changes `ids`, the newest first (see `Connection::undo_several`).
 #[tauri::command(async)]
 fn undo_changes(state: State<'_, AppState>, ids: Vec<usize>) -> Result<BatchUndo, Failure> {
@@ -8492,6 +8624,10 @@ pub fn run() {
             redo_change,
             note_change,
             undo_changes,
+            change_marks,
+            add_mark,
+            remove_mark,
+            undo_since_mark,
             clear_history,
             undo_change,
             plan_mass_edit,
@@ -8921,6 +9057,34 @@ mod tests {
         assert_eq!(log.len(), 2);
         assert_eq!(log[0].note.as_deref(), Some("before the cup final"));
         assert_eq!(log[1].note, None);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn the_history_keeps_the_marks_put_in_it_but_for_those_taken_away() {
+        let folder = test_folder("history-marks");
+        let career = Some("Steam:8");
+        let (mut history, _) = History::open(Some(&folder), career);
+        history.session = "first".to_owned();
+        let mark = |id: usize, at: u64, name: &str| HistoryLine::Mark {
+            session: "first".to_owned(),
+            id,
+            at,
+            name: name.to_owned(),
+        };
+        history.add(&mark(1, 300, "after the window"));
+        history.add(&line(&logged(1, "morale", 10, 20, None), "first"));
+        history.add(&mark(2, 100, "before the cup"));
+        history.add(&mark(3, 200, "a slip"));
+        history.add(&HistoryLine::Unmark { session: "first".to_owned(), id: 3 });
+        // The same mark listed twice counts once.
+        history.add(&mark(2, 100, "before the cup"));
+        drop(history);
+        let (history, log) = History::open(Some(&folder), career);
+        assert_eq!(log.len(), 1);
+        let marks: Vec<(usize, u64, &str)> =
+            history.marks.iter().map(|mark| (mark.id, mark.at, mark.name.as_str())).collect();
+        assert_eq!(marks, [(1, 100, "before the cup"), (2, 300, "after the window")]);
         let _ = std::fs::remove_dir_all(folder);
     }
 

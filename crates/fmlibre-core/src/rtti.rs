@@ -172,19 +172,54 @@ pub fn class_of(process: &Process, plugin: &Module, object: u64) -> Option<Strin
     String::from_utf8(name[..end].to_vec()).ok()
 }
 
-/// How many threads read the game's memory at once in [`objects`]: reading is what takes the time, and the system
+/// How many threads read the game's memory at once in [`scan_heap`]: reading is what takes the time, and the system
 /// reads for several threads at once. More than this gained nothing where it was measured.
 const SCANNERS: usize = 6;
 
+/// The pieces a stretch of memory is read in when it cannot be read whole.
+const PIECE: usize = 64 << 10;
+
 /// The objects on the game's heap whose first word is one of `vtables`, by vtable, each list in the order of the
-/// addresses. One pass over every page of data the game has allocated, read by a few threads at once: about a second
-/// for a large save. The threads' stacks are left out: they hold only copies a function made for a while. Fails when
-/// the stacks cannot be told apart.
+/// addresses. One pass over the game's memory (see [`scan_heap`]): about a second for a large save.
 pub fn objects(process: &Process, plugin: &Module, vtables: &[u64]) -> fmlibre_mem::Result<HashMap<u64, Vec<u64>>> {
     let mut found: HashMap<u64, Vec<u64>> = vtables.iter().map(|&vtable| (vtable, Vec::new())).collect();
     let (Some(&low), Some(&high)) = (vtables.iter().min(), vtables.iter().max()) else {
         return Ok(found);
     };
+    // Nearly every word of the heap is no vtable at all: one comparison with the span of the vtables asked for tells
+    // that, before the word is looked up among them.
+    let span = high - low;
+    let hits = scan_heap(process, plugin, 0, |base, bytes, _| {
+        let mut hits = Vec::new();
+        for (i, word) in bytes.as_chunks::<8>().0.iter().enumerate() {
+            let word = u64::from_le_bytes(*word);
+            if word.wrapping_sub(low) <= span && found.contains_key(&word) {
+                hits.push((word, base + (i * 8) as u64));
+            }
+        }
+        hits
+    })?;
+    for (vtable, object) in hits {
+        found.entry(vtable).or_default().push(object);
+    }
+    for objects in found.values_mut() {
+        objects.sort_unstable();
+    }
+    Ok(found)
+}
+
+/// One pass over every page of data the game has allocated, read by a few threads at once in stretches of up to
+/// [`CHUNK`] bytes. The threads' stacks are left out: they hold only copies a function made for a while. So is the
+/// plugin's own data. `visit` is given where the bytes it gets begin, the bytes, and how many of them are the `lead`:
+/// the bytes before the stretch (fewer at the start of a region), for what is looked for backwards from a place in
+/// the stretch. What it returns for each stretch comes back as one list, in no order. A stretch with a page that
+/// cannot be read is read piece by piece, the pieces that cannot as zeros. Fails when the stacks cannot be told apart.
+pub(crate) fn scan_heap<T: Send>(
+    process: &Process,
+    plugin: &Module,
+    lead: usize,
+    visit: impl Fn(u64, &[u8], usize) -> Vec<T> + Sync,
+) -> fmlibre_mem::Result<Vec<T>> {
     let stacks = Stacks::of(process)?;
     let mut stretches = Vec::new();
     for region in regions(process, 0x1_0000, 0x7FFF_FFFF_0000).into_iter().filter(|r| r.holds_data() && !stacks.hold(r))
@@ -194,44 +229,35 @@ pub fn objects(process: &Process, plugin: &Module, vtables: &[u64]) -> fmlibre_m
         }
         let mut offset = 0;
         while offset < region.size {
-            stretches.push((region.base + offset, (region.size - offset).min(CHUNK) as usize));
+            let before = (lead as u64).min(offset);
+            let len = (region.size - offset).min(CHUNK) + before;
+            stretches.push((region.base + offset - before, len as usize, before as usize));
             offset += CHUNK;
         }
     }
-    // Nearly every word of the heap is no vtable at all: one comparison with the span of the vtables asked for tells
-    // that, before the word is looked up among them.
-    let span = high - low;
     let next = AtomicUsize::new(0);
     let scan = || {
-        let mut hits = Vec::new();
+        let mut found = Vec::new();
         let mut bytes = Vec::new();
-        while let Some(&(base, len)) = stretches.get(next.fetch_add(1, Ordering::Relaxed)) {
+        while let Some(&(base, len, before)) = stretches.get(next.fetch_add(1, Ordering::Relaxed)) {
             bytes.resize(len, 0);
             if process.read_into(base, &mut bytes).is_err() {
-                continue;
-            }
-            for (i, word) in bytes.as_chunks::<8>().0.iter().enumerate() {
-                let word = u64::from_le_bytes(*word);
-                if word.wrapping_sub(low) <= span && found.contains_key(&word) {
-                    hits.push((word, base + (i * 8) as u64));
+                for (piece, part) in bytes.chunks_mut(PIECE).enumerate() {
+                    if process.read_into(base + (piece * PIECE) as u64, part).is_err() {
+                        part.fill(0);
+                    }
                 }
             }
+            found.extend(visit(base, &bytes, before));
         }
-        hits
+        found
     };
     let scanners =
         std::thread::available_parallelism().map_or(1, usize::from).min(SCANNERS).min(stretches.len()).max(1);
-    let hits: Vec<(u64, u64)> = std::thread::scope(|scope| {
+    Ok(std::thread::scope(|scope| {
         let threads: Vec<_> = (0..scanners).map(|_| scope.spawn(scan)).collect();
         threads.into_iter().flat_map(|thread| thread.join().expect("a scanner does not panic")).collect()
-    });
-    for (vtable, object) in hits {
-        found.entry(vtable).or_default().push(object);
-    }
-    for objects in found.values_mut() {
-        objects.sort_unstable();
-    }
-    Ok(found)
+    }))
 }
 
 /// The threads' stacks, which macOS tags as such.

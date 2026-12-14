@@ -777,6 +777,9 @@ enum Command {
         /// The club's UID.
         club: u32,
     },
+    /// Show the file the game has its save in, as the editor finds it among the game's strings: its path, the name
+    /// the user gave the save, and what tells it from another save's. Only reads memory.
+    SaveFile,
     /// List the matches the game has arranged, as the app reads them to tell a team's match day: those of the club
     /// with this UID, team by team, or without one those of the game's day. Only reads memory.
     Matches {
@@ -1702,6 +1705,7 @@ fn run(cli: Cli) -> Result<()> {
             scout(&session, club, request, squad, tactics)
         }
         Command::Teams { club } => teams(&connect(process, ArraySource::ProfileFirst)?, club),
+        Command::SaveFile => save_file(&connect(process, ArraySource::ProfileFirst)?),
         Command::Matches { club } => matches(&connect(process, ArraySource::ProfileFirst)?, club),
         Command::LinkedTeams { club, offset, show } => {
             let mut session = connect(process, ArraySource::ProfileFirst)?;
@@ -7506,6 +7510,18 @@ fn teams(session: &Session, uid: u32) -> Result<()> {
             );
         }
     }
+    Ok(())
+}
+
+/// `save-file`: the file the game has its save in, found as the app finds it, and how long the pass over the game's
+/// memory took.
+fn save_file(session: &Session) -> Result<()> {
+    let started = std::time::Instant::now();
+    match session.save_file() {
+        Some(file) => println!("{}\n  name: {}\n  key:  {}", file.path, file.name, file.key()),
+        None => println!("The game holds no save file's path, or the paths of more than one save."),
+    }
+    println!("(read in {:.1} s)", started.elapsed().as_secs_f32());
     Ok(())
 }
 

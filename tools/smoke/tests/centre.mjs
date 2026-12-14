@@ -40,7 +40,15 @@ export async function run({ app, report, probe }) {
   report.check("the mark counts the change written after it", marks.find((m) => m.id === mark.id)?.changes === 1, JSON.stringify(marks));
 
   // The Changes tab shows the note, the mark in its place with what was written since, and how long a change lasts.
+  // The view reads the log and the marks when it is opened: from another tab, should it be the one on show.
+  await app.openTab("Players");
   await app.openTab("Changes");
+  // As the tests before this one left the view: without their search and filters, under which marks are not listed.
+  await app.setInput(`document.querySelector(".changes-filters .search input")`, "");
+  await app.click(`[...document.querySelectorAll(".change-session button")].find((b) => b.textContent === "All")`, "All");
+  for (const box of await app.js(`[...document.querySelectorAll(".changes-filters label.filter-field input")].map((input, i) => input.checked ? i : -1).filter((i) => i >= 0)`)) {
+    await app.click(`[...document.querySelectorAll(".changes-filters label.filter-field input")][${box}]`, "a filter's box");
+  }
   const rows = `[...document.querySelectorAll(".changes-grid tbody tr")]`;
   await app.waitFor(`document.querySelector(".changes-grid .mark-row")`, "the mark's row", 15000);
   const view = await app.js(`(() => {

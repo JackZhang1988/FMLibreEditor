@@ -155,7 +155,8 @@ export async function run({ app, report, probe }) {
 
     // Export: the file has the rows the list shows.
     const logged = (await app.must("change_log")).find((change) => change.uid === player.uid && change.batch === mass.batch);
-    const cell = await app.js(`${ROWS}.find((tr) => tr.classList.contains("in-batch")).querySelector(".change-value").firstChild.textContent`);
+    // Before and After, each in a cell of its own.
+    const cell = await app.js(`[...${ROWS}.find((tr) => tr.classList.contains("in-batch")).querySelectorAll(".change-value")].map((c) => c.firstChild.textContent).join(" → ")`);
     const first = await exportFile(app, report, "csv", ",");
     report.check("the file has the header and the rows the list shows",
       JSON.stringify(first.header) === JSON.stringify(COLUMNS) && first.rows.length === standing, `${first.rows.length} rows in ${first.file}`);

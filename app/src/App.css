@@ -2360,9 +2360,12 @@ input::placeholder {
   outline: none;
 }
 
-/* While the edge is dragged the pointer keeps its shape over the list and the panel, and no text is selected. */
-:root:has(.panel-resizer.dragging),
-:root:has(.panel-resizer.dragging) * {
+/* While the edge is dragged the pointer keeps its shape over the list and the panel, and no text is selected. The
+   handle says so with a class of the document (see PanelResizer.tsx), not with `:has()` here: a rule for every
+   element that hangs on what the document holds had the style of every element worked out again at each change of
+   the page, which was most of what opening a profile took. */
+:root.resizing-panel,
+:root.resizing-panel * {
   cursor: col-resize !important;
   user-select: none;
 }

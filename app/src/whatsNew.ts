@@ -8,8 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { inTauri } from "./api";
-import { intlLocale, strings } from "./i18n";
-import { en } from "./i18n/en";
+import { english as en, intlLocale, strings } from "./i18n";
 import { isNewer } from "./update";
 
 /** Where the version whose notes the user has seen is kept. */

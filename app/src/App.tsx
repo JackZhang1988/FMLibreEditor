@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { flushSync } from "react-dom";
 import { call, inTauri } from "./api";
 import { BridgeSetup } from "./BridgeSetup";
+import { useCareer } from "./career";
+import { CareerNotice } from "./CareerNotice";
 import { ChangesView, useChangeFilter, useChangeLog } from "./ChangesView";
 import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundKind } from "./CommandPalette";
 import { CompatibilityNotice } from "./CompatibilityNotice";
@@ -14,6 +16,7 @@ import { GraphicsStatus } from "./GraphicsStatus";
 import { SettingsMenu } from "./SettingsMenu";
 import {
   appText,
+  careerText,
   changesText,
   clubListText,
   competitionsText,
@@ -38,6 +41,7 @@ import { readTeams, TeamsSwitch, type Teams } from "./TeamsSwitch";
 import { Tips } from "./Tips";
 import type {
   BridgeInfo,
+  CareerOpened,
   ClubSummary,
   ConnectionInfo,
   Detection,
@@ -141,6 +145,9 @@ function App() {
   const [dataVersion, setDataVersion] = useState(0);
   // What connecting froze again of what was frozen in the save before, until the notice that says so is dismissed.
   const [refrozen, setRefrozen] = useState<Refrozen | null>(null);
+  // How often the game was read whole: on connecting and on Reload data, not after each edit. A career notice put
+  // aside shows again after the next one.
+  const [readings, setReadings] = useState(0);
   const [view, setView] = useState<View>(() => restored("view", readView));
   useSnapshot("view", () => view);
   // Which teams the Clubs tab lists: the clubs, or the nations' national teams.
@@ -183,6 +190,8 @@ function App() {
   const [askedUpdate, setAskedUpdate] = useState(false);
   // Whether the game has loaded a save, or gone back to its main menu, since the data was read.
   const saveChanged = useSaveChanged(connection !== null, dataVersion);
+  // The career the game has loaded: its name and test mark, and whether what was frozen in it waits for the user.
+  const { career, set: setCareer, reload: reloadCareer } = useCareer(connection !== null, dataVersion);
   // The command palette: whether it is up, what had focus before it, and what it last asked of a list.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const focusBefore = useRef<Element | null>(null);
@@ -216,6 +225,7 @@ function App() {
       void reloadLog();
       setRefrozen(again ?? null);
       setDataVersion((v) => v + 1);
+      setReadings((r) => r + 1);
     });
 
   const reload = () =>
@@ -229,6 +239,7 @@ function App() {
           setRefrozen(again);
         }
         setDataVersion((v) => v + 1);
+        setReadings((r) => r + 1);
       } catch (e) {
         // The Rust side drops the connection when reading fails (e.g. the game was closed).
         setConnection(null);
@@ -284,6 +295,20 @@ function App() {
     [edited],
   );
   useBoostsOver(connection !== null, boostsOver);
+
+  // A career turned on or continued from the career notice: what was frozen again in it is listed as on connecting,
+  // and the lists, the open profile and the change log (another career's history, maybe) read again.
+  const careerOpened = (opened: CareerOpened) => {
+    setCareer(opened.career);
+    setRefrozen(opened.refrozen ?? null);
+    edited();
+  };
+
+  // Freezes or speeds cleared from the frozen notice: the career's counts change, and the game is held differently.
+  const careerCleared = () => {
+    reloadCareer();
+    edited();
+  };
 
   // A version of the game the editor has no profile for is read-only until editing it is allowed.
   const allowEditing = async () => {
@@ -581,7 +606,12 @@ function App() {
               {appText.refresh}
             </button>
           )}
-          <SettingsMenu busy={busy !== null} />
+          <SettingsMenu
+            busy={busy !== null}
+            career={connection ? career : null}
+            onCareer={setCareer}
+            onCareerChanged={edited}
+          />
         </div>
       </header>
 
@@ -603,7 +633,10 @@ function App() {
           />
         )}
         {connection && saveChanged && <SaveChangedNotice busy={busy !== null} onReload={reload} />}
-        {connection && refrozen && <FrozenNotice refrozen={refrozen} onDismiss={() => setRefrozen(null)} />}
+        {connection && career && <CareerNotice career={career} version={readings} onOpened={careerOpened} />}
+        {connection && refrozen && (
+          <FrozenNotice refrozen={refrozen} onDismiss={() => setRefrozen(null)} onCleared={careerCleared} />
+        )}
         {error && <div className="banner">{error}</div>}
         {starRequest.shown && <StarRequest onClose={starRequest.close} />}
 
@@ -719,6 +752,19 @@ function App() {
           <span className={`status ${connection ? "on" : ""}`}>
             <span className="dot" />
             <span className="status-text">
+              {/* The career's name first, where it is known, with the tag of a test save after it. */}
+              {connection && career?.name && (
+                <>
+                  {career.name}
+                  {career.test && (
+                    <>
+                      {" "}
+                      <span className="tag">{careerText.test}</span>
+                    </>
+                  )}
+                  {" · "}
+                </>
+              )}
               {connection
                 ? [
                     describeGame(connection.game),

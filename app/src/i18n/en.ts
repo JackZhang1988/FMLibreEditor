@@ -4407,6 +4407,63 @@ export const en = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  /**
+   * The career the game has loaded (`CareerNotice`, `CareerDialog`): the notice when the app cannot tell which save
+   * file it is, or has not seen it, the Career dialog of the settings menu, and the buttons of the frozen notice.
+   */
+  career: {
+    /** The notice when the save file is not known: what waits, by its counts (`frozen` and `development`). */
+    heldBack: "The app cannot tell which save file this is, so nothing is frozen or sped up yet.",
+    heldLast: (frozen: number, development: number) => {
+      const parts = [
+        frozen > 0 && (frozen === 1 ? "1 freeze" : `${format(frozen)} freezes`),
+        development > 0 && (development === 1 ? "1 development speed" : `${format(development)} development speeds`),
+      ].filter(Boolean);
+      if (parts.length === 0) {
+        return "Something was held last time.";
+      }
+      const one = parts.length === 1 && frozen + development === 1;
+      return `${parts.join(" and ")} ${one ? "was" : "were"} on last time.`;
+    },
+    turnOn: "Turn on",
+    notNow: "Not now",
+    /** The notice for a save file the app has not seen, with a button for each career it may be. */
+    unseen: "The app has not seen this save file before, so nothing is frozen or sped up in it.",
+    continueHint: "If it is a career the app knows, continue it here.",
+    continueNamed: (name: string) => `Continue “${name}”`,
+    continueEarlier: "Continue the earlier saves",
+    /** The hover text of a Continue button: what it brings, the parts that are 0 left out. */
+    brings: (frozen: number, development: number, changes: number) =>
+      [
+        frozen > 0 && (frozen === 1 ? "1 freeze" : `${format(frozen)} freezes`),
+        development > 0 && (development === 1 ? "1 development speed" : `${format(development)} development speeds`),
+        changes > 0 && changeCount(changes),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "It is a new save",
+    /** The small tag after a test save's name. */
+    test: "Test",
+    /** The settings menu's item, and the dialog it opens. */
+    menu: "Career…",
+    title: "Career",
+    name: "Name",
+    save: "Save",
+    noFile: "The app cannot tell this save's file, so it cannot tell the career from a copy of it.",
+    testSave: "Test save",
+    testNote: "A save to try things in. Marked in the status line.",
+    frozen: (count: number) => `Frozen: ${format(count)}`,
+    development: (count: number) => `Development speeds: ${format(count)}`,
+    unfreezeAll: "Unfreeze all",
+    allToNormal: "All to normal",
+    /** What the two buttons did. */
+    unfrozen: (count: number) => `${format(count)} unfrozen`,
+    normalAgain: (count: number) => `${format(count)} back to the game's pace`,
+    close: "Close",
+    /** The frozen notice's button for the development speeds it lists. */
+    allSpeedsNormal: "All speeds to normal",
+  },
+
   errors,
 };
 

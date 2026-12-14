@@ -3696,5 +3696,47 @@ export const ja: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "アプリはこのセーブファイルを特定できないため、まだ何も固定・加速していません。",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && `固定${format(frozen)}件`,
+        development > 0 && `成長速度${format(development)}件`,
+      ].filter(Boolean);
+      return parts.length === 0 ? "前回は保留中の項目がありました。" : `前回は${parts.join("と")}が有効でした。`;
+    },
+    turnOn: "有効にする",
+    notNow: "今はしない",
+    unseen: "アプリはこのセーブファイルを初めて見るため、何も固定・加速していません。",
+    continueHint: "アプリが知っているキャリアなら、ここで続けてください。",
+    continueNamed: (name) => `「${name}」を続ける`,
+    continueEarlier: "以前のセーブを続ける",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && `固定${format(frozen)}件`,
+        development > 0 && `成長速度${format(development)}件`,
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join("、"),
+    newSave: "新しいセーブです",
+    test: "テスト",
+    menu: "キャリア…",
+    title: "キャリア",
+    name: "名前",
+    save: "保存",
+    noFile: "アプリはこのセーブのファイルを特定できないため、キャリアとそのコピーを区別できません。",
+    testSave: "テスト用セーブ",
+    testNote: "試すためのセーブです。ステータス行に表示されます。",
+    frozen: (count) => `固定：${format(count)}`,
+    development: (count) => `成長速度：${format(count)}`,
+    unfreezeAll: "固定をすべて解除",
+    allToNormal: "すべて通常に戻す",
+    unfrozen: (count) => `${format(count)}件の固定を解除しました`,
+    normalAgain: (count) => `${format(count)}件をゲームの速度に戻しました`,
+    close: "閉じる",
+    allSpeedsNormal: "成長速度をすべて通常に",
+  },
+
   errors,
 };

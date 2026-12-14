@@ -4092,6 +4092,48 @@ export const zhCN: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "应用无法判断这是哪个存档文件，因此暂未锁定或加速任何内容。",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && `${format(frozen)} 项锁定`,
+        development > 0 && `${format(development)} 项成长速度`,
+      ].filter(Boolean);
+      return parts.length === 0 ? "上次有内容处于等待中。" : `上次开启了${parts.join("和")}。`;
+    },
+    turnOn: "开启",
+    notNow: "暂不",
+    unseen: "应用从未见过这个存档文件，因此其中没有锁定或加速任何内容。",
+    continueHint: "如果这是应用认识的生涯，请在此继续。",
+    continueNamed: (name) => `继续“${name}”`,
+    continueEarlier: "继续之前的存档",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && `${format(frozen)} 项锁定`,
+        development > 0 && `${format(development)} 项成长速度`,
+        count > 0 && changeCount(count),
+      ]
+        .filter(Boolean)
+        .join("，"),
+    newSave: "这是新存档",
+    test: "测试",
+    menu: "生涯…",
+    title: "生涯",
+    name: "名称",
+    save: "保存",
+    noFile: "应用无法判断此存档的文件，因此无法区分生涯与其副本。",
+    testSave: "测试存档",
+    testNote: "用来试验的存档。会在状态栏中标出。",
+    frozen: (count) => `已锁定：${format(count)}`,
+    development: (count) => `成长速度：${format(count)}`,
+    unfreezeAll: "全部解除锁定",
+    allToNormal: "全部恢复正常",
+    unfrozen: (count) => `已解除 ${format(count)} 项锁定`,
+    normalAgain: (count) => `${format(count)} 项已恢复游戏原速`,
+    close: "关闭",
+    allSpeedsNormal: "全部成长速度恢复正常",
+  },
+
   errors,
 };
 

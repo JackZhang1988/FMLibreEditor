@@ -1,17 +1,20 @@
 // The settings menu at the right of the masthead: a button with a gear, which opens a short menu of one row for each
 // setting. The language and the currency each show the one in use and lead to a page of their own in the same box: the
 // languages, each with its flag and its own name, and the currencies, each with its sign and its name. The theme's
-// three choices sit side by side on the first page, as a change of theme is seen at once. The menu is drawn over the
+// three choices sit side by side on the first page, as a change of theme is seen at once. While connected, the first
+// row opens the Career dialog of the save the game has loaded (see CareerDialog.tsx). The menu is drawn over the
 // window under its button, as the captain menu of a squad row is (see CaptainMenu.tsx), so that the masthead's styles
 // stay off it.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CareerDialog } from "./CareerDialog";
 import { CURRENCIES, currency, setCurrency, type Currency } from "./currency";
 import { currencyName, currencySymbolOf } from "./format";
 import { locale, setLocale, type Locale } from "./i18n";
-import { appText } from "./labels";
+import { appText, careerText } from "./labels";
 import { THEMES, setTheme, theme as savedTheme, type Theme } from "./theme";
+import type { CareerInfo } from "./types";
 import { askToLeave } from "./useProfileEditing";
 
 /** The room the menu keeps between itself and its button. */
@@ -207,14 +210,25 @@ const BACK = (
   </svg>
 );
 
+interface SettingsMenuProps {
+  busy: boolean;
+  /** The career the game has loaded, while connected: the menu then offers its dialog first. */
+  career: CareerInfo | null;
+  /** Called with the career as the dialog changed it. */
+  onCareer: (career: CareerInfo | null) => void;
+  /** Called once the dialog cleared freezes or speeds, so that the lists read the game again. */
+  onCareerChanged: () => void;
+}
+
 /**
  * The button and, once it is pressed, its menu. Choosing another language or currency reloads the window (see
  * `setLocale` and `setCurrency`), which the app survives connected (see `current_connection`), so edits pending in an
  * open profile are asked about first. A theme takes effect at once and leaves the menu open, so that it can be seen.
  * While the app is `busy` the button waits.
  */
-export function SettingsMenu({ busy }: { busy: boolean }) {
+export function SettingsMenu({ busy, career, onCareer, onCareerChanged }: SettingsMenuProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [careerOpen, setCareerOpen] = useState(false);
   const [page, setPage] = useState<Page>("settings");
   const [theme, setThemeState] = useState<Theme>(savedTheme);
   // The row of the settings page to take focus when it shows again: the one whose list was open.
@@ -429,6 +443,22 @@ export function SettingsMenu({ busy }: { busy: boolean }) {
   } else {
     body = (
       <>
+        {career !== null && (
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="dialog"
+            data-item
+            tabIndex={-1}
+            onClick={() => {
+              setAnchor(null);
+              setCareerOpen(true);
+            }}
+          >
+            <span className="currency-sign" aria-hidden="true" />
+            {careerText.menu}
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"
@@ -528,6 +558,17 @@ export function SettingsMenu({ busy }: { busy: boolean }) {
           </div>,
           document.body,
         )}
+      {careerOpen && career !== null && (
+        <CareerDialog
+          career={career}
+          onCareer={onCareer}
+          onChanged={onCareerChanged}
+          onClose={() => {
+            setCareerOpen(false);
+            button.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 }

@@ -203,6 +203,48 @@ export interface Refrozen {
   waiting: number;
 }
 
+/** What the app knows about the career the game has loaded (see `career`). */
+export interface CareerInfo {
+  /** The name the user gave it, else its save file's; null where neither is known. */
+  name: string | null;
+  /** Whether that name is the user's own. */
+  named: boolean;
+  /** Whether it is a save to try things in. */
+  test: boolean;
+  /** Whether the save's file is known, which tells the career from a copy of it. */
+  fileKnown: boolean;
+  /** Whether what was frozen and sped up in it waits for the user's word (see `turn_on_career`). */
+  heldBack: boolean;
+  /** How many freezes and how many development speeds it has: those that are on, or those that wait. */
+  frozen: number;
+  development: number;
+  /** For a save the app has not seen: the careers it may be, last seen first (see `continue_career`). */
+  earlier: EarlierCareer[];
+}
+
+/** A career the app knows, which a save it has not seen may be (see `CareerInfo.earlier`). */
+export interface EarlierCareer {
+  key: string;
+  name: string | null;
+  test: boolean;
+  frozen: number;
+  development: number;
+  /** How many changes its history lists. */
+  changes: number;
+}
+
+/** From `continue_career` and `turn_on_career`: the career now, and what was frozen again in it. */
+export interface CareerOpened {
+  career: CareerInfo | null;
+  refrozen?: Refrozen;
+}
+
+/** From `unfreeze_all` and `normal_development`: how many were cleared, and the career now. */
+export interface CareerCleared {
+  cleared: number;
+  career: CareerInfo | null;
+}
+
 
 /** How the players of a nation develop (see `nation_development`): how many the lists hold, and how many of them have
  * each development speed the app gives, by speed; those at the game's own pace are left out. */

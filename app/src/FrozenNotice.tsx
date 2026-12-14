@@ -5,10 +5,11 @@
 // can write to this version of the game. It also says whose boost the app put back while connected, as the game moved
 // on from its day.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "./api";
-import { appText } from "./labels";
-import type { Refrozen } from "./types";
+import { describeError } from "./format";
+import { appText, careerText } from "./labels";
+import type { CareerCleared, Refrozen } from "./types";
 
 const text = appText.refrozen;
 
@@ -76,8 +77,43 @@ export function useBoostsOver(connected: boolean, onOver: (names: string[]) => v
   }, [connected]);
 }
 
-/** What connecting froze again, by name, and how many wait; it stays until it is dismissed. */
-export function FrozenNotice({ refrozen, onDismiss }: { refrozen: Refrozen; onDismiss: () => void }) {
+interface FrozenNoticeProps {
+  refrozen: Refrozen;
+  onDismiss: () => void;
+  /** Called after Unfreeze all or All speeds to normal, once the notice is dismissed: the career and lists read again. */
+  onCleared: () => void;
+}
+
+/**
+ * What connecting froze again, by name, and how many wait; it stays until it is dismissed. Beside Dismiss, a button
+ * clears all that is frozen, and one sets every development speed back to normal, for the user who did not want them
+ * back: one press rather than a visit to each player.
+ */
+export function FrozenNotice({ refrozen, onDismiss, onCleared }: FrozenNoticeProps) {
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const frozen =
+    refrozen.players.length +
+      refrozen.staff.length +
+      refrozen.clubs.length +
+      refrozen.fitness.length +
+      refrozen.positions.length >
+    0;
+  const sped = refrozen.development.length > 0;
+
+  const clear = async (command: "unfreeze_all" | "normal_development") => {
+    setRunning(true);
+    setError(null);
+    try {
+      await call<CareerCleared>(command);
+      onDismiss();
+      onCleared();
+    } catch (e) {
+      setError(describeError(e));
+      setRunning(false);
+    }
+  };
+
   const again =
     refrozen.players.length +
       refrozen.staff.length +
@@ -93,6 +129,7 @@ export function FrozenNotice({ refrozen, onDismiss }: { refrozen: Refrozen; onDi
     <div className="frozen-notice" role="status">
       <div className="compatibility-text">
         <strong>{title}</strong>
+        {error && <span className="update-error">{error}</span>}
         {refrozen.players.length > 0 && <p>{text.players(names(refrozen.players))}</p>}
         {refrozen.staff.length > 0 && <p>{text.staff(names(refrozen.staff))}</p>}
         {refrozen.fitness.length > 0 && <p>{text.fitness(names(refrozen.fitness))}</p>}
@@ -104,11 +141,23 @@ export function FrozenNotice({ refrozen, onDismiss }: { refrozen: Refrozen; onDi
         {refrozen.development.length > 0 && <p>{text.development(names(refrozen.development))}</p>}
         {refrozen.waiting > 0 && <p>{text.waiting(refrozen.waiting)}</p>}
       </div>
-      <button type="button" className="icon-button" aria-label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m5 5 10 10M15 5 5 15" />
-        </svg>
-      </button>
+      <span className="update-actions">
+        {frozen && (
+          <button type="button" disabled={running} onClick={() => void clear("unfreeze_all")}>
+            {careerText.unfreezeAll}
+          </button>
+        )}
+        {sped && (
+          <button type="button" disabled={running} onClick={() => void clear("normal_development")}>
+            {careerText.allSpeedsNormal}
+          </button>
+        )}
+        <button type="button" className="icon-button" aria-label={text.dismiss} title={text.dismiss} onClick={onDismiss}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
+      </span>
     </div>
   );
 }

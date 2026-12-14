@@ -3731,5 +3731,49 @@ export const ko: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "앱이 어떤 세이브 파일인지 알 수 없어 아직 아무것도 고정하거나 가속하지 않았습니다.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && `고정 ${format(frozen)}건`,
+        development > 0 && `성장 속도 ${format(development)}건`,
+      ].filter(Boolean);
+      return parts.length === 0
+        ? "지난번에 대기 중인 항목이 있었습니다."
+        : `지난번에는 ${parts.join(", ")}이 켜져 있었습니다.`;
+    },
+    turnOn: "켜기",
+    notNow: "나중에",
+    unseen: "앱이 처음 보는 세이브 파일이라 아무것도 고정하거나 가속하지 않았습니다.",
+    continueHint: "앱이 아는 커리어라면 여기서 이어 가세요.",
+    continueNamed: (name) => `'${name}' 이어 가기`,
+    continueEarlier: "이전 세이브 이어 가기",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && `고정 ${format(frozen)}건`,
+        development > 0 && `성장 속도 ${format(development)}건`,
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "새 세이브입니다",
+    test: "테스트",
+    menu: "커리어…",
+    title: "커리어",
+    name: "이름",
+    save: "저장",
+    noFile: "앱이 이 세이브의 파일을 알 수 없어 커리어와 그 복사본을 구별하지 못합니다.",
+    testSave: "테스트 세이브",
+    testNote: "이것저것 시험해 보는 세이브입니다. 상태 줄에 표시됩니다.",
+    frozen: (count) => `고정: ${format(count)}`,
+    development: (count) => `성장 속도: ${format(count)}`,
+    unfreezeAll: "고정 모두 해제",
+    allToNormal: "모두 보통으로",
+    unfrozen: (count) => `${format(count)}건 고정 해제`,
+    normalAgain: (count) => `${format(count)}건 게임 속도로 복귀`,
+    close: "닫기",
+    allSpeedsNormal: "성장 속도 모두 보통으로",
+  },
+
   errors,
 };

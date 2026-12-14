@@ -3765,5 +3765,47 @@ export const tr: Strings = {
     },
   },
 
+  career: {
+    heldBack: "Uygulama bunun hangi kayıt dosyası olduğunu anlayamıyor, bu yüzden henüz hiçbir şey dondurulmadı ya da hızlandırılmadı.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && `${format(frozen)} dondurma`,
+        development > 0 && `${format(development)} gelişim hızı`,
+      ].filter(Boolean);
+      return parts.length === 0 ? "Geçen sefer bekleyen bir şey vardı." : `Geçen sefer ${parts.join(" ve ")} açıktı.`;
+    },
+    turnOn: "Aç",
+    notNow: "Şimdi değil",
+    unseen: "Uygulama bu kayıt dosyasını ilk kez görüyor, bu yüzden içinde hiçbir şey dondurulmadı ya da hızlandırılmadı.",
+    continueHint: "Uygulamanın bildiği bir kariyerse burada devam et.",
+    continueNamed: (name) => `“${name}” ile devam et`,
+    continueEarlier: "Önceki kayıtlarla devam et",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && `${format(frozen)} dondurma`,
+        development > 0 && `${format(development)} gelişim hızı`,
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "Bu yeni bir kayıt",
+    test: "Deneme",
+    menu: "Kariyer…",
+    title: "Kariyer",
+    name: "Ad",
+    save: "Kaydet",
+    noFile: "Uygulama bu kaydın dosyasını anlayamıyor, bu yüzden kariyeri kopyasından ayıramıyor.",
+    testSave: "Deneme kaydı",
+    testNote: "Bir şeyler denemek için bir kayıt. Durum satırında işaretlenir.",
+    frozen: (count) => `Dondurulan: ${format(count)}`,
+    development: (count) => `Gelişim hızları: ${format(count)}`,
+    unfreezeAll: "Tüm dondurmaları kaldır",
+    allToNormal: "Hepsini normale döndür",
+    unfrozen: (count) => `${format(count)} dondurma kaldırıldı`,
+    normalAgain: (count) => `${format(count)} gelişim hızı oyunun hızına döndü`,
+    close: "Kapat",
+    allSpeedsNormal: "Tüm hızları normale döndür",
+  },
+
   errors,
 };

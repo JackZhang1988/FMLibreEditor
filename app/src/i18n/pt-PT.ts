@@ -4091,6 +4091,54 @@ export const ptPT: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "A app não sabe que ficheiro de jogo gravado é este, por isso ainda nada está congelado ou acelerado.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && (frozen === 1 ? "1 congelamento" : `${format(frozen)} congelamentos`),
+        development > 0 &&
+          (development === 1 ? "1 velocidade de evolução" : `${format(development)} velocidades de evolução`),
+      ].filter(Boolean);
+      if (parts.length === 0) {
+        return "Da última vez, algo ficou em espera.";
+      }
+      const one = parts.length === 1 && frozen + development === 1;
+      return `Da última vez, ${parts.join(" e ")} ${one ? "estava ativo" : "estavam ativos"}.`;
+    },
+    turnOn: "Ativar",
+    notNow: "Agora não",
+    unseen: "A app nunca viu este ficheiro de jogo gravado, por isso nada está congelado ou acelerado nele.",
+    continueHint: "Se for uma carreira que a app conhece, continue-a aqui.",
+    continueNamed: (name) => `Continuar “${name}”`,
+    continueEarlier: "Continuar os jogos gravados anteriores",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && (frozen === 1 ? "1 congelamento" : `${format(frozen)} congelamentos`),
+        development > 0 &&
+          (development === 1 ? "1 velocidade de evolução" : `${format(development)} velocidades de evolução`),
+        count > 0 && changeCount(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "É um jogo gravado novo",
+    test: "Teste",
+    menu: "Carreira…",
+    title: "Carreira",
+    name: "Nome",
+    save: "Guardar",
+    noFile: "A app não sabe o ficheiro deste jogo gravado, por isso não distingue a carreira de uma cópia dela.",
+    testSave: "Jogo gravado de teste",
+    testNote: "Um jogo gravado para experimentar coisas. Marcado na linha de estado.",
+    frozen: (count) => `Congelados: ${format(count)}`,
+    development: (count) => `Velocidades de evolução: ${format(count)}`,
+    unfreezeAll: "Descongelar tudo",
+    allToNormal: "Tudo no normal",
+    unfrozen: (count) => `${format(count)} descongelados`,
+    normalAgain: (count) => `${format(count)} de volta ao ritmo do jogo`,
+    close: "Fechar",
+    allSpeedsNormal: "Todas as velocidades no normal",
+  },
+
   errors,
 };
 

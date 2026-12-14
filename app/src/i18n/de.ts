@@ -3910,5 +3910,54 @@ export const de: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "Die App erkennt nicht, welche Spielstanddatei das ist. Darum ist noch nichts eingefroren oder beschleunigt.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && (frozen === 1 ? "1 Einfrierung" : `${format(frozen)} Einfrierungen`),
+        development > 0 &&
+          (development === 1 ? "1 Entwicklungstempo" : `${format(development)} Entwicklungstempos`),
+      ].filter(Boolean);
+      if (parts.length === 0) {
+        return "Letztes Mal wurde etwas zurückgehalten.";
+      }
+      const one = parts.length === 1 && frozen + development === 1;
+      return `${parts.join(" und ")} ${one ? "war" : "waren"} letztes Mal aktiv.`;
+    },
+    turnOn: "Einschalten",
+    notNow: "Nicht jetzt",
+    unseen: "Die App kennt diese Spielstanddatei noch nicht. Darin ist nichts eingefroren oder beschleunigt.",
+    continueHint: "Ist es eine Karriere, die die App kennt, setzen Sie sie hier fort.",
+    continueNamed: (name) => `„${name}“ fortsetzen`,
+    continueEarlier: "Die früheren Spielstände fortsetzen",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && (frozen === 1 ? "1 Einfrierung" : `${format(frozen)} Einfrierungen`),
+        development > 0 &&
+          (development === 1 ? "1 Entwicklungstempo" : `${format(development)} Entwicklungstempos`),
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "Es ist ein neuer Spielstand",
+    test: "Test",
+    menu: "Karriere…",
+    title: "Karriere",
+    name: "Name",
+    save: "Speichern",
+    noFile:
+      "Die App erkennt die Datei dieses Spielstands nicht und kann die Karriere daher nicht von einer Kopie unterscheiden.",
+    testSave: "Test-Spielstand",
+    testNote: "Ein Spielstand zum Ausprobieren. In der Statuszeile markiert.",
+    frozen: (count) => `Eingefroren: ${format(count)}`,
+    development: (count) => `Entwicklungstempos: ${format(count)}`,
+    unfreezeAll: "Alles auftauen",
+    allToNormal: "Alle auf Normal",
+    unfrozen: (count) => `${format(count)} aufgetaut`,
+    normalAgain: (count) => `${format(count)} wieder im Tempo des Spiels`,
+    close: "Schließen",
+    allSpeedsNormal: "Alle Tempos auf Normal",
+  },
+
   errors,
 };

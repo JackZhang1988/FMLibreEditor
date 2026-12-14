@@ -123,6 +123,20 @@ pub fn secondary_nation_names(relations: impl IntoIterator<Item = Relation>) -> 
     relations.into_iter().filter(|tie| tie.tie == Tie::Nationality).filter_map(|tie| tie.name).collect()
 }
 
+/// The names of the nations `relations` say he was trained in, and of the clubs he was trained at.
+pub fn trained_names(relations: impl IntoIterator<Item = Relation>) -> (Vec<String>, Vec<String>) {
+    let mut nations = Vec::new();
+    let mut clubs = Vec::new();
+    for tie in relations {
+        match (tie.tie, tie.name) {
+            (Tie::TrainedInNation, Some(name)) => nations.push(name),
+            (Tie::TrainedAtClub, Some(name)) => clubs.push(name),
+            _ => {}
+        }
+    }
+    (nations, clubs)
+}
+
 /// A change to a player's ties, worked out from the game as it is now and ready to be written.
 #[derive(Debug, Clone)]
 pub struct RelationPlan {
@@ -503,5 +517,20 @@ mod tests {
             tie(Tie::Nationality, Some("Côte d'Ivoire")),
         ];
         assert_eq!(secondary_nation_names(relations), vec!["Nederland".to_owned(), "Côte d'Ivoire".to_owned()]);
+    }
+
+    #[test]
+    fn trained_names_keep_the_trainings_apart() {
+        let relations = vec![
+            tie(Tie::Nationality, Some("Nederland")),
+            tie(Tie::TrainedInNation, Some("Türkiye")),
+            tie(Tie::TrainedAtClub, Some("Fenerbahçe")),
+            tie(Tie::TrainedInNation, Some("England")),
+            tie(Tie::TrainedAtClub, None),
+        ];
+        assert_eq!(
+            trained_names(relations),
+            (vec!["Türkiye".to_owned(), "England".to_owned()], vec!["Fenerbahçe".to_owned()])
+        );
     }
 }

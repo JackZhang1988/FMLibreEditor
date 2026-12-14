@@ -34,6 +34,8 @@ interface PlayerBrowserProps {
   genderKnown: boolean;
   /** Whether the game's layout places its mark of the players it made, for the filter that keeps to them (newgens). */
   madeByGameKnown: boolean;
+  /** Whether a human manager runs a club: only then are there players of the user's clubs to leave out and say so. */
+  ownsClubs: boolean;
   /** The players picked for a comparison, which the tray under the table shows (see `useComparison`). */
   comparison: Comparison;
   /** What the command palette asks of the list (see `ListRequest`). */
@@ -46,6 +48,7 @@ export function PlayerBrowser({
   active,
   genderKnown,
   madeByGameKnown,
+  ownsClubs,
   comparison,
   request,
 }: PlayerBrowserProps) {
@@ -98,6 +101,7 @@ export function PlayerBrowser({
           active={filterCount}
           genderKnown={genderKnown}
           madeByGameKnown={madeByGameKnown}
+          ownsClubs={ownsClubs}
           actions={
             <SavedFilterControls
               kind={PLAYER_FILTERS}

@@ -309,6 +309,8 @@ changes many at once, and undo.
 - Wave 1, what is already mapped or needs no new memory research:
   - [x] Filter the player and staff lists by any attribute (at least, at most) and the player list by the
     transfer and loan lists. The mass edit follows the same filters, as FMRTE's does.
+  - [x] Further player filters: current and potential ability, height and wage ranges, homegrown nation and
+    club, stronger foot, injured and banned, and traits (preferred moves).
   - [x] Date of birth (age), asking price and nationality, editable. Nationality is a pointer to a nation
     object: only another object of the same class takes its place, and the app offers the nations of the
     people in its lists.

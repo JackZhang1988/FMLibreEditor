@@ -727,29 +727,14 @@ mod tests {
         }
         PlayerSummary {
             uid,
-            name: format!("Player {uid}"),
-            full_name: None,
-            date_of_birth: None,
             age: Some(24),
-            nation: None,
-            nation_uid: None,
-            nation_address: 0,
-            secondary_nations: Vec::new(),
-            club: None,
-            club_uid: None,
             positions: positions.to_vec(),
-            contract_expires: None,
             current_ability: 120,
             potential_ability: 140,
             position_ratings,
             attributes: vec![10; attribute_keys(ATTRIBUTE_GROUPS).count()],
-            transfer_listed: false,
-            loan_listed: false,
-            transfer_value: None,
-            woman: None,
-            made_by_game: None,
-            address: 0,
-            shift: 0,
+            wage: None,
+            ..PlayerSummary::test(uid, &format!("Player {uid}"))
         }
     }
 

@@ -95,6 +95,11 @@ export interface ConnectionInfo {
    */
   madeByGameKnown: boolean;
   /**
+   * Whether a human manager runs a club: only then does the player list leave the players of the user's clubs out,
+   * and the filter bar says so.
+   */
+  ownsClubs: boolean;
+  /**
    * Whether a transfer can be arranged for the game to make the next day (`arrange_transfer`): the game's layout places
    * its transfers, and the editor can take memory of the game's own (Windows).
    */
@@ -885,8 +890,12 @@ export interface PersonFilter {
   women?: boolean;
   minAge?: number;
   maxAge?: number;
+  /** Inclusive bounds on current ability (1–200). */
   minCurrentAbility?: number;
+  maxCurrentAbility?: number;
+  /** Inclusive bounds on potential ability (1–200). */
   minPotentialAbility?: number;
+  maxPotentialAbility?: number;
   /** Part of the nation's name; accents and case ignored. */
   nation?: string;
   /** Part of the club's name (the employer's, for staff); accents and case ignored. */
@@ -906,8 +915,27 @@ export interface PlayerFilter extends PersonFilter {
   /** Inclusive bounds on known transfer values, in pounds. */
   minValue?: number;
   maxValue?: number;
+  /** Inclusive bounds on his height in centimetres; a player whose height is not known matches none. */
+  minHeight?: number;
+  maxHeight?: number;
+  /** Inclusive bounds on his wage in pounds a week; a player without a contract matches none. */
+  minWage?: number;
+  maxWage?: number;
+  /** Part of the name of a nation he was trained in, and of a club he was trained at (his homegrown status). */
+  homegrownNation?: string;
+  homegrownClub?: string;
+  /** His stronger foot, as his two foot ratings tell it. */
+  strongFoot?: "left" | "right";
+  /** `true` keeps only players injured now, `false` only those who are not. */
+  injured?: boolean;
+  /** The same for bans. */
+  banned?: boolean;
+  /** Bits of traits he must have at least one of. */
+  traits?: number[];
   /** Only players of the club with this UID, e.g. those a player can swap with. */
   clubUid?: number;
+  /** Leaves out the players of the clubs the user's human managers run. */
+  excludeOwnClub?: boolean;
   /** Only players without a club. */
   freeAgents?: boolean;
   /** Only players their club has put on the transfer list, and on the loan list. */

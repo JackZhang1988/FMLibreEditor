@@ -1,17 +1,20 @@
 import type { ReactNode } from "react";
 import { AttributeFilters, STAFF_ATTRIBUTES } from "./AttributeFilters";
 import {
-  AbilityInput,
+  AbilityRangeInputs,
   AgeInputs,
+  attributeChips,
   CheckInput,
   ContractEndInput,
   countPersonFilters,
   FilterBar,
   GenderInput,
   NO_PERSON_FILTERS,
+  personChips,
   readPersonFields,
   TextInput,
   toPersonFilter,
+  type FilterChip,
   type PersonFilterFields,
 } from "./FilterBar";
 import { JOB_FILTER_OPTIONS, playerListText, staffListText } from "./labels";
@@ -84,40 +87,66 @@ export function StaffFilterBar({ fields, onChange, active, genderKnown, actions 
     onChange: (value: StaffFilterFields[K]) => set(key, value),
   });
 
+  const chips: FilterChip[] = [];
+  if (fields.job !== "") {
+    const job = JOB_FILTER_OPTIONS.find(({ code }) => String(code) === fields.job);
+    if (job) {
+      chips.push({ key: "job", label: text.chipValue(staffText.job, job.label), remove: () => set("job", "") });
+    }
+  }
+  chips.push(...personChips(fields, (next) => onChange({ ...fields, ...next })));
+  if (fields.unemployed) {
+    chips.push({ key: "unemployed", label: staffText.unemployedOnly, remove: () => set("unemployed", false) });
+  }
+  chips.push(...attributeChips(fields.attributes, STAFF_ATTRIBUTES, (rows) => set("attributes", rows)));
+
   return (
-    <FilterBar active={active} onClear={() => onChange(NO_STAFF_FILTERS)} actions={actions}>
-      <label className="filter-field">
-        <span>{staffText.job}</span>
-        <select value={fields.job} onChange={(e) => set("job", e.currentTarget.value)}>
-          <option value="">{staffText.anyJob}</option>
-          {JOB_FILTER_OPTIONS.map(({ code, label }) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {genderKnown && <GenderInput {...input("gender")} />}
-      <AgeInputs min={input("minAge")} max={input("maxAge")} />
-      <AbilityInput
-        label={text.minCurrentAbility}
-        title={text.minCurrentAbilityTitle}
-        {...input("minCurrentAbility")}
-      />
-      <AbilityInput
-        label={text.minPotentialAbility}
-        title={text.minPotentialAbilityTitle}
-        {...input("minPotentialAbility")}
-      />
-      <TextInput label={text.nation} {...input("nation")} />
-      <TextInput label={text.club} {...input("club")} />
-      <CheckInput label={staffText.unemployedOnly} {...input("unemployed")} />
-      <ContractEndInput {...input("contractExpiresBy")} />
-      <AttributeFilters
-        rows={fields.attributes}
-        choices={STAFF_ATTRIBUTES}
-        onChange={(rows) => set("attributes", rows)}
-      />
+    <FilterBar
+      active={active}
+      onClear={() => onChange(NO_STAFF_FILTERS)}
+      chips={chips}
+      actions={actions}
+      more={
+        <>
+          {genderKnown && <GenderInput {...input("gender")} />}
+          <CheckInput label={staffText.unemployedOnly} {...input("unemployed")} />
+          <AttributeFilters
+            rows={fields.attributes}
+            choices={STAFF_ATTRIBUTES}
+            onChange={(rows) => set("attributes", rows)}
+          />
+        </>
+      }
+    >
+      <div className="filter-primary">
+        <label className="filter-field">
+          <span>{staffText.job}</span>
+          <select value={fields.job} onChange={(e) => set("job", e.currentTarget.value)}>
+            <option value="">{staffText.anyJob}</option>
+            {JOB_FILTER_OPTIONS.map(({ code, label }) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <AgeInputs min={input("minAge")} max={input("maxAge")} />
+        <AbilityRangeInputs
+          label={text.currentAbility}
+          title={text.currentAbilityTitle}
+          min={input("minCurrentAbility")}
+          max={input("maxCurrentAbility")}
+        />
+        <AbilityRangeInputs
+          label={text.potentialAbility}
+          title={text.potentialAbilityTitle}
+          min={input("minPotentialAbility")}
+          max={input("maxPotentialAbility")}
+        />
+        <TextInput label={text.nation} suggest="nations" {...input("nation")} />
+        <TextInput label={text.club} suggest="clubs" {...input("club")} />
+        <ContractEndInput {...input("contractExpiresBy")} />
+      </div>
     </FilterBar>
   );
 }

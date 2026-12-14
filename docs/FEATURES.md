@@ -8,9 +8,13 @@ The game shows a change once you press **Continue** in FM.
 
 ## Browse and find
 
-- Browse, search and filter every player, member of staff and club; clubs by nation, league
-  and reputation. The player list's **Newgens** filter keeps to the players the game made
-  itself, e.g. to mass edit their potential, or leaves them out.
+- Browse, search and filter every player, member of staff and club. The player list filters by
+  position, age, current and potential ability ranges, value, wage, height, nationality (and
+  secondary), homegrown nation and club, club (the players of your own clubs are left out by
+  default), strong foot, injuries, bans, traits (preferred moves), contract, transfer and loan
+  listing and attributes; clubs by nation, league and reputation. The player list's **Newgens**
+  filter keeps to the players the game made itself, e.g. to mass edit their potential, or leaves
+  them out.
 - Save the filters and the sort under a name of your own. The player list also has a ready-made
   **Wonderkids** filter: 21 or younger with a potential ability of 150 or more, the highest
   potential first. Change its age or potential in the filters, and save that as your own.

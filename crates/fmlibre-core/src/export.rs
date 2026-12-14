@@ -1082,8 +1082,6 @@ mod tests {
             age: Some(25),
             nation: Some("England".to_owned()),
             nation_uid: Some(765),
-            nation_address: 0,
-            secondary_nations: Vec::new(),
             club: Some("Arsenal".to_owned()),
             club_uid: Some(602),
             positions: vec!["amr", "aml"],
@@ -1092,13 +1090,10 @@ mod tests {
             potential_ability: 188,
             position_ratings: [1; 15],
             attributes: Vec::new(),
-            transfer_listed: false,
-            loan_listed: false,
-            transfer_value: None,
             woman: Some(false),
-            made_by_game: None,
-            address: 0,
-            shift: 0,
+            height_cm: 178,
+            wage: Some(100_000),
+            ..PlayerSummary::test(28122642, "Bukayo Saka")
         };
         let attributes: BTreeMap<String, Attribute> = ATTRIBUTE_GROUPS
             .iter()

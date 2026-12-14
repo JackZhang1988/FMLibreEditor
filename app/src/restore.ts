@@ -77,10 +77,14 @@ export function useSnapshot(name: string, take: () => unknown): void {
   }, [name]);
 }
 
-/** Stores what the parts that are on screen hold, for the start after the reload that is about to happen. */
+/**
+ * Stores what the parts that are on screen hold, for the start after the reload that is about to happen. What the
+ * reload before left for a part that has not been on screen since (a list whose tab was not shown again) is kept as it
+ * was.
+ */
 export function saveSnapshot(): void {
   try {
-    const held: Record<string, unknown> = {};
+    const held: Record<string, unknown> = { ...saved };
     for (const [name, take] of parts) {
       held[name] = take();
     }

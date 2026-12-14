@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { call, inTauri } from "./api";
 import { BridgeSetup } from "./BridgeSetup";
 import { ChangesView, useChangeFilter, useChangeLog } from "./ChangesView";
-import { ClubBrowser } from "./ClubBrowser";
-import { NationalBrowser } from "./NationalBrowser";
 import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundKind } from "./CommandPalette";
-import { CompetitionBrowser } from "./CompetitionBrowser";
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { recipeCommand, recipesOnShow } from "./RecipeMenu";
 import { CopyDiagnostics } from "./CopyDiagnostics";
@@ -34,10 +31,8 @@ import { useMastheadFit } from "./mastheadFit";
 import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
-import { ScoutingBrowser } from "./ScoutingBrowser";
 import { MyClub } from "./MyClub";
 import { matches, SHORTCUTS, viewShortcut, withShortcut } from "./shortcuts";
-import { StaffBrowser } from "./StaffBrowser";
 import { StarRequest, useStarRequest } from "./StarRequest";
 import { readTeams, TeamsSwitch, type Teams } from "./TeamsSwitch";
 import { Tips } from "./Tips";
@@ -60,7 +55,20 @@ import { useWhatsNew } from "./whatsNew";
 import { WhatsNewDialog } from "./WhatsNewDialog";
 import "./App.css";
 
+// The views behind the tabs that are not where the app opens: each is a file of its own, loaded when its tab is first
+// shown.
+const StaffBrowser = lazy(() => import("./StaffBrowser").then((file) => ({ default: file.StaffBrowser })));
+const ClubBrowser = lazy(() => import("./ClubBrowser").then((file) => ({ default: file.ClubBrowser })));
+const NationalBrowser = lazy(() => import("./NationalBrowser").then((file) => ({ default: file.NationalBrowser })));
+const CompetitionBrowser = lazy(() =>
+  import("./CompetitionBrowser").then((file) => ({ default: file.CompetitionBrowser })),
+);
+const ScoutingBrowser = lazy(() => import("./ScoutingBrowser").then((file) => ({ default: file.ScoutingBrowser })));
+
 type View = "home" | "players" | "staff" | "clubs" | "competitions" | "scouting" | "changes";
+
+/** A view that stays once it was shown: a list, which then keeps its search and selection while another is shown. */
+type Pane = Exclude<View, "home" | "changes"> | "nationals";
 
 // The national teams are listed in the Clubs tab, behind its switch (see `TeamsSwitch`), not in a tab of their own.
 const VIEWS: { id: View; label: string }[] = [
@@ -142,6 +150,19 @@ function App() {
   // before the language was switched. Until then the app is where it opened, on My club, and goes to the players
   // instead when the save has no club for that page (see `MyClub`).
   const viewChosen = useRef(restored("view", (value) => value !== undefined));
+  // The lists shown since the app connected. A list is built when its tab is first shown, not when the app connects:
+  // building all six then meant six searches and their rows before anything was asked for.
+  const pane: Pane | null = view === "home" || view === "changes" ? null : view === "clubs" ? teams : view;
+  const [shown, setShown] = useState<ReadonlySet<Pane>>(() => new Set());
+  const connected = connection !== null;
+  useEffect(() => {
+    if (!connected) {
+      setShown((old) => (old.size === 0 ? old : new Set()));
+    } else if (pane !== null) {
+      setShown((old) => (old.has(pane) ? old : new Set(old).add(pane)));
+    }
+  }, [connected, pane]);
+  const built = (id: Pane) => pane === id || shown.has(id);
   // The players picked for a comparison: in the player list's profiles and in those opened from a club's squad.
   const comparison = useComparison();
   const { log, error: logError, reload: reloadLog } = useChangeLog();
@@ -578,7 +599,7 @@ function App() {
         {starRequest.shown && <StarRequest onClose={starRequest.close} />}
 
         {connection ? (
-          // All the lists stay mounted, so each keeps its search and selection while another is shown.
+          // A list stays once its tab was shown, so it keeps its search and selection while another is shown.
           <EditorContext.Provider value={editor}>
             <ComparisonContext.Provider value={comparison}>
               <div className="views">
@@ -594,34 +615,61 @@ function App() {
                     }}
                   />
                 )}
-                <PlayerBrowser
-                  version={dataVersion}
-                  active={view === "players"}
-                  genderKnown={connection.genderKnown}
-                  madeByGameKnown={connection.madeByGameKnown}
-                  ownsClubs={connection.ownsClubs}
-                  comparison={comparison}
-                  request={request?.kind === "player" ? request.ask : null}
-                />
-                <StaffBrowser
-                  version={dataVersion}
-                  active={view === "staff"}
-                  genderKnown={connection.genderKnown}
-                  request={request?.kind === "staff" ? request.ask : null}
-                />
-                <ClubBrowser
-                  version={dataVersion}
-                  active={view === "clubs" && teams === "clubs"}
-                  request={request?.kind === "club" ? request.ask : null}
-                  scope={teamsSwitch}
-                />
-                <NationalBrowser
-                  version={dataVersion}
-                  active={view === "clubs" && teams === "nationals"}
-                  scope={teamsSwitch}
-                />
-                <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
-                <ScoutingBrowser version={dataVersion} active={view === "scouting"} gameDate={connection.gameDate} />
+                {built("players") && (
+                  <PlayerBrowser
+                    version={dataVersion}
+                    active={view === "players"}
+                    genderKnown={connection.genderKnown}
+                    madeByGameKnown={connection.madeByGameKnown}
+                    ownsClubs={connection.ownsClubs}
+                    comparison={comparison}
+                    request={request?.kind === "player" ? request.ask : null}
+                  />
+                )}
+                {/* Each of the others in a boundary of its own: one that is being loaded leaves the rest as they are. */}
+                {built("staff") && (
+                  <Suspense fallback={null}>
+                    <StaffBrowser
+                      version={dataVersion}
+                      active={view === "staff"}
+                      genderKnown={connection.genderKnown}
+                      request={request?.kind === "staff" ? request.ask : null}
+                    />
+                  </Suspense>
+                )}
+                {built("clubs") && (
+                  <Suspense fallback={null}>
+                    <ClubBrowser
+                      version={dataVersion}
+                      active={view === "clubs" && teams === "clubs"}
+                      request={request?.kind === "club" ? request.ask : null}
+                      scope={teamsSwitch}
+                    />
+                  </Suspense>
+                )}
+                {built("nationals") && (
+                  <Suspense fallback={null}>
+                    <NationalBrowser
+                      version={dataVersion}
+                      active={view === "clubs" && teams === "nationals"}
+                      scope={teamsSwitch}
+                    />
+                  </Suspense>
+                )}
+                {built("competitions") && (
+                  <Suspense fallback={null}>
+                    <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
+                  </Suspense>
+                )}
+                {built("scouting") && (
+                  <Suspense fallback={null}>
+                    <ScoutingBrowser
+                      version={dataVersion}
+                      active={view === "scouting"}
+                      gameDate={connection.gameDate}
+                    />
+                  </Suspense>
+                )}
                 {view === "changes" && (
                   <ChangesView
                     log={log}

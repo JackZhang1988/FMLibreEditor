@@ -3,7 +3,7 @@
 // Copied for a moment, and beside it why the report could not be copied, if it could not.
 
 import { useEffect, useState } from "react";
-import { call } from "./api";
+import { call, timingsReport } from "./api";
 import { describeError } from "./format";
 import { diagnosticsText as text } from "./labels";
 
@@ -16,7 +16,8 @@ const COPIED_MS = 2000;
  * cannot take a report to come, the report is written once it is there.
  */
 async function copyReport() {
-  const report = call<string>("diagnostics");
+  // The Rust side's report, then how long the commands took here: read once the report is back, so its own call counts.
+  const report = call<string>("diagnostics").then((text) => text + timingsReport());
   try {
     const blob = report.then((text) => new Blob([text], { type: "text/plain" }));
     await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);

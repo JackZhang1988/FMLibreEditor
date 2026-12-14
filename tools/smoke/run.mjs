@@ -47,13 +47,15 @@ import * as staff from "./tests/staff.mjs";
 import * as staffnames from "./tests/staffnames.mjs";
 import * as tactics from "./tests/tactics.mjs";
 import * as ties from "./tests/ties.mjs";
+import * as timing from "./tests/timing.mjs";
 import * as unknown from "./tests/unknown.mjs";
 import * as unsackable from "./tests/unsackable.mjs";
 import * as whatsnew from "./tests/whatsnew.mjs";
 
 /** In the order they run: the ones that only read first. */
 const TESTS = [
-  connect, home, dialog, palette, scouting, clubs, nationals, prizes, rules, recipes, whatsnew, progress, ability, substitutes, edit, history, mass, changes,
+  connect, home, dialog, palette, scouting, clubs, nationals, prizes, rules, recipes, whatsnew, progress, ability, substitutes, timing,
+  edit, history, mass, changes,
   contract, move, arrange, lend, sign, medical, recipesapply, loan, stadium, names, staffnames, unsackable, ties,
   staff, release, moveall, tactics, best, destroy, freeze, boost, development, unknown,
 ];

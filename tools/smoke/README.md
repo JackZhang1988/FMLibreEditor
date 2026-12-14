@@ -92,6 +92,15 @@ The players and clubs they use are picked from the save on each run: the best kn
 first injured player among them, the first player the game plans to retire, the first transfer the app agrees to.
 Fixed ones went stale as saves moved on.
 
+## Timings
+
+The `timing` test measures how long the app takes: connecting, reading the game again, searches, filters, a profile,
+a tab, a club's squad and the Scouting tab, each as its command answers and as the window shows it, and how long the
+window's own thread was held meanwhile. It writes nothing to the game. The numbers go to `timings.json` in the run's
+folder; those with a limit in `LIMITS` (in `tests/timing.mjs`) are checks. Copy diagnostics in the app reports the
+same kinds of numbers for a bug report: how long reading the game took, the work beside the window, and the slowest
+commands as the window saw them.
+
 ## Before a release
 
 Run them with `--writes` on both storefronts' test saves, with the release build. After an update of the game, the

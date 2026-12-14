@@ -4,39 +4,28 @@
 // it runs.
 
 import { saveSnapshot } from "../restore";
-import { de } from "./de";
-import { en, type Strings } from "./en";
-import { es } from "./es";
-import { fr } from "./fr";
-import { id } from "./id";
-import { it } from "./it";
-import { ja } from "./ja";
-import { ko } from "./ko";
-import { ptBR } from "./pt-BR";
-import { ptPT } from "./pt-PT";
-import { ru } from "./ru";
-import { tr } from "./tr";
-import { zhCN } from "./zh-CN";
+import type { Strings } from "./en";
 
 /**
- * The languages of the UI: the text of each, and the tag its dates and numbers are formatted by (see `format.ts`).
- * English takes British conventions, as FM is British.
+ * The languages of the UI: where the text of each is, and the tag its dates and numbers are formatted by (see
+ * `format.ts`). English takes British conventions, as FM is British. The text of a language is a file of its own,
+ * loaded when the window starts in that language: the others are never read.
  */
 const LANGUAGES = {
-  en: { strings: en, intl: "en-GB" },
-  tr: { strings: tr, intl: "tr-TR" },
-  es: { strings: es, intl: "es-ES" },
-  de: { strings: de, intl: "de-DE" },
-  fr: { strings: fr, intl: "fr-FR" },
-  id: { strings: id, intl: "id-ID" },
-  it: { strings: it, intl: "it-IT" },
-  ja: { strings: ja, intl: "ja-JP" },
-  ko: { strings: ko, intl: "ko-KR" },
-  "pt-BR": { strings: ptBR, intl: "pt-BR" },
-  "pt-PT": { strings: ptPT, intl: "pt-PT" },
-  ru: { strings: ru, intl: "ru-RU" },
-  "zh-CN": { strings: zhCN, intl: "zh-CN" },
-} satisfies Record<string, { strings: Strings; intl: string }>;
+  en: { load: () => import("./en").then((file) => file.en), intl: "en-GB" },
+  tr: { load: () => import("./tr").then((file) => file.tr), intl: "tr-TR" },
+  es: { load: () => import("./es").then((file) => file.es), intl: "es-ES" },
+  de: { load: () => import("./de").then((file) => file.de), intl: "de-DE" },
+  fr: { load: () => import("./fr").then((file) => file.fr), intl: "fr-FR" },
+  id: { load: () => import("./id").then((file) => file.id), intl: "id-ID" },
+  it: { load: () => import("./it").then((file) => file.it), intl: "it-IT" },
+  ja: { load: () => import("./ja").then((file) => file.ja), intl: "ja-JP" },
+  ko: { load: () => import("./ko").then((file) => file.ko), intl: "ko-KR" },
+  "pt-BR": { load: () => import("./pt-BR").then((file) => file.ptBR), intl: "pt-BR" },
+  "pt-PT": { load: () => import("./pt-PT").then((file) => file.ptPT), intl: "pt-PT" },
+  ru: { load: () => import("./ru").then((file) => file.ru), intl: "ru-RU" },
+  "zh-CN": { load: () => import("./zh-CN").then((file) => file.zhCN), intl: "zh-CN" },
+} satisfies Record<string, { load: () => Promise<Strings>; intl: string }>;
 
 export type Locale = keyof typeof LANGUAGES;
 
@@ -97,8 +86,15 @@ function systemLocale(): Locale {
 /** The language of this run. */
 export const locale: Locale = savedLocale() ?? systemLocale();
 
+// The text is loaded here, before any of the modules that show it: they wait for this one, as it awaits. English
+// comes along for what a language has not got yet.
+const [own, fallback] = await Promise.all([LANGUAGES[locale].load(), LANGUAGES.en.load()]);
+
 /** The text of the language in use. `labels.ts` hands it out to the components. */
-export const strings: Strings = LANGUAGES[locale].strings;
+export const strings: Strings = own;
+
+/** The English text, for what the language in use lacks (see `whatsNew.ts`). */
+export const english: Strings = fallback;
 
 /** The tag dates and numbers are formatted by (see `format.ts`). */
 export const intlLocale: string = LANGUAGES[locale].intl;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Ability } from "./Ability";
 import { ComparisonTray } from "./Comparison";
 import { ExportButton } from "./ExportDialog";
@@ -43,7 +43,7 @@ interface PlayerBrowserProps {
 }
 
 /** The players table with the profile of the selected player beside it. */
-export function PlayerBrowser({
+function PlayerBrowserView({
   version,
   active,
   genderKnown,
@@ -177,6 +177,9 @@ export function PlayerBrowser({
     />
   );
 }
+
+/** Drawn again only when what it is given changes, not whenever the app around it is. */
+export const PlayerBrowser = memo(PlayerBrowserView);
 
 /** The positions a player can play, best first: three at most, then an ellipsis; the hover text has all of them. */
 function PositionsCell({ positions }: { positions: readonly string[] }) {

@@ -5,7 +5,7 @@
 // players up, the captains and the manager's contract are not here (see docs/recon/fm27-national-teams.md). Where this
 // version of the game has no national teams to read, it says why instead of the list.
 
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Ability } from "./Ability";
 import { EditableValue } from "./EditControls";
 import { DevelopmentSpeedSelect } from "./DevelopmentSpeed";
@@ -70,7 +70,7 @@ interface NationalBrowserProps {
 }
 
 /** The nations' teams with the profile of the selected one beside them; or the reason there are none to show. */
-export function NationalBrowser({ version, active, request = null, scope }: NationalBrowserProps) {
+function NationalBrowserView({ version, active, request = null, scope }: NationalBrowserProps) {
   const [status, setStatus] = useState<NationalStatus | null>(null);
   const [kind, setKind] = useState<Kind>(() => restored("nationalKind", readKind));
   useSnapshot("nationalKind", () => kind);
@@ -137,6 +137,9 @@ export function NationalBrowser({ version, active, request = null, scope }: Nati
     />
   );
 }
+
+/** Drawn again only when what it is given changes, not whenever the app around it is. */
+export const NationalBrowser = memo(NationalBrowserView);
 
 function NationalCells({ team }: { team: NationalTeamSummary }) {
   return (

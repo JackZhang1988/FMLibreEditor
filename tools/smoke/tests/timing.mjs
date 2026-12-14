@@ -3,7 +3,7 @@
 // Writes nothing to the game. Every number goes to timings.json in the run's folder; those with a limit are checks.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SHOWN, VIS, sleep } from "../lib/app.mjs";
+import { sleep } from "../lib/app.mjs";
 import { humanClubs, topClubs } from "../lib/witness.mjs";
 
 export const name = "timing";
@@ -57,7 +57,7 @@ const STOPWATCH = `(() => {
             }
           };
           const observer = new MutationObserver(look);
-          const timer = setInterval(look, 4);
+          const timer = setInterval(look, 16);
           observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
         });
       }
@@ -89,6 +89,14 @@ const STOPWATCH = `(() => {
   };
   return true;
 })()`;
+
+/**
+ * In the page: the list on show, and what is looked for in it. Plain selectors: asking an element where it is on
+ * screen makes the page lay itself out, and the stopwatch asks whenever the page changes.
+ */
+const ON_SHOW = ".views > .workspace:not(.inactive)";
+const one = (selector) => `document.querySelector(${JSON.stringify(`${ON_SHOW} ${selector}`)})`;
+const every = (selector) => `[...document.querySelectorAll(${JSON.stringify(`${ON_SHOW} ${selector}`)})]`;
 
 const middle = (times) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
 const worst = (times) => Math.max(...times);
@@ -132,19 +140,16 @@ export async function run({ app, report, connection: c }) {
 
   /**
    * Times what the window shows: `action` and `done` are expressions in the page, `reset` puts the page back between
-   * two turns. The first turn is told apart: it may read what the later ones find read.
+   * two turns. The first turn is told apart: it may read what the later ones find read. The window's thread is not
+   * watched meanwhile: asking it over and over keeps the page busy, and the page is what is timed here.
    */
   const shows = async (what, action, done, { reset, times = TIMES, timeout = 30000 } = {}) => {
     const taken = [];
-    app.js(`window.smokeTiming.ping()`).catch(() => {});
-    await sleep(60);
     for (let i = 0; i < times; i++) {
       taken.push(await app.js(`window.smokeTiming.until(() => { ${action}; }, () => !!(${done}), ${timeout})`));
       if (reset) await reset(i);
     }
-    const held = await app.js(`window.smokeTiming.stop()`);
-    await sleep(30);
-    return record("ui", what, taken, { held: held.worst, pings: held.count, first: round(taken[0]) });
+    return record("ui", what, taken, { first: round(taken[0]) });
   };
 
   // Connecting, as the window saw its own call: the harness pressed Connect before the tests began.
@@ -261,8 +266,8 @@ export async function run({ app, report, connection: c }) {
 
   // A search: from the key until the list shows the rows the command gives for it.
   await app.openTab("Players");
-  const box = `${VIS}(".toolbar .search input")`;
-  const rows = `[...document.querySelectorAll("table.grid tbody tr")].filter(${SHOWN})`;
+  const box = one(".toolbar .search input");
+  const rows = every("table.grid tbody tr");
   const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).join(",")`;
   const type = (text) => `(() => {
     const el = ${box};
@@ -271,12 +276,12 @@ export async function run({ app, report, connection: c }) {
   })()`;
   // The list as the tests before this one left it: without their search and filters, in the order its header says.
   await app.js(type(""));
-  const bar = `${VIS}(".filter-bar")`;
+  const bar = one(".filter-bar");
   if (await app.js(`!!${bar}.querySelector(".filter-clear")`)) {
     await app.click(`${bar}.querySelector(".filter-clear")`, "Clear");
   }
   const sorted = await app.js(`(() => {
-    const th = ${VIS}("table.grid thead th[aria-sort]");
+    const th = ${one("table.grid thead th[aria-sort]")};
     const column = [...(th?.classList ?? [])].find((name) => name.startsWith("col-"));
     return th ? { column, ascending: th.getAttribute("aria-sort") === "ascending" } : null;
   })()`);
@@ -316,7 +321,7 @@ export async function run({ app, report, connection: c }) {
   await app.click(`${bar}.querySelector(".filter-toggle")`, "Filters");
 
   // A profile: from the click on a row until the profile has read the player.
-  const profile = `${VIS}(".profile:not(.popup)")`;
+  const profile = one(".profile:not(.popup)");
   await shows("opening a player's profile", `${rows}[0].click()`, `${profile} && ${profile}.getAttribute("aria-busy") === "false"`, {
     reset: async () => {
       await app.press("Escape");
@@ -337,11 +342,12 @@ export async function run({ app, report, connection: c }) {
 
   // A club's squad: from the click on the Squad tab until its rows are there.
   await app.openClub(club.name, club.uid);
-  const squadTab = `[...document.querySelectorAll(".profile-tabs [role=tab]")].filter(${SHOWN})`;
-  await shows("opening a club's squad", `${squadTab}[1].click()`, `${VIS}(".squad-tab tbody tr")`, {
+  const squadTab = every(".profile-tabs [role=tab]");
+  const squadRow = one(".squad-tab tbody tr");
+  await shows("opening a club's squad", `${squadTab}[1].click()`, squadRow, {
     reset: async () => {
       await app.js(`${squadTab}[0].click()`);
-      await app.waitFor(`!${VIS}(".squad-tab tbody tr")`, "the squad put away");
+      await app.waitFor(`!${squadRow}`, "the squad put away");
     },
   });
   await app.press("Escape");

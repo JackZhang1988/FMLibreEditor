@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { call } from "./api";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
@@ -6,6 +6,13 @@ import { askToLeave } from "./useProfileEditing";
 
 /** Rows shown at once; the best come first. */
 const ROW_LIMIT = 200;
+
+/**
+ * How long the list waits after a key in the search box or a change of a filter before it asks, in milliseconds, so
+ * that a burst of keys makes one request. Short: a search answers in a few hundredths of a second, off the window's
+ * thread, and the wait is most of what typing feels like.
+ */
+const TYPING_PAUSE = 40;
 
 /** The search text and the UID of the selected row that a list saved; what is missing or wrong is the list's start. */
 function readList(value: unknown): { query: string; selected: number | null } {
@@ -86,7 +93,10 @@ interface ListBrowserProps<Row extends { uid: number }> {
   tableClass?: string;
   /** The header cells. */
   header: ReactNode;
-  /** The cells of one row. */
+  /**
+   * The cells of one row, from the row alone: the rows are drawn again only when the list has other rows or another
+   * one is selected, not whenever the list is.
+   */
   cells: (row: Row) => ReactNode;
   /** The profile panel of the selected row. */
   profile: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
@@ -125,14 +135,43 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     setSelected(null);
   }, []);
 
-  // Another row replaces the profile, and with it the edits pending in it: the profile asks first.
-  const pick = (row: Row) => (row.uid === selected?.uid ? setSelected(row) : askToLeave(() => setSelected(row)));
+  // The rows, kept while the list has the same ones and the same one selected: a list of 200 rows is otherwise drawn
+  // again whenever its tab is shown or hidden, or a filter box opens. `cells` is the one of the last draw.
+  const selectedUid = selected?.uid;
+  const latestCells = useRef(cells);
+  useLayoutEffect(() => {
+    latestCells.current = cells;
+  });
+  const body = useMemo(() => {
+    // Another row replaces the profile, and with it the edits pending in it: the profile asks first.
+    const pick = (row: Row) => (row.uid === selectedUid ? setSelected(row) : askToLeave(() => setSelected(row)));
+    return page?.rows.map((row) => {
+      const isSelected = row.uid === selectedUid;
+      return (
+        <tr
+          key={row.uid}
+          ref={isSelected ? selectedRow : undefined}
+          className={isSelected ? "selected" : undefined}
+          aria-current={isSelected ? "true" : undefined}
+          tabIndex={0}
+          onClick={() => pick(row)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              pick(row);
+            }
+          }}
+        >
+          {latestCells.current(row)}
+        </tr>
+      );
+    });
+  }, [page, selectedUid]);
 
   useEffect(() => {
     let cancelled = false;
     const args: Record<string, unknown> = JSON.parse(argsKey);
-    // Typing in the search box or a filter waits a little, so a burst of keys makes one request.
-    // A list nobody has touched yet loads at once.
+    // Typing in the search box or a filter waits a moment (see `TYPING_PAUSE`). A list nobody has touched yet loads
+    // at once.
     const untouched = query === "" && argsKey === "{}";
     const timer = setTimeout(
       async () => {
@@ -164,7 +203,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
           }
         }
       },
-      untouched ? 0 : 150,
+      untouched ? 0 : TYPING_PAUSE,
     );
     return () => {
       cancelled = true;
@@ -229,28 +268,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             <thead>
               <tr>{header}</tr>
             </thead>
-            <tbody>
-              {page?.rows.map((row) => {
-                const isSelected = row.uid === selected?.uid;
-                return (
-                  <tr
-                    key={row.uid}
-                    ref={isSelected ? selectedRow : undefined}
-                    className={isSelected ? "selected" : undefined}
-                    aria-current={isSelected ? "true" : undefined}
-                    tabIndex={0}
-                    onClick={() => pick(row)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        pick(row);
-                      }
-                    }}
-                  >
-                    {cells(row)}
-                  </tr>
-                );
-              })}
-            </tbody>
+            <tbody>{body}</tbody>
           </table>
           {page && page.rows.length === 0 && <p className="empty">{empty(query)}</p>}
         </div>

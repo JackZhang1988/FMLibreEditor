@@ -7,7 +7,7 @@
 // takes a few seconds, the first time the tab is shown; after that it keeps them, with its own changes. Competitions
 // played under the same lists (a division and its groups) share their rules, and say so.
 
-import { useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { competitionRules, competitionSubstitutes, setCompetitionRules, setCompetitionSubstitutes } from "./editing";
 import { FilterBar } from "./FilterBar";
 import { describeError, formatNumber } from "./format";
@@ -55,7 +55,7 @@ interface CompetitionBrowserProps {
 }
 
 /** The competitions the game plays, and the squad rules of the one picked beside them; or why there are none to show. */
-export function CompetitionBrowser({ version, active }: CompetitionBrowserProps) {
+function CompetitionBrowserView({ version, active }: CompetitionBrowserProps) {
   const [start] = useState(() => restored("competitions", readTab));
   const [read, setRead] = useState<Read | null>(null);
   const [substitutes, setSubstitutes] = useState<SubstitutesRead | null>(null);
@@ -288,6 +288,9 @@ export function CompetitionBrowser({ version, active }: CompetitionBrowserProps)
     </div>
   );
 }
+
+/** Drawn again only when what it is given changes, not whenever the app around it is. */
+export const CompetitionBrowser = memo(CompetitionBrowserView);
 
 interface CompetitionPanelProps {
   competition: CompetitionRules;

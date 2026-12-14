@@ -4,7 +4,7 @@
 // scout report. The overview of the club is read when the tab is first shown and again when the data changed; the
 // lists are asked for as their briefs change.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { scoutingOverview } from "./editing";
 import { describeError, formatMoney, formatNumber } from "./format";
 import { scoutingText as text } from "./labels";
@@ -87,7 +87,7 @@ function readSaved(value: unknown): Saved {
   };
 }
 
-export function ScoutingBrowser({
+function ScoutingBrowserView({
   version,
   active,
   gameDate,
@@ -341,3 +341,6 @@ export function ScoutingBrowser({
     </div>
   );
 }
+
+/** Drawn again only when what it is given changes, not whenever the app around it is. */
+export const ScoutingBrowser = memo(ScoutingBrowserView);

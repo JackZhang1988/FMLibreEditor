@@ -14,6 +14,7 @@ import * as arrange from "./tests/arrange.mjs";
 import * as lend from "./tests/lend.mjs";
 import * as best from "./tests/best.mjs";
 import * as boost from "./tests/boost.mjs";
+import * as career from "./tests/career.mjs";
 import * as destroy from "./tests/destroy.mjs";
 import * as development from "./tests/development.mjs";
 import * as changes from "./tests/changes.mjs";
@@ -57,7 +58,7 @@ const TESTS = [
   connect, home, dialog, palette, scouting, clubs, nationals, prizes, rules, recipes, whatsnew, progress, ability, substitutes, timing,
   edit, history, mass, changes,
   contract, move, arrange, lend, sign, medical, recipesapply, loan, stadium, names, staffnames, unsackable, ties,
-  staff, release, moveall, tactics, best, destroy, freeze, boost, development, unknown,
+  staff, release, moveall, tactics, best, destroy, freeze, boost, development, career, unknown,
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

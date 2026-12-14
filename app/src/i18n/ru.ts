@@ -3728,5 +3728,49 @@ export const ru: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "Приложение не может понять, какой это файл сохранения, поэтому пока ничего не заморожено и не ускорено.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && counted(frozen, "заморозка", "заморозки", "заморозок"),
+        development > 0 && counted(development, "скорость развития", "скорости развития", "скоростей развития"),
+      ].filter(Boolean);
+      return parts.length === 0
+        ? "В прошлый раз что-то ожидало."
+        : `В прошлый раз было включено: ${parts.join(" и ")}.`;
+    },
+    turnOn: "Включить",
+    notNow: "Не сейчас",
+    unseen: "Приложение ещё не видело этот файл сохранения, поэтому в нём ничего не заморожено и не ускорено.",
+    continueHint: "Если это знакомая приложению карьера, продолжите её здесь.",
+    continueNamed: (name) => `Продолжить «${name}»`,
+    continueEarlier: "Продолжить прежние сохранения",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && counted(frozen, "заморозка", "заморозки", "заморозок"),
+        development > 0 && counted(development, "скорость развития", "скорости развития", "скоростей развития"),
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "Это новое сохранение",
+    test: "Тест",
+    menu: "Карьера…",
+    title: "Карьера",
+    name: "Название",
+    save: "Сохранить",
+    noFile: "Приложение не знает файл этого сохранения, поэтому не отличает карьеру от её копии.",
+    testSave: "Тестовое сохранение",
+    testNote: "Сохранение для проб. Отмечается в строке состояния.",
+    frozen: (count) => `Заморожено: ${format(count)}`,
+    development: (count) => `Скорости развития: ${format(count)}`,
+    unfreezeAll: "Разморозить всё",
+    allToNormal: "Всё к обычной",
+    unfrozen: (count) => `Разморожено: ${format(count)}`,
+    normalAgain: (count) => `Обычная скорость: ${format(count)}`,
+    close: "Закрыть",
+    allSpeedsNormal: "Все скорости к обычной",
+  },
+
   errors,
 };

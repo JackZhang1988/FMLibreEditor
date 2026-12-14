@@ -3843,5 +3843,49 @@ export const es: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "La aplicación no sabe qué archivo de partida es este, así que aún no hay nada congelado ni acelerado.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && (frozen === 1 ? "1 congelación" : `${format(frozen)} congelaciones`),
+        development > 0 &&
+          (development === 1 ? "1 ritmo de progresión" : `${format(development)} ritmos de progresión`),
+      ].filter(Boolean);
+      return parts.length === 0 ? "La última vez había algo en espera." : `La última vez había ${parts.join(" y ")}.`;
+    },
+    turnOn: "Activar",
+    notNow: "Ahora no",
+    unseen: "La aplicación no ha visto antes este archivo de partida, así que en él no hay nada congelado ni acelerado.",
+    continueHint: "Si es una carrera que la aplicación conoce, continúala aquí.",
+    continueNamed: (name) => `Continuar «${name}»`,
+    continueEarlier: "Continuar las partidas anteriores",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && (frozen === 1 ? "1 congelación" : `${format(frozen)} congelaciones`),
+        development > 0 &&
+          (development === 1 ? "1 ritmo de progresión" : `${format(development)} ritmos de progresión`),
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "Es una partida nueva",
+    test: "Prueba",
+    menu: "Carrera…",
+    title: "Carrera",
+    name: "Nombre",
+    save: "Guardar",
+    noFile: "La aplicación no sabe el archivo de esta partida, así que no distingue la carrera de una copia.",
+    testSave: "Partida de prueba",
+    testNote: "Una partida para probar cosas. Se marca en la línea de estado.",
+    frozen: (count) => `Congelados: ${format(count)}`,
+    development: (count) => `Ritmos de progresión: ${format(count)}`,
+    unfreezeAll: "Descongelar todo",
+    allToNormal: "Todo a normal",
+    unfrozen: (count) => `${format(count)} descongelados`,
+    normalAgain: (count) => `${format(count)} vuelven al ritmo del juego`,
+    close: "Cerrar",
+    allSpeedsNormal: "Todos los ritmos a normal",
+  },
+
   errors,
 };

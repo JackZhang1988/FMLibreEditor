@@ -757,7 +757,24 @@ dd,
 
 .update-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+/* The career dialog: a count and the button that clears it, on one line. */
+.career-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+/* The name beside its Save button takes the rest of the line. */
+.name-input.career-name {
+  flex: 1;
+  width: auto;
 }
 
 /* The note that asks for a star on GitHub, once: a card at the top right of the views, under any notice, over the

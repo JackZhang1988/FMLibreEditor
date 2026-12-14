@@ -3680,5 +3680,49 @@ export const id: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "Aplikasi tidak tahu file save mana ini, jadi belum ada yang dibekukan atau dipercepat.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && `${format(frozen)} pembekuan`,
+        development > 0 && `${format(development)} kecepatan perkembangan`,
+      ].filter(Boolean);
+      return parts.length === 0
+        ? "Ada yang ditahan terakhir kali."
+        : `Terakhir kali ${parts.join(" dan ")} aktif.`;
+    },
+    turnOn: "Aktifkan",
+    notNow: "Nanti saja",
+    unseen: "Aplikasi belum pernah melihat file save ini, jadi tidak ada yang dibekukan atau dipercepat di dalamnya.",
+    continueHint: "Kalau ini karier yang dikenal aplikasi, lanjutkan di sini.",
+    continueNamed: (name) => `Lanjutkan “${name}”`,
+    continueEarlier: "Lanjutkan save sebelumnya",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && `${format(frozen)} pembekuan`,
+        development > 0 && `${format(development)} kecepatan perkembangan`,
+        count > 0 && changeCount(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "Ini save baru",
+    test: "Uji",
+    menu: "Karier…",
+    title: "Karier",
+    name: "Nama",
+    save: "Simpan",
+    noFile: "Aplikasi tidak tahu file save ini, jadi tidak bisa membedakan karier dari salinannya.",
+    testSave: "Save uji coba",
+    testNote: "Save untuk mencoba-coba. Ditandai di baris status.",
+    frozen: (count) => `Dibekukan: ${format(count)}`,
+    development: (count) => `Kecepatan perkembangan: ${format(count)}`,
+    unfreezeAll: "Cairkan semua",
+    allToNormal: "Semua ke normal",
+    unfrozen: (count) => `${format(count)} dicairkan`,
+    normalAgain: (count) => `${format(count)} kembali ke laju game`,
+    close: "Tutup",
+    allSpeedsNormal: "Semua kecepatan ke normal",
+  },
+
   errors,
 };

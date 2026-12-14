@@ -350,3 +350,6 @@ export const paletteText = strings.palette;
 
 /** What a version brings, told once after an update (see `WhatsNewDialog`). */
 export const whatsNewText = strings.whatsNew;
+
+/** The career the game has loaded: the notice about its save file, the Career dialog and the frozen notice's buttons. */
+export const careerText = strings.career;

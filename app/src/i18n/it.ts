@@ -3862,5 +3862,51 @@ export const it: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "L'app non sa quale file di salvataggio sia, quindi per ora nulla è congelato o accelerato.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && (frozen === 1 ? "1 congelamento" : `${format(frozen)} congelamenti`),
+        development > 0 && (development === 1 ? "1 ritmo di sviluppo" : `${format(development)} ritmi di sviluppo`),
+      ].filter(Boolean);
+      if (parts.length === 0) {
+        return "L'ultima volta qualcosa era in attesa.";
+      }
+      const one = parts.length === 1 && frozen + development === 1;
+      return `L'ultima volta ${one ? "era attivo" : "erano attivi"} ${parts.join(" e ")}.`;
+    },
+    turnOn: "Attiva",
+    notNow: "Non ora",
+    unseen: "L'app non ha mai visto questo file di salvataggio, quindi qui nulla è congelato o accelerato.",
+    continueHint: "Se è una carriera che l'app conosce, continuala qui.",
+    continueNamed: (name) => `Continua «${name}»`,
+    continueEarlier: "Continua i salvataggi precedenti",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && (frozen === 1 ? "1 congelamento" : `${format(frozen)} congelamenti`),
+        development > 0 && (development === 1 ? "1 ritmo di sviluppo" : `${format(development)} ritmi di sviluppo`),
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "È un salvataggio nuovo",
+    test: "Prova",
+    menu: "Carriera…",
+    title: "Carriera",
+    name: "Nome",
+    save: "Salva",
+    noFile: "L'app non sa il file di questo salvataggio, quindi non distingue la carriera da una sua copia.",
+    testSave: "Salvataggio di prova",
+    testNote: "Un salvataggio per provare. Segnato nella riga di stato.",
+    frozen: (count) => `Congelati: ${format(count)}`,
+    development: (count) => `Ritmi di sviluppo: ${format(count)}`,
+    unfreezeAll: "Scongela tutto",
+    allToNormal: "Tutti a normale",
+    unfrozen: (count) => `${format(count)} scongelati`,
+    normalAgain: (count) => `${format(count)} tornati al ritmo del gioco`,
+    close: "Chiudi",
+    allSpeedsNormal: "Tutti i ritmi a normale",
+  },
+
   errors,
 };

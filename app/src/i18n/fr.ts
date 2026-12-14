@@ -3948,5 +3948,50 @@ export const fr: Strings = {
     } as Record<string, { title: string; text: string }[]>,
   },
 
+  career: {
+    heldBack: "L'application ne sait pas quel fichier de partie c'est, donc rien n'est encore bloqué ni accéléré.",
+    heldLast: (frozen, development) => {
+      const parts = [
+        frozen > 0 && counted(frozen, "blocage", "blocages"),
+        development > 0 && counted(development, "rythme de progression", "rythmes de progression"),
+      ].filter(Boolean);
+      return parts.length === 0
+        ? "Quelque chose était en attente la dernière fois."
+        : `La dernière fois : ${parts.join(" et ")}.`;
+    },
+    turnOn: "Activer",
+    notNow: "Pas maintenant",
+    unseen: "L'application n'a jamais vu ce fichier de partie, donc rien n'y est bloqué ni accéléré.",
+    continueHint: "Si c'est une carrière que l'application connaît, continuez-la ici.",
+    continueNamed: (name) => `Continuer « ${name} »`,
+    continueEarlier: "Continuer les parties précédentes",
+    brings: (frozen, development, count) =>
+      [
+        frozen > 0 && counted(frozen, "blocage", "blocages"),
+        development > 0 && counted(development, "rythme de progression", "rythmes de progression"),
+        count > 0 && changes(count),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    newSave: "C'est une nouvelle partie",
+    test: "Test",
+    menu: "Carrière…",
+    title: "Carrière",
+    name: "Nom",
+    save: "Enregistrer",
+    noFile:
+      "L'application ne connaît pas le fichier de cette partie, donc elle ne distingue pas la carrière d'une copie.",
+    testSave: "Partie de test",
+    testNote: "Une partie pour essayer des choses. Signalée dans la ligne d'état.",
+    frozen: (count) => `Bloqués : ${format(count)}`,
+    development: (count) => `Rythmes de progression : ${format(count)}`,
+    unfreezeAll: "Tout débloquer",
+    allToNormal: "Tout en normal",
+    unfrozen: (count) => `${format(count)} débloqué${plural(count) ? "s" : ""}`,
+    normalAgain: (count) => `${format(count)} au rythme du jeu`,
+    close: "Fermer",
+    allSpeedsNormal: "Tous les rythmes en normal",
+  },
+
   errors,
 };

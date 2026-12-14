@@ -55,6 +55,10 @@ const GRAPHICS_FOLDER: &str = "FMLIBRE_GRAPHICS";
 /// changes written to each career, and the records of how its players develop.
 const DATA_FOLDER: &str = "FMLIBRE_DATA";
 
+/// The environment variable that has the app not look for the file the save is in, for rehearsing a game whose memory
+/// does not tell it: what was frozen then waits for the user's word (see `Connection::open_career`).
+const NO_SAVE_FILE: &str = "FMLIBRE_NO_SAVE_FILE";
+
 /// The file in that folder that remembers what was frozen in each save (see `Remembered`).
 const FROZEN_FILE: &str = "frozen.json";
 
@@ -964,7 +968,7 @@ impl Connection {
         session.recheck();
         // The file the save is in is looked for beside the lists being read: each takes a while.
         let (file, lists) = std::thread::scope(|scope| {
-            let file = scope.spawn(|| session.save_file());
+            let file = scope.spawn(|| std::env::var_os(NO_SAVE_FILE).is_none().then(|| session.save_file()).flatten());
             let lists = (|| -> Result<_, Failure> {
                 Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
             })();

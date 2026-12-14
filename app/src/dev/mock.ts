@@ -77,6 +77,9 @@ import type {
   PersonNames,
   Refrozen,
   ReloadInfo,
+  CareerCleared,
+  CareerInfo,
+  CareerOpened,
   StaffDetails,
   StaffFilter,
   StaffOrder,
@@ -5110,6 +5113,53 @@ const noPlayers = new URLSearchParams(window.location.search).has("noplayers");
  * is read again.
  */
 let saveChanged = new URLSearchParams(window.location.search).has("savechanged");
+
+/**
+ * The career the game has loaded, made when it is first asked for. `?career=new` previews a save file the app has not
+ * seen, with two careers it may be; `?career=held` one whose file the app cannot tell, with what was frozen waiting.
+ */
+const careerAsked = new URLSearchParams(window.location.search).get("career");
+let mockCareer: CareerInfo | null = null;
+
+function careerNow(): CareerInfo {
+  if (mockCareer === null) {
+    const held =
+      frozenAttributes.size + frozenStaff.size + frozenFitness.size + frozenPositions.size + frozenMoney.size;
+    mockCareer = {
+      name: "Lindenau - season 3",
+      named: false,
+      test: false,
+      fileKnown: true,
+      heldBack: false,
+      frozen: held || 3,
+      development: 2,
+      earlier: [],
+    };
+    if (careerAsked === "new") {
+      mockCareer.earlier = [
+        { key: "mock:1", name: "Lindenau", test: false, frozen: 12, development: 71, changes: 340 },
+        { key: "mock:1@a", name: "Lindenau test", test: true, frozen: 0, development: 5, changes: 12 },
+      ];
+    } else if (careerAsked === "held") {
+      mockCareer = { ...mockCareer, fileKnown: false, heldBack: true, frozen: 12, development: 71 };
+    }
+  }
+  return mockCareer;
+}
+
+/** What `continue_career` and `turn_on_career` freeze again in the fixtures. */
+const CAREER_REFROZEN: Refrozen = {
+  players: ["A. Demir", "B. Kaya"],
+  staff: [],
+  clubs: [],
+  fitness: [],
+  positions: [],
+  stadiums: [],
+  boosted: [],
+  putBack: [],
+  development: ["C. Öz"],
+  waiting: 0,
+};
 const CHECKS: CheckKey[] = [
   "gameDate",
   "players",
@@ -5389,6 +5439,44 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return (mockConnection && { ...mockConnection, loadMs: 0 }) as T;
     case "save_changed":
       return (mockConnection !== null && saveChanged) as T;
+    case "career":
+      return (mockConnection === null ? null : careerNow()) as T;
+    case "continue_career":
+    case "turn_on_career": {
+      mockCareer = { ...careerNow(), earlier: [], heldBack: false };
+      const opened: CareerOpened = { career: mockCareer, refrozen: CAREER_REFROZEN };
+      return opened as T;
+    }
+    case "set_career": {
+      const now = careerNow();
+      const next = { ...now };
+      if (typeof args?.name === "string") {
+        const name = args.name.trim();
+        next.name = name === "" ? "Lindenau - season 3" : name;
+        next.named = name !== "";
+      }
+      if (typeof args?.test === "boolean") {
+        next.test = args.test;
+      }
+      mockCareer = next;
+      return mockCareer as T;
+    }
+    case "unfreeze_all": {
+      const now = careerNow();
+      for (const held of [frozenAttributes, frozenStaff, frozenFitness, frozenPositions, frozenMoney]) {
+        held.clear();
+      }
+      mockCareer = { ...now, frozen: 0 };
+      const cleared: CareerCleared = { cleared: now.frozen, career: mockCareer };
+      return cleared as T;
+    }
+    case "normal_development": {
+      const now = careerNow();
+      developmentSpeeds.clear();
+      mockCareer = { ...now, development: 0 };
+      const cleared: CareerCleared = { cleared: now.development, career: mockCareer };
+      return cleared as T;
+    }
     case "reload": {
       saveChanged = false;
       const reloaded: ReloadInfo = {

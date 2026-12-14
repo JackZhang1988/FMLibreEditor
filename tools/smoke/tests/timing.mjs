@@ -269,8 +269,22 @@ export async function run({ app, report, connection: c }) {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, ${JSON.stringify(text)});
     el.dispatchEvent(new Event("input", { bubbles: true }));
   })()`;
+  // The list as the tests before this one left it: without their search and filters, in the order its header says.
+  await app.js(type(""));
+  const bar = `${VIS}(".filter-bar")`;
+  if (await app.js(`!!${bar}.querySelector(".filter-clear")`)) {
+    await app.click(`${bar}.querySelector(".filter-clear")`, "Clear");
+  }
+  const sorted = await app.js(`(() => {
+    const th = ${VIS}("table.grid thead th[aria-sort]");
+    const column = [...(th?.classList ?? [])].find((name) => name.startsWith("col-"));
+    return th ? { column, ascending: th.getAttribute("aria-sort") === "ascending" } : null;
+  })()`);
+  const SORTS = { "col-name": "name", "col-age": "age", "col-nation": "nation", "col-club": "club",
+    "col-contract": "contractExpires", "col-ca": "currentAbility", "col-pa": "potentialAbility", "col-value": "value" };
+  const order = sorted && SORTS[sorted.column] ? { by: SORTS[sorted.column], ascending: sorted.ascending } : undefined;
   const uidsOf = async (args) =>
-    (await app.must("search_players", { query: "", limit: 200, ...args })).rows.map((p) => String(p.uid)).join(",");
+    (await app.must("search_players", { query: "", limit: 200, order, ...args })).rows.map((p) => String(p.uid)).join(",");
   const all = await uidsOf({});
   const found = await uidsOf({ query: word });
   await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
@@ -282,7 +296,6 @@ export async function run({ app, report, connection: c }) {
   });
 
   // A filter: from the choice until the list shows the rows the command gives for it.
-  const bar = `${VIS}(".filter-bar")`;
   if (await app.js(`${bar}.querySelector(".filter-toggle").getAttribute("aria-expanded") !== "true"`)) {
     await app.click(`${bar}.querySelector(".filter-toggle")`, "Filters");
   }

@@ -109,7 +109,7 @@ export function readFields(value: unknown): PlayerFilterFields {
     maxWage: textOr(given.maxWage, none.maxWage, isNumberText),
     homegrownNation: textOr(given.homegrownNation, none.homegrownNation),
     homegrownClub: textOr(given.homegrownClub, none.homegrownClub),
-    includeOwnClub: typeof given.includeOwnClub === "boolean" ? given.includeOwnClub : none.includeOwnClub,
+    hideOwnClub: typeof given.hideOwnClub === "boolean" ? given.hideOwnClub : none.hideOwnClub,
     strongFoot: given.strongFoot === "left" || given.strongFoot === "right" ? given.strongFoot : none.strongFoot,
     injured: healthState(given.injured),
     banned: healthState(given.banned),

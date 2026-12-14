@@ -1011,19 +1011,7 @@ export const en = {
       chipValue: (label: string, value: string) => `${label}: ${value}`,
       /** The row under a picker's box when nothing matches what was typed. */
       noMatch: "No matches",
-      /** The line under the fields: the list leaves out the players of the clubs the user's managers run. */
-      ownClubHidden: "Players of the clubs you manage are left out.",
-      ownClubShow: "Show them",
       clear: "Clear",
-      /** The headings of the filter groups. */
-      groups: {
-        general: "General",
-        ability: "Ability",
-        physical: "Physical",
-        nationClub: "Nation & club",
-        health: "Health",
-        contract: "Contract",
-      },
       /** The entry of the position select that is no filter. */
       any: "Any",
       position: "Position",
@@ -1041,8 +1029,6 @@ export const en = {
       currentAbilityTitle: "Current ability",
       potentialAbility: "PA",
       potentialAbilityTitle: "Potential ability",
-      minValue: "Min value",
-      maxValue: "Max value",
       /** Bounds on his height in centimetres, and on his wage in pounds a week. */
       height: "Height",
       minHeight: "Minimum height",
@@ -1051,8 +1037,8 @@ export const en = {
       /** Part of the name of a nation he was trained in, and of a club he was trained at. */
       homegrownNation: "Homegrown nation",
       homegrownClub: "Homegrown club",
-      /** Also shows the players of the clubs the user's human managers run, whom the list leaves out by default. */
-      includeOwnClub: "Include my club",
+      /** Leaves out the players of the clubs the user's human managers run. */
+      hideOwnClub: "Hide my club",
       /** His stronger foot: the select's name, and its choices after `any`. */
       strongFoot: "Strong foot",
       footLeft: "Left",

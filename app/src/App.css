@@ -1322,31 +1322,6 @@ input::placeholder {
 }
 
 /* A quiet line under the fields, e.g. that the user's own club is left out, with an action to change it. */
-.filter-note {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.filter-note-action {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  line-height: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.filter-note-action:hover:not(:disabled) {
-  border-color: transparent;
-  background: transparent;
-  color: var(--text);
-}
-
 /* A name or a date: a box of about a dozen characters. */
 .filter-primary .filter-field:has(> input[type="text"]),
 .filter-primary .filter-field:has(> input[type="date"]),

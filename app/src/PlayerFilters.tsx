@@ -56,12 +56,12 @@ export interface PlayerFilterFields extends PersonFilterFields {
   /** Part of the name of a nation he was trained in, and of a club he was trained at (his homegrown status). */
   homegrownNation: string;
   homegrownClub: string;
-  /** Also shows the players of the clubs the user's human managers run: the list leaves them out by default. */
-  includeOwnClub: boolean;
+  /** Leaves out the players of the clubs the user's human managers run. */
+  hideOwnClub: boolean;
   strongFoot: StrongFoot;
   injured: HealthState;
   banned: HealthState;
-  /** Bits of traits he must have at least one of. */
+  /** Bits of traits he must have at least one of; `NO_TRAIT` for a row whose trait is not picked yet. */
   traits: number[];
   freeAgents: boolean;
   transferListed: boolean;
@@ -81,7 +81,7 @@ export const NO_PLAYER_FILTERS: PlayerFilterFields = {
   maxWage: "",
   homegrownNation: "",
   homegrownClub: "",
-  includeOwnClub: false,
+  hideOwnClub: false,
   strongFoot: "",
   injured: "",
   banned: "",
@@ -105,11 +105,12 @@ function heightBound(typed: string): number | undefined {
   return whole(typed, { min: 0, max: 300 }) || undefined;
 }
 
-/**
- * The filter the inputs ask for. The list leaves out the user's own club unless the inputs ask for it, and every other
- * field with nothing in it is left out.
- */
+/** A trait row before its trait is picked: it filters nothing. */
+export const NO_TRAIT = -1;
+
+/** The filter the inputs ask for; a field with nothing in it is left out. */
 export function toPlayerFilter(fields: PlayerFilterFields): PlayerFilter {
+  const traits = fields.traits.filter((bit) => bit !== NO_TRAIT);
   const filter: PlayerFilter = {
     ...toPersonFilter(fields),
     position: fields.position || undefined,
@@ -122,11 +123,11 @@ export function toPlayerFilter(fields: PlayerFilterFields): PlayerFilter {
     maxWage: valueBound(fields.maxWage),
     homegrownNation: fields.homegrownNation.trim() || undefined,
     homegrownClub: fields.homegrownClub.trim() || undefined,
-    excludeOwnClub: !fields.includeOwnClub,
+    excludeOwnClub: fields.hideOwnClub || undefined,
     strongFoot: fields.strongFoot || undefined,
     injured: fields.injured === "" ? undefined : fields.injured === "only",
     banned: fields.banned === "" ? undefined : fields.banned === "only",
-    traits: fields.traits.length > 0 ? fields.traits : undefined,
+    traits: traits.length > 0 ? traits : undefined,
     freeAgents: fields.freeAgents || undefined,
     transferListed: fields.transferListed || undefined,
     loanListed: fields.loanListed || undefined,
@@ -147,8 +148,7 @@ export function countFilters(filter: PlayerFilter | undefined): number {
     filter.minWage ?? filter.maxWage,
     filter.homegrownNation,
     filter.homegrownClub,
-    // The list leaves out the user's own club by default; only asking for it again is a filter of its own.
-    filter.excludeOwnClub === false || undefined,
+    filter.excludeOwnClub,
     filter.strongFoot,
     filter.injured,
     filter.banned,
@@ -170,7 +170,7 @@ interface PlayerFilterBarProps {
   genderKnown: boolean;
   /** Whether the game's layout places its mark of the players it made: only then can the list keep to or leave them. */
   madeByGameKnown: boolean;
-  /** Whether a human manager runs a club: only then are there players of the user's clubs to leave out and say so. */
+  /** Whether a human manager runs a club: only then are there players of the user's clubs to leave out. */
   ownsClubs: boolean;
   /** More controls after Clear in the head of the bar, e.g. those of the saved filters. */
   actions?: ReactNode;
@@ -228,8 +228,8 @@ export function PlayerFilterBar({
       onChange({ ...fields, ...next, nationSecondary: next.nation === "" ? false : fields.nationSecondary }),
     ),
   );
-  if (fields.includeOwnClub) {
-    chips.push({ key: "includeOwnClub", label: text.includeOwnClub, remove: () => set("includeOwnClub", false) });
+  if (ownsClubs && fields.hideOwnClub) {
+    chips.push({ key: "hideOwnClub", label: text.hideOwnClub, remove: () => set("hideOwnClub", false) });
   }
   {
     const height = rangeLabel(fields.minHeight, fields.maxHeight);
@@ -302,12 +302,15 @@ export function PlayerFilterBar({
       remove: () => set("newgens", ""),
     });
   }
-  if (fields.traits.length > 0) {
-    chips.push({
-      key: "traits",
-      label: text.chipValue(text.traits, fields.traits.map((bit) => profileText.traitName(bit)).join(", ")),
-      remove: () => set("traits", []),
-    });
+  {
+    const picked = fields.traits.filter((bit) => bit !== NO_TRAIT);
+    if (picked.length > 0) {
+      chips.push({
+        key: "traits",
+        label: text.chipValue(text.traits, picked.map((bit) => profileText.traitName(bit)).join(", ")),
+        remove: () => set("traits", []),
+      });
+    }
   }
   chips.push(...attributeChips(fields.attributes, PLAYER_ATTRIBUTES, (rows) => set("attributes", rows)));
 
@@ -317,16 +320,6 @@ export function PlayerFilterBar({
       onClear={() => onChange(NO_PLAYER_FILTERS)}
       chips={chips}
       actions={actions}
-      note={
-        !ownsClubs || fields.includeOwnClub ? undefined : (
-          <>
-            {text.ownClubHidden}{" "}
-            <button type="button" className="filter-note-action" onClick={() => set("includeOwnClub", true)}>
-              {text.ownClubShow}
-            </button>
-          </>
-        )
-      }
       moreClassName="filter-more-flat"
       more={
         <>
@@ -399,6 +392,7 @@ export function PlayerFilterBar({
           <CheckInput label={text.freeAgentsOnly} {...input("freeAgents")} />
           <CheckInput label={text.transferListedOnly} {...input("transferListed")} />
           <CheckInput label={text.loanListedOnly} {...input("loanListed")} />
+          {ownsClubs && <CheckInput label={text.hideOwnClub} {...input("hideOwnClub")} />}
           <div className="filter-attribute-row">
             <TraitsInput selected={fields.traits} onChange={(bits) => set("traits", bits)} />
             <AttributeFilters
@@ -519,29 +513,27 @@ const TRAIT_OPTIONS: readonly Suggestion[] = TRAIT_FILTER_BITS.map((bit) => ({
 })).sort((a, b) => a.label.localeCompare(b.label));
 
 /**
- * The traits (preferred moves) to keep, picked as the attribute bounds are: a row each, and a button for one more. The
- * players who have at least one of the ones picked match.
+ * The traits (preferred moves) to keep, picked as the attribute bounds are: a row each, and a button for one more,
+ * which starts with no trait picked. The players who have at least one of the ones picked match.
  */
 function TraitsInput({ selected, onChange }: { selected: number[]; onChange: (bits: number[]) => void }) {
   const id = useId();
   const [added, setAdded] = useState(false);
-  const name = (bit: number) => profileText.traitName(bit);
+  const name = (bit: number) => (bit === NO_TRAIT ? "" : profileText.traitName(bit));
   const set = (index: number, bit: number) => onChange(selected.map((old, i) => (i === index ? bit : old)));
   return (
-    <div className="filter-attributes" role="group" aria-labelledby={id} title={text.traitsTitle}>
+    <div className="filter-attributes" role="group" aria-labelledby={id}>
       <div className="filter-attributes-head">
-        <span id={id}>{text.traits}</span>
+        <span id={id} data-tip={text.traitsTitle}>
+          {text.traits}
+        </span>
         {selected.length < TRAIT_FILTER_BITS.length && (
           <button
             type="button"
             className="bound-add"
             onClick={() => {
-              const free = TRAIT_FILTER_BITS.find((bit) => !selected.includes(bit));
-              if (free === undefined) {
-                return;
-              }
               setAdded(true);
-              onChange([...selected, free]);
+              onChange([...selected, NO_TRAIT]);
             }}
           >
             {text.traitsAdd}
@@ -552,7 +544,7 @@ function TraitsInput({ selected, onChange }: { selected: number[]; onChange: (bi
         <div key={index} className="attribute-bound trait-bound">
           <Picker
             label={text.traitsPick}
-            value={String(bit)}
+            value={bit === NO_TRAIT ? "" : String(bit)}
             options={TRAIT_OPTIONS.filter(
               (option) => option.value === String(bit) || !selected.includes(Number(option.value)),
             )}

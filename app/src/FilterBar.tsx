@@ -246,8 +246,6 @@ interface FilterBarProps {
   more?: ReactNode;
   /** A class of the box of those inputs, for a list that lays them out differently. */
   moreClassName?: string;
-  /** A quiet line under the inputs, e.g. that the user's own club is left out. */
-  note?: ReactNode;
 }
 
 /** The head of the bar, with the inputs under it while it is open. */
@@ -260,7 +258,6 @@ export function FilterBar({
   children,
   more,
   moreClassName,
-  note,
 }: FilterBarProps) {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -338,7 +335,6 @@ export function FilterBar({
       {open && (
         <div className="filter-fields">
           {children}
-          {note && <div className="filter-note">{note}</div>}
           {more && (
             <div className="filter-more-block">
               <button

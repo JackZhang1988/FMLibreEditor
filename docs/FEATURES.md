@@ -10,8 +10,8 @@ The game shows a change once you press **Continue** in FM.
 
 - Browse, search and filter every player, member of staff and club. The player list filters by
   position, age, current and potential ability ranges, value, wage, height, nationality (and
-  secondary), homegrown nation and club, club (the players of your own clubs are left out by
-  default), strong foot, injuries, bans, traits (preferred moves), contract, transfer and loan
+  secondary), homegrown nation and club, club (**Hide my club** leaves your own
+  players out), strong foot, injuries, bans, traits (preferred moves), contract, transfer and loan
   listing and attributes; clubs by nation, league and reputation. The player list's **Newgens**
   filter keeps to the players the game made itself, e.g. to mass edit their potential, or leaves
   them out.

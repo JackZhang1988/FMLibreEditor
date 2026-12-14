@@ -1773,12 +1773,13 @@ impl Connection {
         })
     }
 
-    /// Whether the game has the save the lists were read from: the same human managers.
+    /// Whether the game has the save the lists were read from: the same human managers. Only they are read (see
+    /// `Session::human_uids`): this is asked while the app stays connected, where [`Session::staff`] would read
+    /// every member whole for the managers alone.
     fn same_save(&self) -> bool {
-        let Ok(staff) = self.session.staff() else {
+        let Ok(mut humans) = self.session.human_uids() else {
             return false;
         };
-        let mut humans: Vec<u32> = staff.iter().filter(|member| member.is_human).map(|member| member.uid).collect();
         humans.sort_unstable();
         self.save.is_some() && save_of(&self.session, &humans) == self.save
     }
@@ -4252,11 +4253,16 @@ async fn connect(
 
 /// The connection made before, if the app is still attached, without reading the game
 /// again: lets the window pick it up after a reload (e.g. to change the language) with
-/// the lists and the change log as they were.
+/// the lists and the change log as they were. Off the window's thread, like the questions
+/// it waits behind (see `save_changed`), so it cannot hold the window up while it waits for the connection.
 #[tauri::command]
-fn current_connection(state: State<'_, AppState>) -> Result<Option<ConnectionInfo>, Failure> {
-    let guard = state.0.lock()?;
-    Ok(guard.as_ref().map(|connection| connection.info(0)))
+async fn current_connection(app: tauri::AppHandle) -> Result<Option<ConnectionInfo>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Option<ConnectionInfo>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        Ok(guard.as_ref().map(|connection| connection.info(0)))
+    })
+    .await?
 }
 
 /// Lets the editor write to a build of the game it has no profile for, as far as its checks allow, for as long as
@@ -4271,11 +4277,17 @@ fn allow_editing(state: State<'_, AppState>) -> Result<ConnectionInfo, Failure> 
 
 /// Whether the game has loaded a save, or gone back to its main menu, since the lists were read (see
 /// `Session::save_changed`): until they are read again (`reload`), nothing is written and nothing frozen is held, but
-/// for the names of stadiums renamed in a save of the same career. False while not connected, or reading again.
+/// for the names of stadiums renamed in a save of the same career. False while not connected, or reading again. Off
+/// the window's thread, as it is asked every few seconds: a record being taken in the background must not hold the
+/// window up while this question waits for the connection.
 #[tauri::command]
-fn save_changed(state: State<'_, AppState>) -> Result<bool, Failure> {
-    let guard = state.0.lock()?;
-    Ok(guard.as_ref().is_some_and(|connection| connection.session.save_changed()))
+async fn save_changed(app: tauri::AppHandle) -> Result<bool, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<bool, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        Ok(guard.as_ref().is_some_and(|connection| connection.session.save_changed()))
+    })
+    .await?
 }
 
 /// Reads everything again, e.g. after the game has moved on. A list not found when the app connected, as while the
@@ -4348,67 +4360,76 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
     .await?
 }
 
-/// Players matching `query`, highest current ability first; at most `limit` rows.
+/// Players matching `query`, highest current ability first; at most `limit` rows. Off the window's thread, as a
+/// search is asked while typing: a record being taken in the background must not hold the window up while it waits.
 #[tauri::command]
-fn search_players(
-    state: State<'_, AppState>,
+async fn search_players(
+    app: tauri::AppHandle,
     query: String,
     limit: usize,
     filter: Option<PlayerListFilter>,
     order: Option<PlayerOrder>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
-    let mut guard = state.0.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let filter = filter.unwrap_or_default();
-    if filter.player.asks_secondary_nation() {
-        connection.read_secondaries();
-    }
-    Ok(page(
-        &connection.players,
-        &query,
-        limit,
-        |p| filter.matches(p),
-        |hits| {
-            if let Some(order) = order {
-                sort_players(hits, order);
-            }
-        },
-    ))
+    tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
+        let filter = filter.unwrap_or_default();
+        if filter.player.asks_secondary_nation() {
+            connection.read_secondaries();
+        }
+        Ok(page(
+            &connection.players,
+            &query,
+            limit,
+            |p| filter.matches(p),
+            |hits| {
+                if let Some(order) = order {
+                    sort_players(hits, order);
+                }
+            },
+        ))
+    })
+    .await?
 }
 
 /// Staff matching `query`, the human manager first, then by current ability, unless `order` sorts them otherwise; at
-/// most `limit` rows.
+/// most `limit` rows. Off the window's thread, as in `search_players`.
 #[tauri::command]
-fn search_staff(
-    state: State<'_, AppState>,
+async fn search_staff(
+    app: tauri::AppHandle,
     query: String,
     limit: usize,
     filter: Option<StaffFilter>,
     order: Option<StaffOrder>,
 ) -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let filter = filter.unwrap_or_default();
-    Ok(page(
-        &connection.staff,
-        &query,
-        limit,
-        |s| filter.matches(s),
-        |hits| {
-            if let Some(order) = order {
-                sort_staff(hits, order);
-            }
-        },
-    ))
+    tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let filter = filter.unwrap_or_default();
+        Ok(page(
+            &connection.staff,
+            &query,
+            limit,
+            |s| filter.matches(s),
+            |hits| {
+                if let Some(order) = order {
+                    sort_staff(hits, order);
+                }
+            },
+        ))
+    })
+    .await?
 }
 
 /// Clubs matching `query`, highest reputation first; at most `limit` rows. `kind_of` keeps to the clubs of the same kind
 /// as the club with that UID, men's or women's: those its players and staff can move to. `kind_of_player` does the same
 /// for the player with that UID, for one with no club: the clubs a free agent can sign for; `kind_of_staff` for the
-/// member of staff with that id, for one with no club.
+/// member of staff with that id, for one with no club. Off the window's thread, as in `search_players`.
 #[tauri::command]
-fn search_clubs(
-    state: State<'_, AppState>,
+async fn search_clubs(
+    app: tauri::AppHandle,
     query: String,
     limit: usize,
     filter: Option<ClubFilter>,
@@ -4416,19 +4437,24 @@ fn search_clubs(
     kind_of_player: Option<u32>,
     kind_of_staff: Option<u32>,
 ) -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let mut filter = filter.unwrap_or_default();
-    if let Some(club) = kind_of.and_then(|uid| connection.clubs.get(uid)) {
-        filter.women = Some(club.women);
-    }
-    if let Some(woman) = kind_of_player.and_then(|uid| connection.players.get(uid)).and_then(|player| player.woman) {
-        filter.women = Some(woman);
-    }
-    if let Some(woman) = kind_of_staff.and_then(|uid| connection.staff.get(uid)).and_then(|member| member.woman) {
-        filter.women = Some(woman);
-    }
-    Ok(page(&connection.clubs, &query, limit, |c| filter.matches(c), |_| {}))
+    tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let mut filter = filter.unwrap_or_default();
+        if let Some(club) = kind_of.and_then(|uid| connection.clubs.get(uid)) {
+            filter.women = Some(club.women);
+        }
+        if let Some(woman) = kind_of_player.and_then(|uid| connection.players.get(uid)).and_then(|player| player.woman)
+        {
+            filter.women = Some(woman);
+        }
+        if let Some(woman) = kind_of_staff.and_then(|uid| connection.staff.get(uid)).and_then(|member| member.woman) {
+            filter.women = Some(woman);
+        }
+        Ok(page(&connection.clubs, &query, limit, |c| filter.matches(c), |_| {}))
+    })
+    .await?
 }
 
 /// The leagues the clubs `filter` selects play in this season, for the club list's league filter: grouped by their
@@ -5010,13 +5036,17 @@ fn show_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Fa
         .map_err(|err| Failure::new("export.openFailed", err.to_string()).with("reason", err))
 }
 
-/// The full profile of the club with `uid`. Only reads memory.
+/// The full profile of the club with `uid`. Only reads memory. Off the window's thread, as in `search_players`.
 #[tauri::command]
-fn club_details(state: State<'_, AppState>, uid: u32) -> Result<ClubDetails, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
-    connection.session.club_details(club)?.ok_or_else(data_changed)
+async fn club_details(app: tauri::AppHandle, uid: u32) -> Result<ClubDetails, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<ClubDetails, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
+        connection.session.club_details(club)?.ok_or_else(data_changed)
+    })
+    .await?
 }
 
 /// Whether this build of the game has national teams the editor can show: the National teams tab says why when it has
@@ -5201,30 +5231,34 @@ fn national_squad(state: State<'_, AppState>, uid: u32, kind: Option<u8>) -> Res
     Ok(NationalProfile { team: team.clone(), teams, squad, nation, youth_rating, settings })
 }
 
-/// The full profile of the player with `uid`. Only reads memory.
+/// The full profile of the player with `uid`. Only reads memory. Off the window's thread, as in `search_players`.
 #[tauri::command]
-fn player_details(state: State<'_, AppState>, uid: u32) -> Result<PlayerDetails, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let mut details = connection.session.player_details(player)?.ok_or_else(data_changed)?;
-    // The teammates his reasons to be unhappy are about, by name.
-    if let Some(contract) = details.contract.as_mut().filter(|contract| !contract.concerns.is_empty()) {
-        connection.session.name_concerns(&mut contract.concerns, connection.people(), &connection.players);
-    }
-    // A loan that ends on the day this session's recall wrote, not undone, is the editor's doing.
-    if let Some(loan) = details.loan.as_mut() {
-        let until = loan.until.map(FmDate::to_number);
-        loan.recalled = connection.log.iter().any(|logged| {
-            let change = &logged.change;
-            change.entity == Entity::Player
-                && change.uid == uid
-                && change.field == LOAN_EXPIRES
-                && logged.undone_at.is_none()
-                && Some(change.new) == until
-        });
-    }
-    Ok(details)
+async fn player_details(app: tauri::AppHandle, uid: u32) -> Result<PlayerDetails, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<PlayerDetails, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+        let mut details = connection.session.player_details(player)?.ok_or_else(data_changed)?;
+        // The teammates his reasons to be unhappy are about, by name.
+        if let Some(contract) = details.contract.as_mut().filter(|contract| !contract.concerns.is_empty()) {
+            connection.session.name_concerns(&mut contract.concerns, connection.people(), &connection.players);
+        }
+        // A loan that ends on the day this session's recall wrote, not undone, is the editor's doing.
+        if let Some(loan) = details.loan.as_mut() {
+            let until = loan.until.map(FmDate::to_number);
+            loan.recalled = connection.log.iter().any(|logged| {
+                let change = &logged.change;
+                change.entity == Entity::Player
+                    && change.uid == uid
+                    && change.field == LOAN_EXPIRES
+                    && logged.undone_at.is_none()
+                    && Some(change.new) == until
+            });
+        }
+        Ok(details)
+    })
+    .await?
 }
 
 /// How a player's abilities, value and attributes went, for his profile.
@@ -5241,39 +5275,52 @@ struct PlayerProgress {
 }
 
 /// How the player with `uid` developed, from the records of the career (see `Records`). Reads no memory: what he is
-/// now is what the lists have of him.
+/// now is what the lists have of him. Off the window's thread, as in `player_details`: it is asked with every profile.
 #[tauri::command]
-fn player_progress(state: State<'_, AppState>, uid: u32) -> Result<PlayerProgress, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
-    let progress = match connection.session.game_date() {
-        Some(today) => connection.records.timeline.progress(uid, today, &timeline_values(player)),
-        None => Progress { dates: Vec::new(), series: BTreeMap::new() },
-    };
-    Ok(PlayerProgress { progress, recording: connection.records_players() })
+async fn player_progress(app: tauri::AppHandle, uid: u32) -> Result<PlayerProgress, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<PlayerProgress, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+        let progress = match connection.session.game_date() {
+            Some(today) => connection.records.timeline.progress(uid, today, &timeline_values(player)),
+            None => Progress { dates: Vec::new(), series: BTreeMap::new() },
+        };
+        Ok(PlayerProgress { progress, recording: connection.records_players() })
+    })
+    .await?
 }
 
 /// For each of the players `uids` the records hold, his current ability at the record to compare him with: the oldest
 /// of the last year of the game's time, or the last one where all are older (see `Timeline::earlier`). None for a
-/// player no record before the game's date holds. Reads no memory.
+/// player no record before the game's date holds. Reads no memory. Off the window's thread, as in `player_progress`.
 #[tauri::command]
-fn squad_progress(state: State<'_, AppState>, uids: Vec<u32>) -> Result<Vec<Earlier>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    Ok(match connection.session.game_date() {
-        Some(today) => connection.records.timeline.earlier(&uids, today, PROGRESS_DAYS),
-        None => Vec::new(),
+async fn squad_progress(app: tauri::AppHandle, uids: Vec<u32>) -> Result<Vec<Earlier>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Earlier>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        Ok(match connection.session.game_date() {
+            Some(today) => connection.records.timeline.earlier(&uids, today, PROGRESS_DAYS),
+            None => Vec::new(),
+        })
     })
+    .await?
 }
 
-/// The full profile of the member of staff with `uid`. Only reads memory.
+/// The full profile of the member of staff with `uid`. Only reads memory. Off the window's thread, as in
+/// `player_details`.
 #[tauri::command]
-fn staff_details(state: State<'_, AppState>, uid: u32) -> Result<StaffDetails, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
-    connection.session.staff_details(member)?.ok_or_else(data_changed)
+async fn staff_details(app: tauri::AppHandle, uid: u32) -> Result<StaffDetails, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<StaffDetails, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
+        connection.session.staff_details(member)?.ok_or_else(data_changed)
+    })
+    .await?
 }
 
 /// The nations of the players and staff in the lists, by name: what a nation field can be set to.
@@ -5650,75 +5697,94 @@ async fn match_day(app: tauri::AppHandle, club: u32, team: usize) -> Result<Matc
 }
 
 /// The players whose boost the app put back as the game moved on from its day, since the window last asked, by name.
+/// Off the window's thread, as it is asked every few seconds (see `save_changed`).
 #[tauri::command]
-fn boosts_over(state: State<'_, AppState>) -> Result<Vec<String>, Failure> {
-    let mut guard = state.0.lock()?;
-    Ok(guard.as_mut().map(|connection| std::mem::take(&mut connection.boosts_over)).unwrap_or_default())
+async fn boosts_over(app: tauri::AppHandle) -> Result<Vec<String>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, Failure> {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock()?;
+        Ok(guard.as_mut().map(|connection| std::mem::take(&mut connection.boosts_over)).unwrap_or_default())
+    })
+    .await?
 }
 
-/// The fields of players or of staff that the editor can change.
+/// The fields of players or of staff that the editor can change. Off the window's thread, as in `player_details`:
+/// it is asked with every edit dialog.
 #[tauri::command]
-fn edit_fields(state: State<'_, AppState>, entity: Entity) -> Result<Vec<Field>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    Ok(connection.session.fields(entity))
+async fn edit_fields(app: tauri::AppHandle, entity: Entity) -> Result<Vec<Field>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Field>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        Ok(connection.session.fields(entity))
+    })
+    .await?
 }
 
 /// The value of every field of one player, member of staff or club that can be edited
 /// now, as stored, read now. Fields without their record (no contract, a club without
 /// full finances), dates the game has not set and fields whose check did not pass are
-/// left out.
+/// left out. Off the window's thread, as in `edit_fields`.
 #[tauri::command]
-fn read_values(state: State<'_, AppState>, entity: Entity, uid: u32) -> Result<BTreeMap<String, i64>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let (target, _) = connection.target(entity, uid)?;
-    let fields: Vec<Field> = connection
-        .session
-        .fields(entity)
-        .into_iter()
-        .filter(|field| connection.session.field_lock(field).is_none())
-        .collect();
-    let values = connection.session.read_fields(&target, &fields)?;
-    Ok(fields
-        .into_iter()
-        .zip(values)
-        .filter_map(|(field, value)| {
-            let value = value.filter(|&value| field.is_plausible(value))?;
-            (field.kind != Kind::Date || value != 0).then_some((field.key, value))
-        })
-        .collect())
+async fn read_values(app: tauri::AppHandle, entity: Entity, uid: u32) -> Result<BTreeMap<String, i64>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<BTreeMap<String, i64>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let (target, _) = connection.target(entity, uid)?;
+        let fields: Vec<Field> = connection
+            .session
+            .fields(entity)
+            .into_iter()
+            .filter(|field| connection.session.field_lock(field).is_none())
+            .collect();
+        let values = connection.session.read_fields(&target, &fields)?;
+        Ok(fields
+            .into_iter()
+            .zip(values)
+            .filter_map(|(field, value)| {
+                let value = value.filter(|&value| field.is_plausible(value))?;
+                (field.kind != Kind::Date || value != 0).then_some((field.key, value))
+            })
+            .collect())
+    })
+    .await?
 }
 
 /// Writes `edits` (values as stored) to one player or member of staff. Each edit is
-/// checked and written on its own: the ones that fail change nothing and are reported.
+/// checked and written on its own: the ones that fail change nothing and are reported. Off the window's thread,
+/// as in `read_values`.
 #[tauri::command]
-fn apply_edits(
-    state: State<'_, AppState>,
+async fn apply_edits(
+    app: tauri::AppHandle,
     entity: Entity,
     uid: u32,
     edits: Vec<FieldEdit>,
 ) -> Result<ApplyReport, Failure> {
-    let mut guard = state.0.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let (target, name) = connection.target(entity, uid)?;
-    let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
-    for edit in edits {
-        let written = connection
-            .session
-            .field(entity, &edit.field)
-            .and_then(|field| connection.session.write_field(&target, &field, edit.value));
-        match written {
-            // Already the value asked for: nothing was written.
-            Ok(change) if change.old == change.new => {}
-            Ok(change) => report.applied.push(connection.log_change(change, name.clone(), None)),
-            Err(err) => {
-                let error = connection.with_names(err.into());
-                report.failed.push(FailedEdit { field: edit.field, value: edit.value, error });
+    tauri::async_runtime::spawn_blocking(move || -> Result<ApplyReport, Failure> {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
+        let (target, name) = connection.target(entity, uid)?;
+        let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
+        for edit in edits {
+            let written = connection
+                .session
+                .field(entity, &edit.field)
+                .and_then(|field| connection.session.write_field(&target, &field, edit.value));
+            match written {
+                // Already the value asked for: nothing was written.
+                Ok(change) if change.old == change.new => {}
+                Ok(change) => report.applied.push(connection.log_change(change, name.clone(), None)),
+                Err(err) => {
+                    let error = connection.with_names(err.into());
+                    report.failed.push(FailedEdit { field: edit.field, value: edit.value, error });
+                }
             }
         }
-    }
-    Ok(report)
+        Ok(report)
+    })
+    .await?
 }
 
 /// Brings the player `uid` back from his loan: the loan now ends on the day after the game's date, and when the game
@@ -6763,93 +6829,104 @@ fn save_scout_report(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) ->
 
 /// The teams of the club `uid`, the senior team first, with their players: each one's list
 /// row and the live values a squad screen shows, read now. After its own teams come those of other clubs it runs: a
-/// B team is a club of its own to the game (1. FC Nürnberg II), and is read, and written, as that club's team.
+/// B team is a club of its own to the game (1. FC Nürnberg II), and is read, and written, as that club's team. Off
+/// the window's thread, as in `player_details`.
 #[tauri::command]
-fn club_squads(state: State<'_, AppState>, uid: u32) -> Result<Vec<TeamView>, Failure> {
-    let guard = state.0.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
-    let session = &connection.session;
-    // The club's own teams, then the teams of other clubs it runs (its B team), each read as a team of its own club.
-    let mut teams: Vec<(&ClubSummary, fmlibre_core::ClubTeam)> =
-        session.club_teams(club, &connection.players)?.into_iter().map(|team| (club, team)).collect();
-    for link in session.linked_teams(club, &connection.clubs) {
-        // One that cannot be read is left out: the club's own teams are shown all the same.
-        if let Ok(team) = session.club_team_at(link.club, link.index, &connection.players) {
-            teams.push((link.club, team));
-        }
-    }
-    // Cohesion is shown only where the lists checked out: a build that moved them would read other bytes. So is how
-    // well the players know the tactic.
-    let cohesion_read = connection.session.health().passed(Check::Cohesion);
-    let tactics_read = connection.session.health().passed(Check::Tactics);
-    // Who each club's players hold reasons to be unhappy about, across its teams.
-    let owners: BTreeSet<u32> = teams.iter().map(|(owner, _)| owner.uid).collect();
-    let concerned: HashMap<u32, HashMap<u32, usize>> = owners
-        .into_iter()
-        .map(|owner| {
-            let members: BTreeSet<u32> = teams
-                .iter()
-                .filter(|(of, _)| of.uid == owner)
-                .flat_map(|(_, team)| team.players.iter().map(|member| member.uid))
-                .collect();
-            let members: Vec<&PlayerSummary> = members.iter().filter_map(|&uid| connection.players.get(uid)).collect();
-            (owner, session.concerned_teammates(&members))
-        })
-        .collect();
-    let human = |club: u32| connection.human_clubs.contains(&club);
-    Ok(teams
-        .into_iter()
-        .map(|(club, team)| {
-            let known = tactics_read
-                .then(|| connection.session.team_familiarity(club, team.index, &connection.players).ok().flatten())
-                .flatten()
-                .unwrap_or_default();
-            let linked = club.uid != uid;
-            let concerned = concerned.get(&club.uid);
-            TeamView {
-                club_uid: club.uid,
-                linked_club: linked.then(|| club.short_name.clone().unwrap_or_else(|| club.name.clone())),
-                index: team.index,
-                kind: team.kind,
-                age_limit: team.age_limit,
-                captain: team.captain,
-                vice_captain: team.vice_captain,
-                // A linked team is the user's own when its parent club is.
-                human_club: human(club.uid) || human(uid),
-                players: team
-                    .players
-                    .into_iter()
-                    .filter_map(|member| {
-                        let player = connection.players.get(member.uid)?.clone();
-                        let cohesion =
-                            cohesion_read.then(|| connection.session.cohesion(&player, club).ok().flatten()).flatten();
-                        let familiarity = known.get(&member.uid);
-                        Some(SquadRow {
-                            player,
-                            plays_here: member.plays_here,
-                            loan: member.loan,
-                            condition: member.condition,
-                            match_sharpness: member.match_sharpness,
-                            jadedness: member.jadedness,
-                            morale: member.morale,
-                            cohesion,
-                            tactics: familiarity.map(|f| f.overall),
-                            trains: familiarity.is_some_and(|f| f.trains),
-                            concerned_teammates: concerned.and_then(|by| by.get(&member.uid)).copied().unwrap_or(0),
-                            injuries: member.injuries,
-                            bans: member.bans,
-                            attributes_frozen: connection.frozen.attributes.contains_key(&member.uid),
-                            fitness_frozen: connection.frozen.fitness.contains_key(&member.uid),
-                            positions_frozen: connection.frozen.positions.contains_key(&member.uid),
-                            boosted: connection.frozen.boosted(member.uid),
-                            development_speed: connection.frozen.development.get(&member.uid).map(|sped| sped.speed),
-                        })
-                    })
-                    .collect(),
+async fn club_squads(app: tauri::AppHandle, uid: u32) -> Result<Vec<TeamView>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<TeamView>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
+        let session = &connection.session;
+        // The club's own teams, then the teams of other clubs it runs (its B team), each read as a team of its own club.
+        let mut teams: Vec<(&ClubSummary, fmlibre_core::ClubTeam)> =
+            session.club_teams(club, &connection.players)?.into_iter().map(|team| (club, team)).collect();
+        for link in session.linked_teams(club, &connection.clubs) {
+            // One that cannot be read is left out: the club's own teams are shown all the same.
+            if let Ok(team) = session.club_team_at(link.club, link.index, &connection.players) {
+                teams.push((link.club, team));
             }
-        })
-        .collect())
+        }
+        // Cohesion is shown only where the lists checked out: a build that moved them would read other bytes. So is how
+        // well the players know the tactic.
+        let cohesion_read = connection.session.health().passed(Check::Cohesion);
+        let tactics_read = connection.session.health().passed(Check::Tactics);
+        // Who each club's players hold reasons to be unhappy about, across its teams.
+        let owners: BTreeSet<u32> = teams.iter().map(|(owner, _)| owner.uid).collect();
+        let concerned: HashMap<u32, HashMap<u32, usize>> = owners
+            .into_iter()
+            .map(|owner| {
+                let members: BTreeSet<u32> = teams
+                    .iter()
+                    .filter(|(of, _)| of.uid == owner)
+                    .flat_map(|(_, team)| team.players.iter().map(|member| member.uid))
+                    .collect();
+                let members: Vec<&PlayerSummary> =
+                    members.iter().filter_map(|&uid| connection.players.get(uid)).collect();
+                (owner, session.concerned_teammates(&members))
+            })
+            .collect();
+        let human = |club: u32| connection.human_clubs.contains(&club);
+        Ok(teams
+            .into_iter()
+            .map(|(club, team)| {
+                let known = tactics_read
+                    .then(|| connection.session.team_familiarity(club, team.index, &connection.players).ok().flatten())
+                    .flatten()
+                    .unwrap_or_default();
+                let linked = club.uid != uid;
+                let concerned = concerned.get(&club.uid);
+                TeamView {
+                    club_uid: club.uid,
+                    linked_club: linked.then(|| club.short_name.clone().unwrap_or_else(|| club.name.clone())),
+                    index: team.index,
+                    kind: team.kind,
+                    age_limit: team.age_limit,
+                    captain: team.captain,
+                    vice_captain: team.vice_captain,
+                    // A linked team is the user's own when its parent club is.
+                    human_club: human(club.uid) || human(uid),
+                    players: team
+                        .players
+                        .into_iter()
+                        .filter_map(|member| {
+                            let player = connection.players.get(member.uid)?.clone();
+                            let cohesion = cohesion_read
+                                .then(|| connection.session.cohesion(&player, club).ok().flatten())
+                                .flatten();
+                            let familiarity = known.get(&member.uid);
+                            Some(SquadRow {
+                                player,
+                                plays_here: member.plays_here,
+                                loan: member.loan,
+                                condition: member.condition,
+                                match_sharpness: member.match_sharpness,
+                                jadedness: member.jadedness,
+                                morale: member.morale,
+                                cohesion,
+                                tactics: familiarity.map(|f| f.overall),
+                                trains: familiarity.is_some_and(|f| f.trains),
+                                concerned_teammates: concerned.and_then(|by| by.get(&member.uid)).copied().unwrap_or(0),
+                                injuries: member.injuries,
+                                bans: member.bans,
+                                attributes_frozen: connection.frozen.attributes.contains_key(&member.uid),
+                                fitness_frozen: connection.frozen.fitness.contains_key(&member.uid),
+                                positions_frozen: connection.frozen.positions.contains_key(&member.uid),
+                                boosted: connection.frozen.boosted(member.uid),
+                                development_speed: connection
+                                    .frozen
+                                    .development
+                                    .get(&member.uid)
+                                    .map(|sped| sped.speed),
+                            })
+                        })
+                        .collect(),
+                }
+            })
+            .collect())
+    })
+    .await?
 }
 
 /// Makes the player `uid` the captain or vice-captain of the team `team` of the club `club`;
@@ -7561,13 +7638,15 @@ pub fn run() {
                 }
             });
             // How the players develop: a record every week of the game's time while the app stays connected, not only
-            // when it reads the lists.
+            // when it reads the lists. Taken only where the connection is not already held: a record reads every
+            // player again, which takes seconds, and a question of the window's must not wait behind it for them —
+            // the next look takes the record then, as a reload does.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 loop {
                     std::thread::sleep(RECORD_CHECK_EVERY);
                     let state = handle.state::<AppState>();
-                    if let Ok(mut guard) = state.0.lock()
+                    if let Ok(mut guard) = state.0.try_lock()
                         && let Some(connection) = guard.as_mut()
                     {
                         connection.record_as_game_moves_on();

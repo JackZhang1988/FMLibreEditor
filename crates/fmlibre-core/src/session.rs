@@ -24,7 +24,7 @@ use crate::profile::{
 };
 use crate::retirement::MANAGER_CLASS;
 use crate::rtti::{class_of, mangled};
-use crate::staff::{StaffDetails, StaffSummary, read_staff, read_staff_details};
+use crate::staff::{StaffDetails, StaffSummary, read_human_uids, read_staff, read_staff_details};
 
 /// The environment variable that has the editor treat every build as one it has no profile for, e.g. `1`: to
 /// rehearse an update of the game on a build it knows. It only takes away; nothing is written that would not be
@@ -695,6 +695,15 @@ impl Session {
             return Ok(Vec::new());
         };
         Ok(read_staff(&self.process, &self.plugin, array, &self.layout, self.game_date())?)
+    }
+
+    /// Reads only the UIDs of the human managers the game currently holds (see [`Session::staff`]): what tells
+    /// one save from another, without reading any member of staff whole. Only reads memory.
+    pub fn human_uids(&self) -> Result<Vec<u32>, SessionError> {
+        let Some(array) = self.arrays.staff.as_ref() else {
+            return Ok(Vec::new());
+        };
+        Ok(read_human_uids(&self.process, &self.plugin, array, &self.layout)?)
     }
 
     /// Reads the full profile of `member`; `None` when its object has changed. Only reads memory.

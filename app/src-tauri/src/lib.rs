@@ -68,6 +68,89 @@ const HISTORY_FOLDER: &str = "history";
 /// The folder in that folder that keeps the records of how each career's players develop (see `Records`).
 const TIMELINE_FOLDER: &str = "timeline";
 
+/// The file in the app's data folder that keeps the templates (see `Templates`).
+const TEMPLATES_FILE: &str = "templates.json";
+
+/// The most templates kept, the most values one holds, and the longest name one is given, in characters.
+const MOST_TEMPLATES: usize = 50;
+const MOST_TEMPLATE_VALUES: usize = 200;
+const LONGEST_TEMPLATE_NAME: usize = 50;
+
+/// A template: values of fields, kept from changes the user made, to write to another player, member of staff or
+/// club. It holds the values as the game stores them, by the fields' keys, so it is for any career. A step towards
+/// the edit packages of the roadmap, which write a career's changes to the same people in another save: both are a
+/// list of values shown before they are written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Template {
+    name: String,
+    entity: Entity,
+    values: Vec<FieldEdit>,
+}
+
+/// The templates, as `templates.json` keeps them, in the order they were saved.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Templates {
+    #[serde(default)]
+    templates: Vec<Template>,
+}
+
+impl Templates {
+    /// What the file at `path` holds: nothing when there is none, or it cannot be read.
+    fn read(path: Option<&Path>) -> Self {
+        let read = path.and_then(|path| std::fs::read(path).ok());
+        read.and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+    }
+
+    /// Writes it whole to `path`, through a file beside it.
+    fn write(&self, path: Option<&Path>) -> Result<(), Failure> {
+        let path = path.ok_or_else(|| Failure::new("template.files", "The app has no data folder."))?;
+        let failed = |err: std::io::Error| Failure::new("template.files", err.to_string());
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(failed)?;
+        }
+        let part = path.with_extension("json.part");
+        let bytes = serde_json::to_vec_pretty(self).map_err(|err| Failure::new("template.files", err.to_string()))?;
+        std::fs::write(&part, bytes).map_err(failed)?;
+        std::fs::rename(&part, path).map_err(failed)
+    }
+
+    /// Keeps `template`, in place of the one that has its name already (case aside). Refused once `MOST_TEMPLATES`
+    /// are kept and the name is a new one.
+    fn keep(&mut self, template: Template) -> Result<(), Failure> {
+        let same = |kept: &Template| kept.name.to_lowercase() == template.name.to_lowercase();
+        match self.templates.iter().position(same) {
+            Some(place) => self.templates[place] = template,
+            None if self.templates.len() >= MOST_TEMPLATES => {
+                return Err(Failure::new("template.full", "No more templates can be kept: delete one first."));
+            }
+            None => self.templates.push(template),
+        }
+        Ok(())
+    }
+}
+
+/// What a template would write to someone, value by value, before it is written.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TemplatePlan {
+    name: String,
+    rows: Vec<TemplateRow>,
+}
+
+/// One value of a template for the one it is planned for: what the game holds now and what the template holds.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TemplateRow {
+    field: String,
+    /// What the game holds now; none where the field cannot be read for this one.
+    old: Option<i64>,
+    new: i64,
+    /// Why the value will not be written, when it will not: the field is not this one's, or may not be written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<Failure>,
+}
+
 /// The longest note a change is given, in characters.
 const LONGEST_NOTE: usize = 80;
 
@@ -862,6 +945,8 @@ struct DataFolders {
     timeline: Option<PathBuf>,
     /// The file that keeps the careers' names (see `careers.rs`).
     careers: Option<PathBuf>,
+    /// The file that keeps the templates (see `Templates`).
+    templates: Option<PathBuf>,
 }
 
 /// Where the app remembers what was frozen in each save; none when it has no data folder.
@@ -3487,6 +3572,98 @@ impl Connection {
     }
 
     /// Marks the change `id` undone now, in the log and in the history of the career.
+    /// Writes `edits` to the player, member of staff, club or national team `uid`, each a value of one field: a value
+    /// the game holds already writes nothing, one written is logged, and one refused is said with why.
+    fn apply_edits(&mut self, entity: Entity, uid: u32, edits: Vec<FieldEdit>) -> Result<ApplyReport, Failure> {
+        let (target, name) = self.target(entity, uid)?;
+        let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
+        for edit in edits {
+            let written = self
+                .session
+                .field(entity, &edit.field)
+                .and_then(|field| self.session.write_field(&target, &field, edit.value));
+            match written {
+                // Already the value asked for: nothing was written.
+                Ok(change) if change.old == change.new => {}
+                Ok(change) => report.applied.push(self.log_change(change, name.clone(), None)),
+                Err(err) => {
+                    let error = self.with_names(err.into());
+                    report.failed.push(FailedEdit { field: edit.field, value: edit.value, error });
+                }
+            }
+        }
+        Ok(report)
+    }
+
+    /// A template called `name` of the values the changes `ids` wrote: for each field the value of the newest of
+    /// them, in the order the fields were first changed. The changes are of one kind of thing (players, or staff, or
+    /// clubs), each a value written to a field the editor still writes, which is no pointer to an object of this
+    /// save. Refused otherwise, and without a name or a change.
+    fn template_of(&self, name: &str, ids: &[usize]) -> Result<Template, Failure> {
+        let name: String = name.trim().chars().filter(|c| !c.is_control()).take(LONGEST_TEMPLATE_NAME).collect();
+        let name = name.trim().to_owned();
+        if name.is_empty() {
+            return Err(Failure::new("template.name", "A template needs a name."));
+        }
+        let mut picked: Vec<&LoggedChange> = self.log.iter().filter(|logged| ids.contains(&logged.id)).collect();
+        picked.sort_by_key(|logged| logged.id);
+        let Some(entity) = picked.first().map(|logged| logged.change.entity) else {
+            return Err(Failure::new("template.empty", "Pick the changes the template is made of."));
+        };
+        let mut values: Vec<FieldEdit> = Vec::new();
+        for logged in picked {
+            let change = &logged.change;
+            let plain =
+                if logged.earlier { logged.recall.is_none() && logged.undo.is_none() } else { logged.undo.is_none() };
+            let field =
+                self.session.field(change.entity, &change.field).ok().filter(|field| field.kind != Kind::Pointer);
+            if change.entity != entity || !plain || field.is_none() {
+                let failure = Failure::new(
+                    "template.mixed",
+                    "A template takes values written to fields of one kind of thing: players, staff or clubs.",
+                );
+                return Err(failure.with("field", &change.field));
+            }
+            match values.iter_mut().find(|value| value.field == change.field) {
+                Some(value) => value.value = change.new,
+                None => values.push(FieldEdit { field: change.field.clone(), value: change.new }),
+            }
+        }
+        values.truncate(MOST_TEMPLATE_VALUES);
+        Ok(Template { name, entity, values })
+    }
+
+    /// What `template` would write to `uid`, value by value: what the game holds now, and why a value will not be
+    /// written when it will not. Writes nothing.
+    fn plan_template(&self, template: &Template, uid: u32) -> Result<TemplatePlan, Failure> {
+        let (target, _) = self.target(template.entity, uid)?;
+        let rows = template
+            .values
+            .iter()
+            .map(|value| {
+                let read = self.session.field(template.entity, &value.field).and_then(|field| {
+                    if let Some(lock) = self.session.field_lock(&field) {
+                        return Err(EditError::Locked { field: field.key.clone(), lock });
+                    }
+                    if !field.takes(value.value) {
+                        return Err(EditError::UnknownField { entity: template.entity, key: field.key.clone() });
+                    }
+                    self.session.read_field(&target, &field)
+                });
+                match read {
+                    Ok(old) => {
+                        TemplateRow { field: value.field.clone(), old: Some(old), new: value.value, error: None }
+                    }
+                    Err(err) => {
+                        let error = Some(self.with_names(err.into()));
+                        TemplateRow { field: value.field.clone(), old: None, new: value.value, error }
+                    }
+                }
+            })
+            .collect();
+        Ok(TemplatePlan { name: template.name.clone(), rows })
+    }
+
     /// Whether the change `logged`, undone, can be written again as it was: one that wrote a value to a field the
     /// editor still writes, that value being one the field takes. A move, a name, a tie and the like are made again
     /// where they were made.
@@ -4410,7 +4587,7 @@ struct BatchUndoFailure {
 }
 
 /// One value to write, as stored.
-#[derive(Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct FieldEdit {
     field: String,
     value: i64,
@@ -6588,26 +6765,80 @@ async fn apply_edits(
         let state = app.state::<AppState>();
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
-        let (target, name) = connection.target(entity, uid)?;
-        let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
-        for edit in edits {
-            let written = connection
-                .session
-                .field(entity, &edit.field)
-                .and_then(|field| connection.session.write_field(&target, &field, edit.value));
-            match written {
-                // Already the value asked for: nothing was written.
-                Ok(change) if change.old == change.new => {}
-                Ok(change) => report.applied.push(connection.log_change(change, name.clone(), None)),
-                Err(err) => {
-                    let error = connection.with_names(err.into());
-                    report.failed.push(FailedEdit { field: edit.field, value: edit.value, error });
-                }
-            }
-        }
-        Ok(report)
+        connection.apply_edits(entity, uid, edits)
     })
     .await?
+}
+
+/// The templates kept, those for `entity` when one is given.
+#[tauri::command(async)]
+fn templates(folders: State<'_, DataFolders>, entity: Option<Entity>) -> Vec<Template> {
+    let kept = Templates::read(folders.templates.as_deref()).templates;
+    kept.into_iter().filter(|template| entity.is_none_or(|entity| template.entity == entity)).collect()
+}
+
+/// Keeps the values the changes `ids` wrote as a template called `name` (see `Connection::template_of`); the
+/// templates as they are then.
+#[tauri::command(async)]
+fn save_template(
+    state: State<'_, AppState>,
+    folders: State<'_, DataFolders>,
+    name: String,
+    ids: Vec<usize>,
+) -> Result<Vec<Template>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let template = connection.template_of(&name, &ids)?;
+    let mut kept = Templates::read(folders.templates.as_deref());
+    kept.keep(template)?;
+    kept.write(folders.templates.as_deref())?;
+    Ok(kept.templates)
+}
+
+/// Deletes the template called `name`; the templates as they are then.
+#[tauri::command(async)]
+fn delete_template(folders: State<'_, DataFolders>, name: String) -> Result<Vec<Template>, Failure> {
+    let mut kept = Templates::read(folders.templates.as_deref());
+    kept.templates.retain(|template| template.name != name);
+    kept.write(folders.templates.as_deref())?;
+    Ok(kept.templates)
+}
+
+/// What the template called `name` would write to the player, member of staff or club `uid`. Writes nothing.
+#[tauri::command(async)]
+fn plan_template(
+    state: State<'_, AppState>,
+    folders: State<'_, DataFolders>,
+    name: String,
+    uid: u32,
+) -> Result<TemplatePlan, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let template = kept_template(&folders, &name)?;
+    connection.plan_template(&template, uid)
+}
+
+/// Writes the template called `name` to the player, member of staff or club `uid`, each value as an edit is
+/// written, with its checks, and logged as a change that can be undone.
+#[tauri::command(async)]
+fn apply_template(
+    state: State<'_, AppState>,
+    folders: State<'_, DataFolders>,
+    name: String,
+    uid: u32,
+) -> Result<ApplyReport, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let template = kept_template(&folders, &name)?;
+    connection.refuse_after_load()?;
+    connection.apply_edits(template.entity, uid, template.values)
+}
+
+/// The template called `name` among those kept.
+fn kept_template(folders: &DataFolders, name: &str) -> Result<Template, Failure> {
+    let kept = Templates::read(folders.templates.as_deref()).templates;
+    let found = kept.into_iter().find(|template| template.name == name);
+    found.ok_or_else(|| Failure::new("template.none", format!("No template called {name}.")).with("name", name))
 }
 
 /// Brings the player `uid` back from his loan: the loan now ends on the day after the game's date, and when the game
@@ -8490,6 +8721,7 @@ pub fn run() {
                 history: data.as_ref().map(|folder| folder.join(HISTORY_FOLDER)),
                 timeline: data.as_ref().map(|folder| folder.join(TIMELINE_FOLDER)),
                 careers: data.as_ref().map(|folder| folder.join(careers::CAREERS_FILE)),
+                templates: data.as_ref().map(|folder| folder.join(TEMPLATES_FILE)),
             });
             app.manage(FrozenFile(data.map(|folder| folder.join(FROZEN_FILE))));
             let exports = std::env::var_os(EXPORTS_FOLDER)
@@ -8628,6 +8860,11 @@ pub fn run() {
             add_mark,
             remove_mark,
             undo_since_mark,
+            templates,
+            save_template,
+            delete_template,
+            plan_template,
+            apply_template,
             clear_history,
             undo_change,
             plan_mass_edit,
@@ -9032,6 +9269,34 @@ mod tests {
         assert_eq!(history_file_name("Steam:28122642"), "Steam-28122642.jsonl");
         assert_eq!(history_file_name("GamePass:1+2"), "GamePass-1+2.jsonl");
         assert_eq!(history_file_name(r"Steam:..\x"), "Steam----x.jsonl");
+    }
+
+    #[test]
+    fn templates_are_kept_by_name_and_read_back() {
+        let folder = test_folder("templates");
+        let path = folder.join(TEMPLATES_FILE);
+        let template = |name: &str, value: i64| Template {
+            name: name.to_owned(),
+            entity: Entity::Player,
+            values: vec![FieldEdit { field: "attribute.pace".to_owned(), value }],
+        };
+        let mut kept = Templates::read(Some(&path));
+        assert!(kept.templates.is_empty());
+        kept.keep(template("Quick winger", 80)).expect("kept");
+        kept.keep(template("Target man", 40)).expect("kept");
+        // The same name, case aside, takes the place of the one kept.
+        kept.keep(template("quick winger", 95)).expect("kept");
+        kept.write(Some(&path)).expect("written");
+        let read = Templates::read(Some(&path)).templates;
+        assert_eq!(read, [template("quick winger", 95), template("Target man", 40)]);
+        // No more than the app keeps, but a name that is kept can still be replaced.
+        let mut full = Templates::default();
+        for number in 0..MOST_TEMPLATES {
+            full.keep(template(&format!("t{number}"), 1)).expect("kept");
+        }
+        assert!(full.keep(template("one more", 1)).is_err());
+        assert!(full.keep(template("T0", 2)).is_ok());
+        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]

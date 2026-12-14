@@ -81,6 +81,13 @@ Freeze a player's attributes, energy and match sharpness, a whole team's from it
 or a club's money. While the app runs, they do not go down, and the app freezes them again
 when you connect to that save another time.
 
+The app tells a career by its human managers and its save file, so a copy you keep as a test
+save has its own freezes, development speeds and change history. A save file the app has not
+seen starts with nothing frozen, and a notice offers to continue a career it knows there, one
+you saved under another name, say. Where the game does not tell the file, the app asks before
+it freezes anything again. **Career…** in the settings gives the career a name, marks it as a
+test save, and has **Unfreeze all** and **All to normal** for the development speeds.
+
 Boost for the match, the box after them in a squad tab, gives every attribute of every player
 its best (20, and 1 for injury proneness and dirtiness) until the game's day changes, then puts
 each back as it was, one the game changed meanwhile too. It is for one match day: the box can be

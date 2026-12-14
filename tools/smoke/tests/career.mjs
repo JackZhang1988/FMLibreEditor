@@ -34,16 +34,27 @@ export async function run({ app, report }) {
   const managers = key?.split("@")[0];
   report.check("careers.json keeps the career by its managers and its file", Boolean(key && managers), Object.keys(known).length + " career(s)");
 
-  // A name of the user's own, and the mark of a test save.
-  const named = await app.must("set_career", { name: "  Smoke career  ", test: true });
-  report.check("a career takes a name and the mark of a test save", named.name === "Smoke career" && named.named && named.test,
+  // A name of the user's own and the mark of a test save, in the dialog Settings opens: the status line follows.
+  await app.click(`[...document.querySelectorAll(".masthead-side button")].pop()`, "Settings");
+  const item = `[...document.querySelectorAll("[role=menu] button, [role=menu] [role=menuitem]")].find((b) => b.textContent.trim().startsWith("Career"))`;
+  await app.waitFor(item, "Career in the settings menu");
+  await app.click(item, "Career");
+  const dialog = `document.querySelector(".modal-backdrop .modal")`;
+  await app.waitFor(`${dialog}?.querySelector(".career-name")`, "the career's dialog");
+  await app.setInput(`${dialog}.querySelector(".career-name")`, "  Smoke career  ");
+  await app.click(`${dialog}.querySelector(".name-form button[type=submit]")`, "Save");
+  await app.click(`${dialog}.querySelector(".freeze-toggle input[type=checkbox]")`, "Test save");
+  const status = `document.querySelector(".colophon .status")`;
+  await app.waitFor(`${status}?.textContent.includes("Smoke career") && ${status}.querySelector(".tag")`, "the career's name and tag in the status line", 15000).catch(() => {});
+  const shown = await app.js(`${status}?.textContent ?? ""`);
+  const tagged = await app.js(`${status}?.querySelector(".tag")?.textContent ?? ""`);
+  report.check("the status line names the career and marks it as a test save", shown.startsWith("Smoke career") && tagged === "Test", `${shown.slice(0, 60)} [${tagged}]`);
+  await app.shot("career-dialog");
+  await app.click(`${dialog}.querySelector(".modal-foot button")`, "Close");
+  await app.waitFor(`!${dialog}`, "the dialog closed");
+  const named = await app.must("career");
+  report.check("the career has the name and the mark of a test save", named.name === "Smoke career" && named.named && named.test,
     JSON.stringify({ name: named.name, named: named.named, test: named.test }));
-  await app.js(`window.dispatchEvent(new Event("focus"))`);
-  const status = `document.querySelector(".colophon .status")?.textContent ?? ""`;
-  await app.waitFor(`${status}.includes("Smoke career")`, "the career's name in the status line", 15000).catch(() => {});
-  const shown = await app.js(status);
-  report.check("the status line names the career and marks it as a test save", shown.includes("Smoke career") && /test/i.test(shown), shown.slice(0, 80));
-  await app.shot("career-status");
   const back = await app.must("set_career", { name: "", test: false });
   report.check("an empty name gives the save file's name back", back.named === false && back.name === career.name && back.test === false,
     JSON.stringify({ named: back.named, test: back.test }));

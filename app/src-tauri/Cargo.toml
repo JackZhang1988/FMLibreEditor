@@ -24,6 +24,9 @@ serde_json.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
+# `block_in_place`, for a command that waits for the connection on one of the async runtime's threads (see
+# `AppState::lock` in src/lib.rs). Tauri runs its commands on this runtime, with this feature on.
+tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [target.'cfg(windows)'.dependencies]
 # One copy of the app at a time: starting a second brings the first one's window to the front (see `run` in src/lib.rs).

@@ -4016,6 +4016,20 @@ fn now_ms() -> u64 {
 #[derive(Default)]
 struct AppState(Mutex<Option<Connection>>);
 
+impl AppState {
+    /// The connection, for one command or one turn of the app's own work at a time. A command that finds it taken
+    /// tells the async runtime that it is about to wait (`block_in_place`): every command runs on one of the
+    /// runtime's threads, and those that wait for a long read of the game must not use them all up. Outside the
+    /// runtime's threads, as in the app's own threads, it simply waits.
+    fn lock(&self) -> std::sync::LockResult<std::sync::MutexGuard<'_, Option<Connection>>> {
+        match self.0.try_lock() {
+            Ok(guard) => Ok(guard),
+            Err(std::sync::TryLockError::Poisoned(poisoned)) => Err(poisoned),
+            Err(std::sync::TryLockError::WouldBlock) => tokio::task::block_in_place(|| self.0.lock()),
+        }
+    }
+}
+
 /// The pictures the app shows: those of the user's graphics packs, once the packs have been read, and the game's own,
 /// once the app has connected to it.
 #[derive(Default)]
@@ -4055,7 +4069,7 @@ struct GraphicsInfo {
 }
 
 /// Where the graphics packs are and how many pictures they hold, and how many the game has.
-#[tauri::command]
+#[tauri::command(async)]
 fn graphics_info(graphics: State<'_, Graphics>) -> GraphicsInfo {
     let game = graphics.game().map(|game| game.counts());
     match graphics.index() {
@@ -4391,7 +4405,7 @@ async fn connect(
     connection.load_ms = started.elapsed().as_millis();
     let mut info = connection.info();
     info.refrozen = (!refrozen.is_empty()).then_some(refrozen);
-    *state.0.lock()? = Some(connection);
+    *state.lock()? = Some(connection);
     Ok(info)
 }
 
@@ -4403,7 +4417,7 @@ async fn connect(
 async fn current_connection(app: tauri::AppHandle) -> Result<Option<ConnectionInfo>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Option<ConnectionInfo>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         Ok(guard.as_ref().map(Connection::info))
     })
     .await?
@@ -4411,9 +4425,9 @@ async fn current_connection(app: tauri::AppHandle) -> Result<Option<ConnectionIn
 
 /// Lets the editor write to a build of the game it has no profile for, as far as its checks allow, for as long as
 /// the app stays connected.
-#[tauri::command]
+#[tauri::command(async)]
 fn allow_editing(state: State<'_, AppState>) -> Result<ConnectionInfo, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     connection.session.allow_unknown_build();
     Ok(connection.info())
@@ -4428,7 +4442,7 @@ fn allow_editing(state: State<'_, AppState>) -> Result<ConnectionInfo, Failure> 
 async fn save_changed(app: tauri::AppHandle) -> Result<bool, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<bool, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         Ok(guard.as_ref().is_some_and(|connection| connection.session.save_changed()))
     })
     .await?
@@ -4446,7 +4460,7 @@ async fn reload(
     folders: State<'_, DataFolders>,
 ) -> Result<ReloadInfo, Failure> {
     let started = Instant::now();
-    let old = state.0.lock()?.take().ok_or_else(not_connected)?;
+    let old = state.lock()?.take().ok_or_else(not_connected)?;
     let path = file.0.clone();
     let folders = DataFolders::clone(&folders);
     let (mut connection, refrozen) = tauri::async_runtime::spawn_blocking(move || -> Result<_, Failure> {
@@ -4487,7 +4501,7 @@ async fn reload(
         health: Health::clone(&connection.session.health()),
         refrozen,
     };
-    *state.0.lock()? = Some(connection);
+    *state.lock()? = Some(connection);
     Ok(info)
 }
 
@@ -4499,7 +4513,7 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
     let version = app.package_info().version.to_string();
     tauri::async_runtime::spawn_blocking(move || -> Result<String, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let timings = app.state::<Background>().lines(connection.load_ms);
         Ok(diagnostics_report(&connection.session, &version) + &timings)
@@ -4519,7 +4533,7 @@ async fn search_players(
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
         connection.prepare_player_filter(&mut filter);
@@ -4550,7 +4564,7 @@ async fn search_staff(
 ) -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let filter = filter.unwrap_or_default();
         Ok(page(
@@ -4584,7 +4598,7 @@ async fn search_clubs(
 ) -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
         if let Some(club) = kind_of.and_then(|uid| connection.clubs.get(uid)) {
@@ -4605,9 +4619,9 @@ async fn search_clubs(
 /// The leagues the clubs `filter` selects play in this season, for the club list's league filter: grouped by their
 /// nation, a nation's best known first. The filter's own league is left out of it, so that every league its other
 /// filters allow is offered. Only reads what the club list holds.
-#[tauri::command]
+#[tauri::command(async)]
 fn club_leagues(state: State<'_, AppState>, filter: Option<ClubFilter>) -> Result<Vec<fmlibre_core::League>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let filter = ClubFilter { league_uid: None, ..filter.unwrap_or_default() };
     Ok(fmlibre_core::leagues(connection.clubs.search("").into_iter().filter(|club| filter.matches(club))))
@@ -4621,7 +4635,7 @@ fn club_leagues(state: State<'_, AppState>, filter: Option<ClubFilter>) -> Resul
 async fn league_prizes(app: tauri::AppHandle, club: u32, again: bool) -> Result<LeaguePrizes, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LeaguePrizes, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let league_uid = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?.league_uid;
         let Some(league_uid) = league_uid else {
@@ -4686,7 +4700,7 @@ impl SubstitutionOption {
 async fn competition_substitutes(app: tauri::AppHandle, again: bool) -> Result<SubstitutesRead, Failure> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let unavailable = |reason| {
             Ok(SubstitutesRead { unavailable: Some(reason), competitions: BTreeMap::new(), options: Vec::new() })
@@ -4745,13 +4759,13 @@ async fn competition_substitutes(app: tauri::AppHandle, again: bool) -> Result<S
     .await?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_competition_substitutes(
     state: State<'_, AppState>,
     uid: u32,
     rule: u8,
 ) -> Result<Option<LoggedChange>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.refuse_after_load()?;
     if !connection.session.profile.as_ref().is_some_and(|profile| profile.prize_money) {
@@ -4783,9 +4797,9 @@ fn set_competition_substitutes(
 
 /// The sponsorship deals the club `club` holds, as its Sponsorship screen lists them and the ones that have ended too; or
 /// why this version of the game shows none. Read from the game each time, a few pointers and no scan. Only reads.
-#[tauri::command]
+#[tauri::command(async)]
 fn club_sponsorships(state: State<'_, AppState>, club: u32) -> Result<ClubSponsorships, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     match connection.session.checked_sponsorships(summary) {
@@ -4801,9 +4815,9 @@ fn club_sponsorships(state: State<'_, AppState>, club: u32) -> Result<ClubSponso
 /// players' next sales the club is owed, each with the player, who plays elsewhere, and those its own players carry,
 /// each with the club owed; by the players' names. Empty where the editor cannot read them on this version of the game.
 /// Read from the game each time: the chunks of the one pool that keeps them, and no scan. Only reads.
-#[tauri::command]
+#[tauri::command(async)]
 fn club_sale_shares(state: State<'_, AppState>, club: u32) -> Result<ClubSaleShares, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     let found = match connection.session.club_sale_shares(summary, &connection.players) {
@@ -4888,14 +4902,14 @@ impl PrizeInput {
 /// Sets `amounts` in the stage `stage` (as `league_prizes` lists them) of the league the club `club` plays in, for
 /// every club in it, and logs each amount changed, in one batch when there are more; Undo in Changes puts it back. The
 /// game pays from these amounts and keeps them in its saves, until it sets the next season's stages up from its own.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_league_prizes(
     state: State<'_, AppState>,
     club: u32,
     stage: usize,
     amounts: Vec<PrizeInput>,
 ) -> Result<LeaguePrizesSet, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let amounts: Vec<(PrizeAmount, u32)> = amounts.into_iter().map(PrizeInput::amount).collect();
     let changes = connection.set_league_prizes(club, stage, &amounts)?;
@@ -4920,7 +4934,7 @@ struct LeaguePrizesSet {
 async fn competition_rules(app: tauri::AppHandle, again: bool) -> Result<CompetitionRulesRead, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<CompetitionRulesRead, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         if again || connection.rules.is_none() {
             connection.rules = match connection.session.checked_squad_rules() {
@@ -4976,14 +4990,14 @@ struct RuleInput {
 /// alone, and to the days its squads are registered by where they repeat the squad's size. The game makes that list
 /// again itself whenever it loads a save, so the editor holds such a rule: it remembers the count for this save and
 /// writes it again each time it connects or reads the data again.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_competition_rules(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     competition: u32,
     changes: Vec<RuleInput>,
 ) -> Result<CompetitionRulesSet, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let changes = connection.set_competition_rules(file.0.as_deref(), competition, &changes)?;
     Ok(CompetitionRulesSet {
@@ -5101,7 +5115,7 @@ async fn export_list(
         let folder = folder.ok_or_else(|| Failure::new("export.noFolder", "There is no folder to export to."))?;
         let failed = |err: std::io::Error| export_failure(&folder, err);
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let header = ExportHeader {
             writer: format!("FMLibreEditor {}", app.package_info().version),
@@ -5164,7 +5178,7 @@ fn exported_file(folder: &ExportsFolder, path: &Path) -> Result<PathBuf, Failure
 }
 
 /// Opens the file `path`, which an export wrote, in the app the system opens such files with (a spreadsheet, say).
-#[tauri::command]
+#[tauri::command(async)]
 fn open_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Failure> {
     let path = exported_file(&folder, &path)?;
     tauri_plugin_opener::open_path(path, None::<&str>)
@@ -5172,7 +5186,7 @@ fn open_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Fa
 }
 
 /// Shows the file `path`, which an export wrote, in its folder: in Explorer, or in Finder on macOS.
-#[tauri::command]
+#[tauri::command(async)]
 fn show_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Failure> {
     let path = exported_file(&folder, &path)?;
     tauri_plugin_opener::reveal_item_in_dir(path)
@@ -5184,7 +5198,7 @@ fn show_export(folder: State<'_, ExportsFolder>, path: PathBuf) -> Result<(), Fa
 async fn club_details(app: tauri::AppHandle, uid: u32) -> Result<ClubDetails, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<ClubDetails, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
         connection.session.club_details(club)?.ok_or_else(data_changed)
@@ -5194,9 +5208,9 @@ async fn club_details(app: tauri::AppHandle, uid: u32) -> Result<ClubDetails, Fa
 
 /// Whether this build of the game has national teams the editor can show: the National teams tab says why when it has
 /// none. Only reads what the connection holds.
-#[tauri::command]
+#[tauri::command(async)]
 fn national_status(state: State<'_, AppState>) -> Result<NationalStatus, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     Ok(match &connection.nationals {
         Ok(nationals) => NationalStatus { available: true, reason: None, teams: nationals.len() },
@@ -5217,14 +5231,14 @@ struct NationalStatus {
 
 /// Nations' national teams matching `query` (a name or a code), the best known first; at most `limit` rows. `women`
 /// keeps to the men's or the women's teams.
-#[tauri::command]
+#[tauri::command(async)]
 fn search_national_teams(
     state: State<'_, AppState>,
     query: String,
     limit: usize,
     women: Option<bool>,
 ) -> Result<Page<NationalTeamSummary>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let nationals = national_teams_of(connection)?;
     Ok(page(nationals, &query, limit, |team| women.is_none_or(|women| team.women == women), |_| {}))
@@ -5276,9 +5290,9 @@ struct NationalProfile {
 /// The national team `uid` with its teams, and the players of its team of kind `kind` (its senior team when none is
 /// asked for, or the first of its teams when it has no senior team), read now: each one's list row; and what the profile
 /// shows of its nation and federation. Captains, cohesion and tactics are not read.
-#[tauri::command]
+#[tauri::command(async)]
 fn national_squad(state: State<'_, AppState>, uid: u32, kind: Option<u8>) -> Result<NationalProfile, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let team = national_teams_of(connection)?.get(uid).ok_or_else(|| not_found(Entity::NationalTeam, uid))?;
     let teams = connection.session.national_sides(team)?;
@@ -5379,7 +5393,7 @@ fn national_squad(state: State<'_, AppState>, uid: u32, kind: Option<u8>) -> Res
 async fn player_details(app: tauri::AppHandle, uid: u32) -> Result<PlayerDetails, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<PlayerDetails, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
         let mut details = connection.session.player_details(player)?.ok_or_else(data_changed)?;
@@ -5423,7 +5437,7 @@ struct PlayerProgress {
 async fn player_progress(app: tauri::AppHandle, uid: u32) -> Result<PlayerProgress, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<PlayerProgress, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
         let progress = match connection.session.game_date() {
@@ -5442,7 +5456,7 @@ async fn player_progress(app: tauri::AppHandle, uid: u32) -> Result<PlayerProgre
 async fn squad_progress(app: tauri::AppHandle, uids: Vec<u32>) -> Result<Vec<Earlier>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Earlier>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         Ok(match connection.session.game_date() {
             Some(today) => connection.records.timeline.earlier(&uids, today, PROGRESS_DAYS),
@@ -5458,7 +5472,7 @@ async fn squad_progress(app: tauri::AppHandle, uids: Vec<u32>) -> Result<Vec<Ear
 async fn staff_details(app: tauri::AppHandle, uid: u32) -> Result<StaffDetails, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<StaffDetails, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
         connection.session.staff_details(member)?.ok_or_else(data_changed)
@@ -5467,9 +5481,9 @@ async fn staff_details(app: tauri::AppHandle, uid: u32) -> Result<StaffDetails, 
 }
 
 /// The nations of the players and staff in the lists, by name: what a nation field can be set to.
-#[tauri::command]
+#[tauri::command(async)]
 fn list_nations(state: State<'_, AppState>) -> Result<Vec<Nation>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     Ok(connection.nations())
 }
@@ -5477,14 +5491,14 @@ fn list_nations(state: State<'_, AppState>) -> Result<Vec<Nation>, Failure> {
 /// Freezes the money of the club `club`, or unfreezes it: while the app is connected, a frozen club's balance does not
 /// go down. Refused while the balance may not be written. The app remembers it for this save, and freezes it again
 /// when it connects to the save another time. Returns the clubs frozen now.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_money(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     club: u32,
     frozen: bool,
 ) -> Result<Vec<u32>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if frozen {
         connection.freeze_club(club)?;
@@ -5502,23 +5516,23 @@ fn freeze_money(
 }
 
 /// The clubs whose money is frozen.
-#[tauri::command]
+#[tauri::command(async)]
 fn frozen_clubs(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     Ok(guard.as_ref().map(|connection| connection.frozen.money.keys().copied().collect()).unwrap_or_default())
 }
 
 /// Freezes the attributes of the player `uid`, or unfreezes them: while the app is connected, a frozen player's
 /// attributes do not get worse. Refused while the attributes may not be written. The app remembers it for this save,
 /// and freezes them again when it connects to the save another time. Returns the players frozen now.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_attributes(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     uid: u32,
     frozen: bool,
 ) -> Result<Vec<u32>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if frozen {
         connection.freeze_player(uid)?;
@@ -5537,9 +5551,9 @@ fn freeze_attributes(
 
 /// The development speed of each of the players `uids` that the editor speeds up (see `development.rs`); those left out
 /// develop at the game's own pace.
-#[tauri::command]
+#[tauri::command(async)]
 fn development_speeds(state: State<'_, AppState>, uids: Vec<u32>) -> Result<BTreeMap<u32, u8>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let Some(connection) = guard.as_ref() else {
         return Ok(BTreeMap::new());
     };
@@ -5549,14 +5563,14 @@ fn development_speeds(state: State<'_, AppState>, uids: Vec<u32>) -> Result<BTre
 
 /// Gives each of the players `uids` the development speed `speed` (see `Connection::speed_up`). Returns how many of them
 /// have that speed now: those no longer in the lists are left out.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_development_speed(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     uids: Vec<u32>,
     speed: u8,
 ) -> Result<usize, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.speed_up(file.0.as_deref(), uids, speed)
 }
@@ -5581,9 +5595,9 @@ fn nation_players(connection: &Connection, nation: u32, women: bool) -> Vec<u32>
 }
 
 /// How the players of the nation `nation` develop, the women's or the men's as `women` says.
-#[tauri::command]
+#[tauri::command(async)]
 fn nation_development(state: State<'_, AppState>, nation: u32, women: bool) -> Result<NationDevelopment, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let uids = nation_players(connection, nation, women);
     let mut speeds = BTreeMap::new();
@@ -5598,7 +5612,7 @@ fn nation_development(state: State<'_, AppState>, nation: u32, women: bool) -> R
 /// Gives every player of the nation `nation` the lists hold, the women's or the men's as `women` says, the
 /// development speed `speed`, wherever they play (see `Connection::speed_up`). Players the game makes later are not
 /// covered. Returns how many have that speed now.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_nation_development_speed(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
@@ -5606,16 +5620,16 @@ fn set_nation_development_speed(
     women: bool,
     speed: u8,
 ) -> Result<usize, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let uids = nation_players(connection, nation, women);
     connection.speed_up(file.0.as_deref(), uids, speed)
 }
 
 /// The players whose attributes are frozen.
-#[tauri::command]
+#[tauri::command(async)]
 fn frozen_players(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     Ok(guard.as_ref().map(|connection| connection.frozen.attributes.keys().copied().collect()).unwrap_or_default())
 }
 
@@ -5623,14 +5637,14 @@ fn frozen_players(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
 /// of staff's attributes do not get worse. Refused while the attributes may not be written. The app remembers it for
 /// this save, and freezes them again when it connects to the save another time. Returns the members of staff frozen
 /// now.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_staff_attributes(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     id: u32,
     frozen: bool,
 ) -> Result<Vec<u32>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if frozen {
         connection.freeze_member(id)?;
@@ -5648,9 +5662,9 @@ fn freeze_staff_attributes(
 }
 
 /// The members of staff whose attributes are frozen.
-#[tauri::command]
+#[tauri::command(async)]
 fn frozen_staff(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     Ok(guard.as_ref().map(|connection| connection.frozen.staff.keys().copied().collect()).unwrap_or_default())
 }
 
@@ -5658,14 +5672,14 @@ fn frozen_staff(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
 /// not go down, and a player frozen at full energy stays at it. Refused while they may not be written. The app
 /// remembers it for this save, and freezes them again when it connects to the save another time. Returns the players
 /// whose energy and match sharpness are frozen now.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_fitness(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     uid: u32,
     frozen: bool,
 ) -> Result<Vec<u32>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if frozen {
         connection.freeze_fitness(uid)?;
@@ -5683,32 +5697,32 @@ fn freeze_fitness(
 }
 
 /// The players whose energy and match sharpness are frozen.
-#[tauri::command]
+#[tauri::command(async)]
 fn frozen_fitness(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     Ok(guard.as_ref().map(|connection| connection.frozen.fitness.keys().copied().collect()).unwrap_or_default())
 }
 
 /// Freezes the position ratings of the player `uid`, or unfreezes them: while the app is connected, they stay as
 /// they are. Refused while they may not be written. The app remembers it for this save, and freezes them again when
 /// it connects to the save another time. Returns the players whose positions are frozen now.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_positions(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     uid: u32,
     frozen: bool,
 ) -> Result<Vec<u32>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.set_frozen(file.0.as_deref(), FreezeKind::Positions, &[uid], frozen)?;
     Ok(connection.frozen.positions.keys().copied().collect())
 }
 
 /// The players whose position ratings are frozen.
-#[tauri::command]
+#[tauri::command(async)]
 fn frozen_positions(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     Ok(guard.as_ref().map(|connection| connection.frozen.positions.keys().copied().collect()).unwrap_or_default())
 }
 
@@ -5760,7 +5774,7 @@ struct TeamFreeze {
 /// Freezes what `kind` names for every player of the team `team` of the club `club`, read now, those out on loan
 /// too, or unfreezes it, as `freeze_attributes`, `freeze_fitness` and `freeze_positions` do for one player. Refused at
 /// once while those fields may not be written. The app remembers it for this save.
-#[tauri::command]
+#[tauri::command(async)]
 fn freeze_team(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
@@ -5769,7 +5783,7 @@ fn freeze_team(
     kind: FreezeKind,
     frozen: bool,
 ) -> Result<TeamFreeze, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     let members: Vec<u32> = connection
@@ -5796,7 +5810,7 @@ fn freeze_team(
 async fn boost_team(app: tauri::AppHandle, club: u32, team: usize, on: bool) -> Result<TeamFreeze, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<TeamFreeze, Failure> {
         let (state, file) = (app.state::<AppState>(), app.state::<FrozenFile>());
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         if on {
             let day = connection.match_day(club, team)?;
@@ -5832,7 +5846,7 @@ async fn boost_team(app: tauri::AppHandle, club: u32, team: usize, on: bool) -> 
 async fn match_day(app: tauri::AppHandle, club: u32, team: usize) -> Result<MatchDay, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<MatchDay, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         connection.match_day(club, team)
     })
@@ -5845,7 +5859,7 @@ async fn match_day(app: tauri::AppHandle, club: u32, team: usize) -> Result<Matc
 async fn boosts_over(app: tauri::AppHandle) -> Result<Vec<String>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         Ok(guard.as_mut().map(|connection| std::mem::take(&mut connection.boosts_over)).unwrap_or_default())
     })
     .await?
@@ -5857,7 +5871,7 @@ async fn boosts_over(app: tauri::AppHandle) -> Result<Vec<String>, Failure> {
 async fn edit_fields(app: tauri::AppHandle, entity: Entity) -> Result<Vec<Field>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Field>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         Ok(connection.session.fields(entity))
     })
@@ -5872,7 +5886,7 @@ async fn edit_fields(app: tauri::AppHandle, entity: Entity) -> Result<Vec<Field>
 async fn read_values(app: tauri::AppHandle, entity: Entity, uid: u32) -> Result<BTreeMap<String, i64>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<BTreeMap<String, i64>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let (target, _) = connection.target(entity, uid)?;
         let fields: Vec<Field> = connection
@@ -5906,7 +5920,7 @@ async fn apply_edits(
 ) -> Result<ApplyReport, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<ApplyReport, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let (target, name) = connection.target(entity, uid)?;
         let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
@@ -5933,9 +5947,9 @@ async fn apply_edits(
 /// Brings the player `uid` back from his loan: the loan now ends on the day after the game's date, and when the game
 /// gets there it ends the loan and brings him back to his club. Logged as a change of the day the loan ends, which an
 /// undo puts back while the game has not ended the loan. Nothing is written or logged when it ends then already.
-#[tauri::command]
+#[tauri::command(async)]
 fn recall_loan(state: State<'_, AppState>, uid: u32) -> Result<Option<LoggedChange>, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let (target, name) = connection.target(Entity::Player, uid)?;
     let session = &connection.session;
@@ -5968,9 +5982,9 @@ fn recall_loan(state: State<'_, AppState>, uid: u32) -> Result<Option<LoggedChan
 
 /// Makes the contract of the player or member of staff `uid` run `years` longer: the day it ends moves on by as many
 /// years (see `Session::extend_contract`). Logged as a change of `contract.expires`, which Undo in Changes takes back.
-#[tauri::command]
+#[tauri::command(async)]
 fn extend_contract(state: State<'_, AppState>, entity: Entity, uid: u32, years: i64) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let (target, name) = connection.target(entity, uid)?;
     match connection.session.extend_contract(&target, years) {
@@ -5981,18 +5995,18 @@ fn extend_contract(state: State<'_, AppState>, entity: Entity, uid: u32, years: 
 
 /// Every change written to the career the game has loaded, newest first: this connection's, and the earlier ones its
 /// history lists.
-#[tauri::command]
+#[tauri::command(async)]
 fn change_log(state: State<'_, AppState>) -> Result<Vec<LoggedChange>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     Ok(connection.log.iter().rev().cloned().collect())
 }
 
 /// Forgets the history of the career the game has loaded: its file is emptied, and the change log with it, this
 /// connection's changes too. Every change stays in the game; Undo can no longer take them back.
-#[tauri::command]
+#[tauri::command(async)]
 fn clear_history(state: State<'_, AppState>) -> Result<(), Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.history.clear().map_err(|err| {
         Failure::new("app.history", format!("The history could not be cleared: {err}")).with("reason", err)
@@ -6004,9 +6018,9 @@ fn clear_history(state: State<'_, AppState>) -> Result<(), Failure> {
 /// Writes back the old value of the logged change `id`, provided the game still holds the
 /// value that change wrote. A stadium's name is held from then on as the undo left it: back to
 /// the game's own, it is let go of.
-#[tauri::command]
+#[tauri::command(async)]
 fn undo_change(state: State<'_, AppState>, file: State<'_, FrozenFile>, id: usize) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let logged = connection.undo(id)?;
     if let Some(names) = &logged.stadium {
@@ -6023,7 +6037,7 @@ fn undo_change(state: State<'_, AppState>, file: State<'_, FrozenFile>, id: usiz
 /// Checks that the player `uid` can move to the club `club` on the contract `terms`, and
 /// names the clubs; the error says why he cannot. With `release`, that player of the club is
 /// released to make room for him (see `room_makers`). Nothing is written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_club_move(
     state: State<'_, AppState>,
     uid: u32,
@@ -6032,7 +6046,7 @@ fn plan_club_move(
     fee: Option<i64>,
     release: Option<u32>,
 ) -> Result<MovePreview, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_move(uid, club, terms, release)?;
     let fee = connection.plan_fee(plan.from_club, plan.to_club, fee)?;
@@ -6048,7 +6062,7 @@ fn plan_club_move(
 async fn room_makers(app: tauri::AppHandle, club: u32) -> Result<Vec<RoomMakerRow>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<RoomMakerRow>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let to = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
         let makers = connection.session.room_makers(to, &connection.players, &connection.human_clubs)?;
@@ -6078,7 +6092,7 @@ async fn move_player(
 ) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan = connection.plan_move(uid, club, terms, release)?;
         let fee_plan = connection.plan_fee(plan.from_club, plan.to_club, fee)?;
@@ -6122,7 +6136,7 @@ async fn plan_arranged_transfer(
 ) -> Result<ArrangedPreview, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<ArrangedPreview, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let plan =
             connection.plan_arranged(uid, club, terms, fee.unwrap_or(0), TransferShares { sell_on, profit_share })?;
@@ -6155,7 +6169,7 @@ async fn arrange_transfer(
 ) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan =
             connection.plan_arranged(uid, club, terms, fee.unwrap_or(0), TransferShares { sell_on, profit_share })?;
@@ -6167,9 +6181,9 @@ async fn arrange_transfer(
 
 /// The last day of a loan of the player `uid` agreed now until the end of the season: 29 June, at least a month away,
 /// and no later than his contract runs; none without an in-game date.
-#[tauri::command]
+#[tauri::command(async)]
 fn season_loan_end(state: tauri::State<'_, AppState>, uid: u32) -> Result<Option<i64>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     Ok(connection.session.season_loan_end(player))
@@ -6187,7 +6201,7 @@ async fn plan_arranged_loan(
 ) -> Result<LoanPreview, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoanPreview, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let loan = LoanDeal::from(loan);
         let plan = connection.plan_loan(uid, club, loan)?;
@@ -6224,7 +6238,7 @@ async fn plan_arranged_loan(
 async fn arrange_loan(app: tauri::AppHandle, uid: u32, club: u32, loan: LoanRequest) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan = connection.plan_loan(uid, club, LoanDeal::from(loan))?;
         let done = connection.session.apply_arranged_transfer(&plan)?;
@@ -6235,14 +6249,14 @@ async fn arrange_loan(app: tauri::AppHandle, uid: u32, club: u32, loan: LoanRequ
 
 /// Checks that the loan of the player `uid` can be made permanent on the contract `terms`, the club he is on loan to
 /// paying his own one `fee` pounds if given, and names the clubs; the error says why it cannot. Nothing is written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_loan_permanent(
     state: State<'_, AppState>,
     uid: u32,
     terms: MoveTerms,
     fee: Option<i64>,
 ) -> Result<MovePreview, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_permanent(uid, terms)?;
     let fee = connection.plan_fee(plan.from_club, plan.to_club, fee)?;
@@ -6270,7 +6284,7 @@ async fn make_loan_permanent(
 ) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan = connection.plan_permanent(uid, terms)?;
         let fee_plan = connection.plan_fee(plan.from_club, plan.to_club, fee)?;
@@ -6294,9 +6308,9 @@ async fn make_loan_permanent(
 
 /// Checks that the player `uid` can be released from his club, and names it; the error says why he cannot. Nothing is
 /// written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_release(state: State<'_, AppState>, uid: u32) -> Result<ClubName, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_release(uid)?;
     Ok(ClubName { uid: plan.from_club, name: connection.club_name(plan.from_club) })
@@ -6308,7 +6322,7 @@ fn plan_release(state: State<'_, AppState>, uid: u32) -> Result<ClubName, Failur
 async fn release_player(app: tauri::AppHandle, uid: u32) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan = connection.plan_release(uid)?;
         let done = connection.session.apply_club_move(&plan)?;
@@ -6320,7 +6334,7 @@ async fn release_player(app: tauri::AppHandle, uid: u32) -> Result<LoggedChange,
 /// Checks that the member of staff `uid` can move to the club `club`, as `job` if given (else in his own job), and
 /// names the clubs; the error says why he cannot. One who has no club is signed, as `job`, on a contract the editor
 /// makes on `terms`, which the answer says. Nothing is written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_staff_move(
     state: State<'_, AppState>,
     uid: u32,
@@ -6328,7 +6342,7 @@ fn plan_staff_move(
     job: Option<u8>,
     terms: Option<MoveTerms>,
 ) -> Result<MovePreview, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_staff_move(uid, club, job, terms.unwrap_or_default())?;
     let name = |uid: u32| ClubName { uid, name: connection.club_name(uid) };
@@ -6338,7 +6352,7 @@ fn plan_staff_move(
 
 /// Moves the member of staff `uid` to the club `club`, as `job` if given (else in the departments he works in), or
 /// signs him for it as `job` on `terms` when he has no club, worked out again from the game as it is now, and logs it.
-#[tauri::command]
+#[tauri::command(async)]
 fn move_staff(
     state: State<'_, AppState>,
     uid: u32,
@@ -6346,7 +6360,7 @@ fn move_staff(
     job: Option<u8>,
     terms: Option<MoveTerms>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let plan = connection.plan_staff_move(uid, club, job, terms.unwrap_or_default())?;
     let done = connection.session.apply_staff_plan(&plan)?;
@@ -6354,14 +6368,14 @@ fn move_staff(
 }
 
 /// Gives the member of staff `uid` the job `job` (a contract code) at his club, and logs it.
-#[tauri::command]
+#[tauri::command(async)]
 fn change_staff_job(
     state: State<'_, AppState>,
     uid: u32,
     job: u8,
     team: Option<usize>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let plan = connection.plan_staff_job(uid, job, team)?;
     let done = connection.session.apply_staff_plan(&plan)?;
@@ -6370,9 +6384,9 @@ fn change_staff_job(
 
 /// Checks that the member of staff `uid` can be released from his club, and names it; the error says why he cannot.
 /// Nothing is written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_staff_release(state: State<'_, AppState>, uid: u32) -> Result<ClubName, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_staff_release(uid)?;
     Ok(ClubName { uid: plan.from_club, name: connection.club_name(plan.from_club) })
@@ -6381,9 +6395,9 @@ fn plan_staff_release(state: State<'_, AppState>, uid: u32) -> Result<ClubName, 
 /// Releases the member of staff `uid` from his club, worked out again from the game as it is now, and logs it: he has
 /// no club and no contract then, as the game's own staff without a club have none (see `Session::plan_staff_release`).
 /// One undo puts him back on his contract.
-#[tauri::command]
+#[tauri::command(async)]
 fn release_staff(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let plan = connection.plan_staff_release(uid)?;
     let done = connection.session.apply_staff_plan(&plan)?;
@@ -6397,7 +6411,7 @@ fn release_staff(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, F
 async fn club_staff(app: tauri::AppHandle, club: u32) -> Result<Vec<ClubStaffRow>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<ClubStaffRow>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
         Ok(connection
@@ -6427,7 +6441,7 @@ fn stays_at_club(err: &MoveError) -> bool {
 async fn release_club_staff(app: tauri::AppHandle, club: u32) -> Result<MassReport, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<MassReport, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
         // A release changes the club's lists: refused once, not once for every member of staff.
@@ -6484,7 +6498,7 @@ impl PlacesTaken {
 async fn plan_club_staff_move(app: tauri::AppHandle, club: u32, to: u32) -> Result<Vec<ClubStaffRow>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<ClubStaffRow>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let (joining, members) = connection.staff_move_all(club, to)?;
         let mut places = PlacesTaken::default();
@@ -6509,7 +6523,7 @@ async fn plan_club_staff_move(app: tauri::AppHandle, club: u32, to: u32) -> Resu
 async fn move_club_staff(app: tauri::AppHandle, club: u32, to: u32) -> Result<MassReport, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<MassReport, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         // A move changes the clubs' lists: refused once, not once for every member of staff.
         if let Some(lock) = connection.session.structure_lock() {
@@ -6524,18 +6538,18 @@ async fn move_club_staff(app: tauri::AppHandle, club: u32, to: u32) -> Result<Ma
 
 /// The jobs `change_staff_job` gives, and a move or a signing of staff can, by contract code: in the game connected
 /// to, those its layout places (see `Session::staff_jobs`).
-#[tauri::command]
+#[tauri::command(async)]
 fn staff_jobs(state: State<'_, AppState>) -> Result<Vec<u8>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     Ok(connection.session.staff_jobs())
 }
 
 /// Checks that the players `uid` and `other` can swap clubs, and names the clubs (`from` is
 /// the club of `uid`); the error says why they cannot. Nothing is written.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_club_swap(state: State<'_, AppState>, uid: u32, other: u32) -> Result<MovePreview, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let plan = connection.plan_swap(uid, other)?;
     let name = |uid: u32| ClubName { uid, name: connection.club_name(uid) };
@@ -6555,7 +6569,7 @@ fn plan_club_swap(state: State<'_, AppState>, uid: u32, other: u32) -> Result<Mo
 async fn swap_players(app: tauri::AppHandle, uid: u32, other: u32) -> Result<LoggedChange, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LoggedChange, Failure> {
         let state = app.state::<AppState>();
-        let mut guard = state.0.lock()?;
+        let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let plan = connection.plan_swap(uid, other)?;
         let done = connection.session.apply_club_move(&plan)?;
@@ -6566,9 +6580,9 @@ async fn swap_players(app: tauri::AppHandle, uid: u32, other: u32) -> Result<Log
 
 /// Heals every current injury of the player `uid`, as the game does when he gets over them,
 /// and logs it as one change of his `injuries` to none.
-#[tauri::command]
+#[tauri::command(async)]
 fn heal_player(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_heal(player)?;
@@ -6578,9 +6592,9 @@ fn heal_player(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Fai
 
 /// Lifts every current ban of the player `uid`, as the game does once he has served them, and
 /// logs it as one change of his `bans` to none.
-#[tauri::command]
+#[tauri::command(async)]
 fn lift_bans(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_lift_bans(player)?;
@@ -6591,9 +6605,9 @@ fn lift_bans(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failu
 /// Keeps the player `uid` from retiring: the retirement the game has planned for him is taken out of its plans, and he
 /// gets the trait "Will play football as long as possible" in place of "Will retire at top". Logged as one change of
 /// his `retirement` to none, and undone as one.
-#[tauri::command]
+#[tauri::command(async)]
 fn keep_playing(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_keep_playing(player)?;
@@ -6604,9 +6618,9 @@ fn keep_playing(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Fa
 /// Keeps the member of staff `uid` from retiring: the retirement the game has planned for him is taken out of its plans
 /// (staff have no trait that keeps them working, so the game may plan one again later). Logged as one change of his
 /// `retirement` to none, and undone as one.
-#[tauri::command]
+#[tauri::command(async)]
 fn keep_working(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
     let plan = connection.session.plan_keep_working(member)?;
@@ -6616,7 +6630,7 @@ fn keep_working(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Fa
 
 /// Points the tie `index` of the player `uid` at the nation `nation` or the club `club` (by UID), and gives a
 /// training the homegrown rule `rule`; what is left out stays. Logged and undone like any change.
-#[tauri::command]
+#[tauri::command(async)]
 fn change_tie(
     state: State<'_, AppState>,
     uid: u32,
@@ -6625,7 +6639,7 @@ fn change_tie(
     club: Option<u32>,
     rule: Option<u8>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let nation = nation.map(|nation| connection.nation(nation)).transpose()?;
@@ -6637,9 +6651,9 @@ fn change_tie(
 }
 
 /// Takes the tie `index` of the player `uid` out of his list. Logged and undone like any change.
-#[tauri::command]
+#[tauri::command(async)]
 fn remove_tie(state: State<'_, AppState>, uid: u32, index: usize) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_relation_removal(player, index)?;
@@ -6650,7 +6664,7 @@ fn remove_tie(state: State<'_, AppState>, uid: u32, index: usize) -> Result<Logg
 /// Gives the player `uid` a tie of `tie` to the nation or club with the UID `target`, under the homegrown rule
 /// `rule` for a training: where his list has no room, it is grown (see `relations.rs`). Logged and undone like any
 /// change.
-#[tauri::command]
+#[tauri::command(async)]
 fn add_tie(
     state: State<'_, AppState>,
     uid: u32,
@@ -6658,7 +6672,7 @@ fn add_tie(
     target: u32,
     rule: Option<u8>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let nation;
@@ -6675,7 +6689,7 @@ fn add_tie(
 
 /// Gives the clause `index` of the contract of the player `uid` the amount `amount` and the condition `condition`;
 /// what is left out stays, and only what the clause has can be changed. Logged and undone like any change.
-#[tauri::command]
+#[tauri::command(async)]
 fn change_clause(
     state: State<'_, AppState>,
     uid: u32,
@@ -6683,7 +6697,7 @@ fn change_clause(
     amount: Option<u32>,
     condition: Option<u16>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_clause_change(player, index, amount, condition)?;
@@ -6692,9 +6706,9 @@ fn change_clause(
 }
 
 /// Takes the clause `index` out of the contract of the player `uid`. Logged and undone like any change.
-#[tauri::command]
+#[tauri::command(async)]
 fn remove_clause(state: State<'_, AppState>, uid: u32, index: usize) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_clause_removal(player, index)?;
@@ -6703,9 +6717,9 @@ fn remove_clause(state: State<'_, AppState>, uid: u32, index: usize) -> Result<L
 }
 
 /// The name of the stadium the club `club` plays at, with the names it can take in place. Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn stadium_name(state: State<'_, AppState>, club: u32) -> Result<StadiumName, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let found = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     Ok(connection.session.stadium_name(found)?)
@@ -6715,14 +6729,14 @@ fn stadium_name(state: State<'_, AppState>, club: u32) -> Result<StadiumName, Fa
 /// editor's own otherwise (see `stadium_name.rs`). Logged and undone like any change. The game keeps no stadium names in
 /// its saves, so the app remembers the name for this save and gives it again whenever the game gives the stadium its
 /// own back, for as long as it is open (see `Connection::hold_stadiums`).
-#[tauri::command]
+#[tauri::command(async)]
 fn rename_stadium(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     club: u32,
     name: String,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let found = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     let plan = connection.session.plan_stadium_rename(found, &name)?;
@@ -6735,9 +6749,9 @@ fn rename_stadium(
 
 /// The names of the player `uid` as stored, and how many new names the game's tables of names take (see `names.rs`).
 /// Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn player_names(state: State<'_, AppState>, uid: u32) -> Result<PersonNames, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     Ok(connection.session.player_names(player)?)
@@ -6746,14 +6760,14 @@ fn player_names(state: State<'_, AppState>, uid: u32) -> Result<PersonNames, Fai
 /// Gives the player `uid` the name `name` of kind `kind` (his first, last, common or full name), or with none takes his
 /// common or full name away, as the game names a person it makes (see `names.rs`). Logged and undone like any change.
 /// The game keeps people's names in its saves, so the name stays once the game is saved.
-#[tauri::command]
+#[tauri::command(async)]
 fn rename_player(
     state: State<'_, AppState>,
     uid: u32,
     kind: NameKind,
     name: Option<String>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_player_name(player, kind, name.as_deref())?;
@@ -6764,9 +6778,9 @@ fn rename_player(
 
 /// The names of the member of staff `uid` as stored, and how many new names the game's tables of names take (see
 /// `names.rs`). Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn staff_names(state: State<'_, AppState>, uid: u32) -> Result<PersonNames, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
     Ok(connection.session.staff_names(member)?)
@@ -6775,14 +6789,14 @@ fn staff_names(state: State<'_, AppState>, uid: u32) -> Result<PersonNames, Fail
 /// Gives the member of staff `uid` the name `name` of kind `kind` (his first, last, common or full name), or with none
 /// takes his common or full name away, as the game names a person it makes (see `names.rs`). Logged and undone like any
 /// change. The game keeps people's names in its saves, so the name stays once the game is saved.
-#[tauri::command]
+#[tauri::command(async)]
 fn rename_staff(
     state: State<'_, AppState>,
     uid: u32,
     kind: NameKind,
     name: Option<String>,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let member = connection.staff.get(uid).ok_or_else(|| not_found(Entity::Staff, uid))?;
     let plan = connection.session.plan_staff_name(member, kind, name.as_deref())?;
@@ -6793,9 +6807,9 @@ fn rename_staff(
 
 /// Gives the contract of the player `uid`, which has none, a release clause of `amount` pounds, where its list has
 /// room. Logged and undone like any change.
-#[tauri::command]
+#[tauri::command(async)]
 fn add_release_clause(state: State<'_, AppState>, uid: u32, amount: u32) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let plan = connection.session.plan_release_clause(player, amount)?;
@@ -6804,7 +6818,7 @@ fn add_release_clause(state: State<'_, AppState>, uid: u32, amount: u32) -> Resu
 }
 
 /// The homegrown rules `change_tie` and `add_tie` write, by the game's code.
-#[tauri::command]
+#[tauri::command(async)]
 fn homegrown_rules() -> Vec<u8> {
     HOMEGROWN_RULES.to_vec()
 }
@@ -6842,9 +6856,9 @@ fn scouting_buyer<'a>(connection: &'a Connection, club: &'a ClubSummary) -> Resu
 }
 
 /// The Scouting tab's overview, read now. Only reads memory, in well under a second.
-#[tauri::command]
+#[tauri::command(async)]
 fn scouting_overview(state: State<'_, AppState>) -> Result<ScoutingOverview, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
@@ -6862,9 +6876,9 @@ fn scouting_overview(state: State<'_, AppState>) -> Result<ScoutingOverview, Fai
 
 /// Players a scout would recommend for the position `request` describes, for the human manager's club. Only reads
 /// memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn scouting_suggest(state: State<'_, AppState>, request: ScoutRequest) -> Result<Scouted, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
@@ -6874,12 +6888,12 @@ fn scouting_suggest(state: State<'_, AppState>, request: ScoutRequest) -> Result
 /// The players of one list of opportunities (contracts running out, release clauses below a player's value, unhappy
 /// players, clubs in the red, the transfer and loan lists, wonderkids) for the human manager's club, and how many every
 /// list holds. Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn scouting_opportunities(
     state: State<'_, AppState>,
     request: fmlibre_core::OpportunityRequest,
 ) -> Result<fmlibre_core::Opportunities, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
@@ -6889,12 +6903,12 @@ fn scouting_opportunities(
 
 /// Players like the player `request.uid` at a position, most alike first, as signings for the human manager's club.
 /// Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn scouting_similar(
     state: State<'_, AppState>,
     request: fmlibre_core::SimilarRequest,
 ) -> Result<fmlibre_core::Similar, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
@@ -6905,9 +6919,9 @@ fn scouting_similar(
 
 /// The youth intakes of the club `club`, or of the human manager's club when none is given: the players the game made
 /// who began their careers there, by the day they joined it, the newest first. Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn youth_intakes(state: State<'_, AppState>, club: Option<u32>) -> Result<fmlibre_core::YouthIntakes, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = match club {
         Some(uid) => connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?,
@@ -6918,9 +6932,9 @@ fn youth_intakes(state: State<'_, AppState>, club: Option<u32>) -> Result<fmlibr
 
 /// The cities the players of the save were born in, each once, by name: what a player's city of birth can be set to.
 /// Only reads memory.
-#[tauri::command]
+#[tauri::command(async)]
 fn birth_cities(state: State<'_, AppState>) -> Result<Vec<fmlibre_core::City>, Failure> {
-    let guard = state.0.lock()?;
+    let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     Ok(connection.session.birth_cities(connection.players.iter()))
 }
@@ -6940,7 +6954,7 @@ fn file_slug(name: &str) -> String {
 /// Saves the scout report the request's body holds, a PNG picture or a PDF (as the `x-fmlibre-format` header says), to
 /// a new file in the exports folder, named after the player whose UID the `x-fmlibre-player` header gives and the
 /// in-game date ("scout-report-arda-güler-2027-01-02.png").
-#[tauri::command]
+#[tauri::command(async)]
 fn save_scout_report(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<ExportReport, Failure> {
     let header = |name: &str| request.headers().get(name).and_then(|value| value.to_str().ok());
     let (extension, signature): (&str, &[u8]) = match header(REPORT_FORMAT_HEADER) {
@@ -6959,7 +6973,7 @@ fn save_scout_report(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) ->
     let folder = folder.ok_or_else(|| Failure::new("export.noFolder", "There is no folder to export to."))?;
     let (name, date) = {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let name = uid.and_then(|uid| connection.players.get(uid)).map(|player| file_slug(&player.name));
         (name.filter(|name| !name.is_empty()).unwrap_or_else(|| "player".to_owned()), connection.session.game_date())
@@ -6981,7 +6995,7 @@ fn save_scout_report(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) ->
 async fn club_squads(app: tauri::AppHandle, uid: u32) -> Result<Vec<TeamView>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<TeamView>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.0.lock()?;
+        let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let club = connection.clubs.get(uid).ok_or_else(|| not_found(Entity::Club, uid))?;
         let session = &connection.session;
@@ -7077,7 +7091,7 @@ async fn club_squads(app: tauri::AppHandle, uid: u32) -> Result<Vec<TeamView>, F
 
 /// Makes the player `uid` the captain or vice-captain of the team `team` of the club `club`;
 /// he must play for that team. When he held the other role, the two captains swap.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_captain(
     state: State<'_, AppState>,
     club: u32,
@@ -7085,7 +7099,7 @@ fn set_captain(
     role: CaptainRole,
     uid: u32,
 ) -> Result<LoggedChange, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
@@ -7099,12 +7113,12 @@ fn set_captain(
 
 /// Heals, inspires or refreshes every player the senior team of the national team `uid` lists, read now, as Heal all,
 /// Inspire all and Refresh all do for a club's team. The changes are logged as one batch, which `undo_batch` undoes.
-#[tauri::command]
+#[tauri::command(async)]
 fn national_team_action(state: State<'_, AppState>, uid: u32, action: TeamAction) -> Result<MassReport, Failure> {
     if !matches!(action, TeamAction::Heal | TeamAction::Inspire | TeamAction::Refresh) {
         return Err(Failure::new("national.action", "A national team has Heal all, Inspire all and Refresh all only."));
     }
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let team = national_teams_of(connection)?.get(uid).ok_or_else(|| not_found(Entity::NationalTeam, uid))?;
     let members = connection.session.national_squad(team, SENIOR_KIND, &connection.players)?.players;
@@ -7114,9 +7128,9 @@ fn national_team_action(state: State<'_, AppState>, uid: u32, action: TeamAction
 
 /// Does `action` to every player of the team `team` of the club `club`, read now: those out
 /// on loan too. The changes are logged as one batch, which `undo_batch` undoes.
-#[tauri::command]
+#[tauri::command(async)]
 fn team_action(state: State<'_, AppState>, club: u32, team: usize, action: TeamAction) -> Result<TeamReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     // A copy, for the log can be written while it is in use.
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?.clone();
@@ -7233,9 +7247,9 @@ fn set_cohesion(
 }
 
 /// Sets the tactical familiarity of the team `team` of the club `club` to `percent` (10..=100; 0 is Min tactics).
-#[tauri::command]
+#[tauri::command(async)]
 fn set_team_tactics(state: State<'_, AppState>, club: u32, team: usize, percent: u8) -> Result<TeamReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?.clone();
     let batch = connection.fresh_id();
@@ -7402,7 +7416,7 @@ fn act_on_players(
 /// Adds and/or removes traits for all players in a team of a club.
 /// Traits in `add_traits` are set to 1 (if not already 1).
 /// Traits in `remove_traits` are set to 0 (if not already 0).
-#[tauri::command]
+#[tauri::command(async)]
 fn batch_traits_team(
     state: State<'_, AppState>,
     club: u32,
@@ -7410,7 +7424,7 @@ fn batch_traits_team(
     add_traits: Vec<u8>,
     remove_traits: Vec<u8>,
 ) -> Result<MassReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if let Some(lock) = connection.session.structure_lock() {
         return Err(MoveError::Locked(lock).into());
@@ -7453,9 +7467,9 @@ fn batch_traits_team(
 
 /// Sets every attribute of the player `uid` to its best, as Max attributes does for a team: 20, and 1 for injury
 /// proneness and dirtiness. The changes are logged as one batch, which `undo_batch` undoes.
-#[tauri::command]
+#[tauri::command(async)]
 fn max_attributes(state: State<'_, AppState>, uid: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
     let targets = [(player.target(), player.name.clone())];
@@ -7474,9 +7488,9 @@ fn max_attributes(state: State<'_, AppState>, uid: u32) -> Result<MassReport, Fa
 
 /// Sets every attribute of the member of staff `id` to its best (20), as `max_attributes` does for a player. The
 /// changes are logged as one batch, which `undo_batch` undoes.
-#[tauri::command]
+#[tauri::command(async)]
 fn max_staff_attributes(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let member = connection.staff.get(id).ok_or_else(|| not_found(Entity::Staff, id))?;
     let targets = [(member.target(), member.name.clone())];
@@ -7496,7 +7510,7 @@ fn max_staff_attributes(state: State<'_, AppState>, id: u32) -> Result<MassRepor
 /// Works out a mass edit: `operations` applied to every player, member of staff or club
 /// that `query` and the entity's filter select, from the values the game holds now.
 /// Nothing is written; the plan waits for `apply_mass_edit` with the preview's id.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_mass_edit(
     state: State<'_, AppState>,
     entity: Entity,
@@ -7504,7 +7518,7 @@ fn plan_mass_edit(
     filters: Filters,
     operations: Vec<MassOperation>,
 ) -> Result<MassPreview, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if operations.is_empty() {
         return Err(Failure::new("mass.noOperations", "Choose at least one field to change."));
@@ -7538,9 +7552,9 @@ fn plan_mass_edit(
 
 /// Writes the mass edit previewed as `id`, exactly as it was shown: each change only while
 /// the game still holds the value it was planned from. The changes are logged as one batch.
-#[tauri::command]
+#[tauri::command(async)]
 fn apply_mass_edit(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let pending = match connection.mass.take() {
         Some(pending) if pending.id == id => pending,
@@ -7586,16 +7600,16 @@ struct KeepsPlaying {
 }
 
 /// The recipes there are, in the order to offer them: each one's key, and whether it is a player's or a club's.
-#[tauri::command]
+#[tauri::command(async)]
 fn recipes() -> &'static [Recipe] {
     RECIPES
 }
 
 /// Works out the recipe `recipe` for the player or the club `uid` (as the recipe is for one or the other), from the
 /// values the game holds now. Nothing is written; the plan waits for `apply_recipe` with the preview's id.
-#[tauri::command]
+#[tauri::command(async)]
 fn plan_recipe(state: State<'_, AppState>, recipe: String, uid: u32) -> Result<RecipePreview, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let found = fmlibre_core::recipe(&recipe)?;
     let entity = found.entity;
@@ -7633,9 +7647,9 @@ fn plan_recipe(state: State<'_, AppState>, recipe: String, uid: u32) -> Result<R
 /// Writes the recipe previewed as `id`, exactly as it was shown: each value only while the game still holds the one it
 /// was planned from, and each step on the game's lists only while they are as the plan found them. Everything is
 /// logged as one batch, which `undo_batch` takes back.
-#[tauri::command]
+#[tauri::command(async)]
 fn apply_recipe(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let plan = match connection.recipe.take() {
         Some(pending) if pending.id == id => pending.plan,
@@ -7679,9 +7693,9 @@ fn apply_recipe(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failu
 /// Undoes every change of the mass edit `batch` that is not undone yet, newest first.
 /// Changes the game has changed since are left as they are and reported. Refused at once
 /// while the game has loaded a save since the lists were read, as each undo would be.
-#[tauri::command]
+#[tauri::command(async)]
 fn undo_batch(state: State<'_, AppState>, batch: u32) -> Result<BatchUndo, Failure> {
-    let mut guard = state.0.lock()?;
+    let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.refuse_after_load()?;
     let ids: Vec<usize> = connection
@@ -7767,7 +7781,7 @@ pub fn run() {
                     std::thread::sleep(FREEZE_EVERY);
                     let state = handle.state::<AppState>();
                     let file = handle.state::<FrozenFile>();
-                    if let Ok(mut guard) = state.0.lock()
+                    if let Ok(mut guard) = state.lock()
                         && let Some(connection) = guard.as_mut()
                         && !connection.frozen.is_empty()
                     {
@@ -7952,6 +7966,28 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A command that is not async runs on the window's thread, where waiting for the connection freezes the window:
+    /// every command is an `async fn`, or marked `#[tauri::command(async)]`. Restarting the app is the one that stays.
+    #[test]
+    fn no_command_runs_on_the_windows_thread() {
+        let sources = [include_str!("lib.rs"), include_str!("bridge.rs"), include_str!("self_update.rs")];
+        let mut on_window = Vec::new();
+        for source in sources {
+            let lines: Vec<&str> = source.lines().collect();
+            for (at, line) in lines.iter().enumerate() {
+                if line.trim() != "#[tauri::command]" {
+                    continue;
+                }
+                let declared = lines[at + 1..].iter().find(|line| line.contains("fn ")).expect("a function");
+                if !declared.contains("async fn ") {
+                    let name = declared.split("fn ").nth(1).and_then(|rest| rest.split('(').next());
+                    on_window.push(name.unwrap_or(declared).to_owned());
+                }
+            }
+        }
+        assert_eq!(on_window, ["restart_app"]);
+    }
 
     #[test]
     fn what_the_background_work_took_is_said_in_milliseconds() {

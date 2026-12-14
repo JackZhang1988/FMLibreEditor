@@ -26,7 +26,7 @@ pub enum DownloadEvent {
 /// On Windows, a copy the installer put in place, which has its uninstaller beside it; on macOS, the app run from its
 /// bundle, wherever the bundle is (see `installed_bundle`). A portable copy and a development build open the release's
 /// page instead.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn can_self_update() -> bool {
     if cfg!(windows) {
         std::env::current_exe()

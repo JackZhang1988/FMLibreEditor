@@ -1,5 +1,6 @@
 mod boost;
 mod bridge;
+mod careers;
 mod development;
 mod self_update;
 
@@ -24,12 +25,12 @@ use fmlibre_core::{
     Paid, People, PersonNames, Picture, Planned, PlayerDetails, PlayerIndex, PlayerListFilter, PlayerOrder,
     PlayerSummary, PrizeAmount, PrizeChange, PrizeError, PrizeMoney, PrizeReadError, PrizeUnavailable, Progress,
     RECIPES, ROLES, Recipe, RecipeError, RecipePlan, RelationSet, RetirementSet, Role, RuleChange, RuleError,
-    RuleReadError, RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, ScoutError, ScoutPosition, ScoutRequest, Scouted,
-    SearchIndex, Season, Session, SessionError, Skipped, Sponsorship, SponsorshipReadError, SponsorshipUnavailable,
-    SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename, StaffChange, StaffDetails, StaffFilter,
-    StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet, Target, Tie, TieTarget, Timeline,
-    competition_prizes, diagnostics_report, fill_tie_names, find_game, nations, secondary_nation_names, sort_players,
-    sort_staff, timeline_values, trained_names,
+    RuleReadError, RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, SaveFile, ScoutError, ScoutPosition, ScoutRequest,
+    Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship, SponsorshipReadError,
+    SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename, StaffChange, StaffDetails,
+    StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet, Target, Tie, TieTarget,
+    Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, nations, secondary_nation_names,
+    sort_players, sort_staff, timeline_values, trained_names,
 };
 use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
@@ -41,6 +42,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
 use crate::boost::{Boost, Seen, Settle};
+use crate::careers::{Career, Careers};
 use crate::development::Sped;
 
 /// The environment variable that names the graphics folder to read packs from, instead of
@@ -98,8 +100,17 @@ struct Connection {
     /// The next id for a mass-edit preview or batch.
     next_id: u32,
     frozen: Frozen,
-    /// Which save the game has loaded (see `save_of`); none when the lists name no human manager.
+    /// The key of the career the game has loaded (see `careers::key_of`): what is frozen in it, its history and its
+    /// records are kept by it. None when the lists name no human manager.
     save: Option<String>,
+    /// The file the game has its save in, which tells a career from a copy of it; none where the game's memory does
+    /// not tell it (see `Session::save_file`).
+    file: Option<SaveFile>,
+    /// What the app keeps about the career: its name, and whether it is a save to try things in.
+    career: Career,
+    /// Whether what was frozen and sped up in the career waits for the user's word before it is on again: the save's
+    /// file is not known, so the app cannot tell the career from a copy of it (see `open_career`).
+    held_back: bool,
     /// What the hold last found of the game's clubs, for the stadiums renamed in the editor.
     clubs_seen: ClubsSeen,
     /// Whom the game's ids of people name among `players`, read when a profile first needs it (see `people`).
@@ -401,6 +412,14 @@ struct RememberedSave {
 }
 
 impl RememberedSave {
+    /// How many freezes it holds (of players' attributes, energy and positions, of staff's attributes, of clubs'
+    /// money), and how many development speeds.
+    fn counts(&self) -> (usize, usize) {
+        let frozen =
+            self.players.len() + self.staff.len() + self.clubs.len() + self.fitness.len() + self.positions.len();
+        (frozen, self.development.len())
+    }
+
     fn is_empty(&self) -> bool {
         self.players.is_empty()
             && self.staff.is_empty()
@@ -776,6 +795,8 @@ struct Kept {
 struct DataFolders {
     history: Option<PathBuf>,
     timeline: Option<PathBuf>,
+    /// The file that keeps the careers' names (see `careers.rs`).
+    careers: Option<PathBuf>,
 }
 
 /// Where the app remembers what was frozen in each save; none when it has no data folder.
@@ -941,14 +962,21 @@ impl Connection {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
-        let players = PlayerIndex::new(session.players()?);
-        let staff = session.staff()?;
+        // The file the save is in is looked for beside the lists being read: each takes a while.
+        let (file, lists) = std::thread::scope(|scope| {
+            let file = scope.spawn(|| session.save_file());
+            let lists = (|| -> Result<_, Failure> {
+                Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
+            })();
+            (file.join().ok().flatten(), lists)
+        });
+        let (players, staff, clubs) = lists?;
         let human_clubs = staff.iter().filter(|member| member.is_human).filter_map(|member| member.club_uid).collect();
         let mut humans: Vec<u32> = staff.iter().filter(|member| member.is_human).map(|member| member.uid).collect();
         humans.sort_unstable();
-        let save = save_of(&session, &humans);
+        // The career: its human managers, and the file its save is in where that is known.
+        let save = save_of(&session, &humans).map(|managers| careers::key_of(&managers, file.as_ref()));
         let staff = StaffIndex::new(staff);
-        let clubs = ClubIndex::new(session.clubs()?);
         let nationals = session.national_teams().map(NationalIndex::new);
         let (history, log, records, reread) = match kept {
             Some(kept) if kept.save == save => (kept.history, kept.log, kept.records, Some((kept.loaded, kept.places))),
@@ -984,6 +1012,9 @@ impl Connection {
             next_id,
             frozen,
             save,
+            file,
+            career: Career::default(),
+            held_back: false,
             clubs_seen,
             people,
             prizes: None,
@@ -1183,6 +1214,187 @@ impl Connection {
     /// are read again.
     fn people(&self) -> &People {
         self.people.get_or_init(|| self.session.people(&self.players))
+    }
+
+    /// Opens the career the lists were read from, as the app connects to it or finds it loaded: notes it among the
+    /// careers, and freezes and speeds up again what was in it before (see `restore_frozen`). Where the save's file is
+    /// not known the app cannot tell the career from a copy of it, so that waits for the user's word (see `turn_on`),
+    /// and stays remembered meanwhile.
+    fn open_career(&mut self, path: Option<&Path>, folders: &DataFolders) -> Refrozen {
+        if let (Some(key), Some(careers)) = (&self.save, &folders.careers) {
+            let mut known = Careers::read(careers);
+            self.career = known.seen(key, self.file.as_ref(), now_ms());
+            let _ = known.write(careers);
+        }
+        self.held_back = self.file.is_none() && self.remembered(path).is_some_and(|entry| !entry.is_empty());
+        if self.held_back { Refrozen::default() } else { self.restore_frozen(path) }
+    }
+
+    /// Turns on what waited for the user's word (see `open_career`).
+    fn turn_on(&mut self, path: Option<&Path>) -> Refrozen {
+        self.held_back = false;
+        self.restore_frozen(path)
+    }
+
+    /// What the file at `path` remembers as frozen, sped up and held in this career.
+    fn remembered(&self, path: Option<&Path>) -> Option<RememberedSave> {
+        Remembered::read(path?).saves.remove(self.save.as_ref()?)
+    }
+
+    /// Whether the app has kept nothing for this career yet: nothing frozen or held, and no change written.
+    fn new_to_the_app(&self, path: Option<&Path>) -> bool {
+        self.log.is_empty() && self.frozen.is_empty() && self.remembered(path).is_none_or(|entry| entry.is_empty())
+    }
+
+    /// What the window shows about the career (see `CareerInfo`).
+    fn career_info(&self, path: Option<&Path>, folders: &DataFolders) -> Option<CareerInfo> {
+        let key = self.save.as_ref()?;
+        let remembered = path.map(Remembered::read).unwrap_or_default();
+        let (frozen, development) = if self.held_back {
+            remembered.saves.get(key).map_or((0, 0), RememberedSave::counts)
+        } else {
+            let frozen = &self.frozen;
+            let held = [&frozen.attributes, &frozen.fitness, &frozen.positions, &frozen.staff];
+            (held.iter().map(|held| held.len()).sum::<usize>() + frozen.money.len(), frozen.development.len())
+        };
+        // A save the app has not seen may be a career it knows under another file's name, or from before files were
+        // told apart: the careers of the same managers the app kept something for.
+        let mut earlier = Vec::new();
+        if careers::has_file(key) && self.new_to_the_app(path) {
+            let known = folders.careers.as_deref().map(Careers::read).unwrap_or_default();
+            let managers = careers::managers_of(key);
+            let mut keys: Vec<&str> = known.others_of(key).into_iter().map(|(other, _)| other.as_str()).collect();
+            if !keys.contains(&managers) {
+                keys.push(managers);
+            }
+            for other in keys {
+                let (frozen, development) = remembered.saves.get(other).map_or((0, 0), RememberedSave::counts);
+                let held = remembered.saves.get(other).is_some_and(|entry| !entry.is_empty());
+                let history = folders.history.as_ref().map(|folder| folder.join(history_file_name(other)));
+                let changes = history.as_deref().map_or(0, |path| read_history(path).len());
+                if held || changes > 0 {
+                    let career = known.careers.get(other).cloned().unwrap_or_default();
+                    earlier.push(EarlierCareer {
+                        key: other.to_owned(),
+                        name: career.shown_name().map(str::to_owned),
+                        test: career.test,
+                        frozen,
+                        development,
+                        changes,
+                    });
+                }
+            }
+            earlier.truncate(EARLIER_SHOWN);
+        }
+        Some(CareerInfo {
+            name: self.career.shown_name().map(str::to_owned),
+            named: self.career.name.is_some(),
+            test: self.career.test,
+            file_known: self.file.is_some(),
+            held_back: self.held_back,
+            frozen,
+            development,
+            earlier,
+        })
+    }
+
+    /// Continues the career `from` in this save: what the app kept for it (what was frozen, sped up and held in it, its
+    /// history and its records, its name) is this career's from now on, and is turned on as a connection turns it on.
+    /// For a save the app has not seen that is a career it knows: one saved under another name, or one from before save
+    /// files were told apart. Refused once something was written or frozen in this career, and for a career of other
+    /// managers.
+    fn continue_career(&mut self, from: &str, path: Option<&Path>, folders: &DataFolders) -> Result<Refrozen, Failure> {
+        let key = self.save.clone().ok_or_else(|| Failure::new("career.none", "This save has no human manager."))?;
+        if from == key || careers::managers_of(from) != careers::managers_of(&key) {
+            return Err(Failure::new("career.other", "That is not another career of this save's managers."));
+        }
+        if !self.new_to_the_app(path) {
+            return Err(Failure::new("career.started", "Something was already written or frozen in this career."));
+        }
+        let moved = |err: std::io::Error| Failure::new("career.files", err.to_string());
+        if let Some(path) = path {
+            let mut remembered = Remembered::read(path);
+            if let Some(entry) = remembered.saves.remove(from) {
+                remembered.saves.insert(key.clone(), entry);
+                remembered.write(path).map_err(moved)?;
+            }
+        }
+        let history = folders.history.as_ref().map(|folder| (folder, history_file_name(from), history_file_name(&key)));
+        let records =
+            folders.timeline.as_ref().map(|folder| (folder, timeline_file_name(from), timeline_file_name(&key)));
+        for (folder, old, new) in [history, records].into_iter().flatten() {
+            let old = folder.join(old);
+            if old.exists() {
+                std::fs::rename(&old, folder.join(new)).map_err(moved)?;
+            }
+        }
+        if let Some(careers) = &folders.careers {
+            let mut known = Careers::read(careers);
+            let old = known.careers.remove(from).unwrap_or_default();
+            let career = known.careers.entry(key.clone()).or_default();
+            career.name = old.name;
+            career.test = old.test;
+            self.career = known.seen(&key, self.file.as_ref(), now_ms());
+            known.write(careers).map_err(moved)?;
+        }
+        let (history, log) = History::open(folders.history.as_deref(), Some(&key));
+        self.history = history;
+        self.log = log;
+        self.records = Records::open(folders.timeline.as_deref(), Some(&key));
+        self.next_id = self.log.iter().filter_map(|logged| logged.batch).max().unwrap_or(0) + 1;
+        self.check_earlier();
+        let refrozen = self.restore_frozen(path);
+        self.take_record();
+        Ok(refrozen)
+    }
+
+    /// Changes what the app keeps about this career (its name, whether it is a save to try things in) with `change`.
+    fn change_career(&mut self, folders: &DataFolders, change: impl FnOnce(&mut Career)) -> Result<(), Failure> {
+        let (Some(key), Some(careers)) = (&self.save, &folders.careers) else {
+            return Err(Failure::new("career.none", "This save has no human manager."));
+        };
+        let mut known = Careers::read(careers);
+        let career = known.careers.entry(key.clone()).or_default();
+        change(career);
+        self.career = career.clone();
+        known.write(careers).map_err(|err| Failure::new("career.files", err.to_string()))
+    }
+
+    /// Unfreezes everything frozen in this career: the attributes, energy and positions of its players, the attributes
+    /// of its staff and the money of its clubs, also what waits for the user's word. The names given to stadiums, the
+    /// squad rules held and the boosts of a match day stay. How many freezes went.
+    fn unfreeze_all(&mut self, path: Option<&Path>) -> usize {
+        let waiting = self.remembered(path).map_or(0, |entry| entry.counts().0);
+        let frozen = &mut self.frozen;
+        let held = [&mut frozen.attributes, &mut frozen.fitness, &mut frozen.positions, &mut frozen.staff];
+        let on: usize = held.into_iter().map(|held| std::mem::take(held).len()).sum::<usize>()
+            + std::mem::take(&mut frozen.money).len();
+        self.remember(path, |save| {
+            save.players.clear();
+            save.staff.clear();
+            save.clubs.clear();
+            save.fitness.clear();
+            save.positions.clear();
+        });
+        self.settle_held_back(path);
+        on.max(waiting)
+    }
+
+    /// Gives every player of this career the game's own pace of development again, also those whose speed waits for
+    /// the user's word. How many had a speed.
+    fn normal_development(&mut self, path: Option<&Path>) -> usize {
+        let waiting = self.remembered(path).map_or(0, |entry| entry.counts().1);
+        let on = std::mem::take(&mut self.frozen.development).len();
+        self.remember(path, |save| save.development.clear());
+        self.settle_held_back(path);
+        on.max(waiting)
+    }
+
+    /// Nothing waits for the user's word once nothing is remembered.
+    fn settle_held_back(&mut self, path: Option<&Path>) {
+        if self.held_back && self.remembered(path).is_none_or(|entry| entry.is_empty()) {
+            self.held_back = false;
+        }
     }
 
     /// Freezes again what was frozen in this save before, as the file at `path` remembers it: the attributes, energy,
@@ -1796,7 +2008,8 @@ impl Connection {
             return false;
         };
         humans.sort_unstable();
-        self.save.is_some() && save_of(&self.session, &humans) == self.save
+        let managers = save_of(&self.session, &humans);
+        managers.is_some() && managers.as_deref() == self.save.as_deref().map(careers::managers_of)
     }
 
     /// Takes the record of the players that falls due as the game moves on while the app stays connected (see
@@ -4307,6 +4520,153 @@ impl Background {
     }
 }
 
+/// How many of the careers a save may continue the window is told of.
+const EARLIER_SHOWN: usize = 3;
+
+/// What the window shows about the career the game has loaded.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CareerInfo {
+    /// What it is called: the name the user gave it, else its save file's; none where neither is known.
+    name: Option<String>,
+    /// Whether that name is the user's own.
+    named: bool,
+    /// Whether it is a save to try things in.
+    test: bool,
+    /// Whether the save's file is known, which tells the career from a copy of it.
+    file_known: bool,
+    /// Whether what was frozen and sped up in it waits for the user's word (see `turn_on_career`).
+    held_back: bool,
+    /// How many freezes and how many development speeds it has: those that are on, or those that wait.
+    frozen: usize,
+    development: usize,
+    /// For a save the app has not seen: the careers of the same managers it kept something for, which this save may be
+    /// (see `continue_career`), last seen first. Empty otherwise.
+    earlier: Vec<EarlierCareer>,
+}
+
+/// A career a save may continue.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EarlierCareer {
+    key: String,
+    name: Option<String>,
+    test: bool,
+    frozen: usize,
+    development: usize,
+    /// How many changes its history lists.
+    changes: usize,
+}
+
+/// A career with what turning it on froze and sped up again, when anything.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CareerOpened {
+    career: Option<CareerInfo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    refrozen: Option<Refrozen>,
+}
+
+/// The career the game has loaded, as the app knows it; none for a save without a human manager.
+#[tauri::command(async)]
+fn career(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+) -> Result<Option<CareerInfo>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(connection.career_info(file.0.as_deref(), &folders))
+}
+
+/// Continues the career with the key `from` in the save the game has loaded (see `Connection::continue_career`).
+#[tauri::command(async)]
+fn continue_career(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+    from: String,
+) -> Result<CareerOpened, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let refrozen = connection.continue_career(&from, file.0.as_deref(), &folders)?;
+    let career = connection.career_info(file.0.as_deref(), &folders);
+    Ok(CareerOpened { career, refrozen: (!refrozen.is_empty()).then_some(refrozen) })
+}
+
+/// Turns on what was frozen and sped up in the career, where it waited for the user's word.
+#[tauri::command(async)]
+fn turn_on_career(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+) -> Result<CareerOpened, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let refrozen = connection.turn_on(file.0.as_deref());
+    let career = connection.career_info(file.0.as_deref(), &folders);
+    Ok(CareerOpened { career, refrozen: (!refrozen.is_empty()).then_some(refrozen) })
+}
+
+/// Gives the career a name of the user's own, or with an empty one its save file's name again; and says whether it is
+/// a save to try things in.
+#[tauri::command(async)]
+fn set_career(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+    name: Option<String>,
+    test: Option<bool>,
+) -> Result<Option<CareerInfo>, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.change_career(&folders, |career| {
+        if let Some(name) = &name {
+            career.name = careers::clean_name(name);
+        }
+        if let Some(test) = test {
+            career.test = test;
+        }
+    })?;
+    Ok(connection.career_info(file.0.as_deref(), &folders))
+}
+
+/// What clearing a career of what the app does in it by itself took away.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CareerCleared {
+    /// How many freezes, or development speeds, went.
+    cleared: usize,
+    career: Option<CareerInfo>,
+}
+
+/// Unfreezes everything frozen in the career (see `Connection::unfreeze_all`).
+#[tauri::command(async)]
+fn unfreeze_all(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+) -> Result<CareerCleared, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let cleared = connection.unfreeze_all(file.0.as_deref());
+    Ok(CareerCleared { cleared, career: connection.career_info(file.0.as_deref(), &folders) })
+}
+
+/// Gives every player of the career the game's own pace of development again (see
+/// `Connection::normal_development`).
+#[tauri::command(async)]
+fn normal_development(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    folders: State<'_, DataFolders>,
+) -> Result<CareerCleared, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let cleared = connection.normal_development(file.0.as_deref());
+    Ok(CareerCleared { cleared, career: connection.career_info(file.0.as_deref(), &folders) })
+}
+
 /// One page of search results.
 #[derive(Serialize)]
 struct Page<T> {
@@ -4445,7 +4805,7 @@ async fn connect(
         let pictures =
             GamePictures::folder_of(&session.game.exe_path).and_then(|folder| GamePictures::open(&folder).ok());
         let mut connection = Connection::load(Arc::new(session), &folders, None)?;
-        let refrozen = connection.restore_frozen(path.as_deref());
+        let refrozen = connection.open_career(path.as_deref(), &folders);
         connection.take_record();
         Ok((connection, refrozen, pictures))
     })
@@ -4523,7 +4883,7 @@ async fn reload(
         // Asked before the lists are read again, which takes what the game has loaded now for what the editor read.
         let loaded = old.session.save_changed();
         let places = old.places();
-        let Connection { mut session, save, frozen, log, history, records, .. } = old;
+        let Connection { mut session, save, frozen, log, history, records, career, held_back, .. } = old;
         if let Some(own) = Arc::get_mut(&mut session) {
             own.find_missing_arrays();
         }
@@ -4531,6 +4891,8 @@ async fn reload(
         let mut connection = Connection::load(session, &folders, Some(kept))?;
         if connection.save == save {
             connection.frozen = frozen;
+            connection.career = career;
+            connection.held_back = held_back;
             if loaded {
                 // The save loaded may be of an earlier day: each sped-up player counts his rises from what he has now.
                 connection.frozen.restart_development();
@@ -4545,7 +4907,7 @@ async fn reload(
             connection.take_record();
             return Ok((connection, (!settled.is_empty()).then_some(settled)));
         }
-        let refrozen = connection.restore_frozen(path.as_deref());
+        let refrozen = connection.open_career(path.as_deref(), &folders);
         connection.take_record();
         Ok((connection, (!refrozen.is_empty()).then_some(refrozen)))
     })
@@ -7871,6 +8233,7 @@ pub fn run() {
             app.manage(DataFolders {
                 history: data.as_ref().map(|folder| folder.join(HISTORY_FOLDER)),
                 timeline: data.as_ref().map(|folder| folder.join(TIMELINE_FOLDER)),
+                careers: data.as_ref().map(|folder| folder.join(careers::CAREERS_FILE)),
             });
             app.manage(FrozenFile(data.map(|folder| folder.join(FROZEN_FILE))));
             let exports = std::env::var_os(EXPORTS_FOLDER)
@@ -7943,6 +8306,12 @@ pub fn run() {
             allow_editing,
             save_changed,
             reload,
+            career,
+            continue_career,
+            turn_on_career,
+            set_career,
+            unfreeze_all,
+            normal_development,
             diagnostics,
             search_players,
             search_staff,

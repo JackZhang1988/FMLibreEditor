@@ -13,10 +13,13 @@ export const writes = false;
 const TIMES = 5;
 
 /**
- * The most the middle of a thing's times may be, in milliseconds: what the window shows by its `ui` name, what a
- * command answers by its `command` name. A thing without a limit is only measured.
+ * The most the middle of a thing's times may be, in milliseconds, for the things that have a limit: the rest is only
+ * measured. From a key until the list shows the players found; from a filter's choice until it shows those; from a
+ * click on a row until the profile has read the player; from a click on a tab until its view is on show; and the
+ * longest the window's own thread may be held while a command is out. Measured on a save of 69,307 players: about 80,
+ * 110, 75, 27 and 40.
  */
-export const LIMITS = {};
+export const LIMITS = { search: 100, filter: 200, profile: 150, tab: 50, held: 100 };
 
 /**
  * In the page: the stopwatch. `command` times one call of the app; `until` runs an action and waits for the page to
@@ -111,7 +114,7 @@ export async function run({ app, report, connection: c }) {
   const record = (kind, what, times, extra = {}) => {
     const entry = { kind, what, middle: round(middle(times)), worst: round(worst(times)), times: times.map(round), ...extra };
     measured.push(entry);
-    const limit = LIMITS[`${kind}:${what}`];
+    const limit = extra.limit == null ? null : LIMITS[extra.limit];
     const held = extra.held == null ? "" : `, window held ${round(extra.held)} ms at most`;
     const line = `${entry.middle} ms (worst ${entry.worst} of ${times.length})${held}`;
     if (limit == null) {
@@ -143,13 +146,13 @@ export async function run({ app, report, connection: c }) {
    * two turns. The first turn is told apart: it may read what the later ones find read. The window's thread is not
    * watched meanwhile: asking it over and over keeps the page busy, and the page is what is timed here.
    */
-  const shows = async (what, action, done, { reset, times = TIMES, timeout = 30000 } = {}) => {
+  const shows = async (what, action, done, { reset, times = TIMES, timeout = 30000, limit } = {}) => {
     const taken = [];
     for (let i = 0; i < times; i++) {
       taken.push(await app.js(`window.smokeTiming.until(() => { ${action}; }, () => !!(${done}), ${timeout})`));
       if (reset) await reset(i);
     }
-    return record("ui", what, taken, { first: round(taken[0]) });
+    return record("ui", what, taken, { first: round(taken[0]), limit });
   };
 
   // Connecting, as the window saw its own call: the harness pressed Connect before the tests began.
@@ -262,7 +265,7 @@ export async function run({ app, report, connection: c }) {
     const times = around.filter((switched) => switched.label === label).map((switched) => switched.ms);
     record("ui", `switching to ${label}`, times);
   }
-  record("ui", "switching tabs", around.map((switched) => switched.ms));
+  record("ui", "switching tabs", around.map((switched) => switched.ms), { limit: "tab" });
 
   // A search: from the key until the list shows the rows the command gives for it.
   await app.openTab("Players");
@@ -294,6 +297,7 @@ export async function run({ app, report, connection: c }) {
   const found = await uidsOf({ query: word });
   await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
   await shows(`searching the players for "${word}"`, type(word), `${shownUids} === ${JSON.stringify(found)}`, {
+    limit: "search",
     reset: async () => {
       await app.js(type(""));
       await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
@@ -313,6 +317,7 @@ export async function run({ app, report, connection: c }) {
   })()`;
   const strikers = await uidsOf({ filter: { position: "st" } });
   await shows("filtering the players by position", pick("st"), `${shownUids} === ${JSON.stringify(strikers)}`, {
+    limit: "filter",
     reset: async () => {
       await app.js(pick(""));
       await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
@@ -323,6 +328,7 @@ export async function run({ app, report, connection: c }) {
   // A profile: from the click on a row until the profile has read the player.
   const profile = one(".profile:not(.popup)");
   await shows("opening a player's profile", `${rows}[0].click()`, `${profile} && ${profile}.getAttribute("aria-busy") === "false"`, {
+    limit: "profile",
     reset: async () => {
       await app.press("Escape");
       await app.waitFor(`!${profile}`, "the profile closed");
@@ -336,6 +342,7 @@ export async function run({ app, report, connection: c }) {
     "opening the next player's profile",
     `window.smokeBefore = ${heading}; ${rows}[window.smokeAt = (window.smokeAt ?? 0) + 1].click()`,
     `${profile} && ${profile}.getAttribute("aria-busy") === "false" && ${heading} !== window.smokeBefore`,
+    { limit: "profile" },
   );
   await app.press("Escape");
   await app.waitFor(`!${profile}`, "the profile closed");
@@ -374,6 +381,7 @@ export async function run({ app, report, connection: c }) {
   timings.measured = measured;
   timings.heldMost = round(Math.max(...measured.map((entry) => entry.held ?? 0)));
   writeFileSync(join(app.folder, "..", "timings.json"), JSON.stringify(timings, null, 2));
-  report.note(`the window's thread was held ${timings.heldMost} ms at most; every time is in timings.json`);
+  report.check(`the window's thread is never held longer than ${LIMITS.held} ms`, timings.heldMost <= LIMITS.held,
+    `${timings.heldMost} ms at most; every time is in timings.json`);
   await app.openTab("Players");
 }

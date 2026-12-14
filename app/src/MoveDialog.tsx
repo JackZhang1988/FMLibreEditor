@@ -47,6 +47,7 @@ import { toPounds, toShown } from "./currency";
 import { currencySymbol, describeError, errorCode, formatAmount, formatDate, formatMoney } from "./format";
 import { InfoTip } from "./InfoTip";
 import {
+  changesText,
   clubListText,
   fieldLabel,
   jobLabel,
@@ -1721,6 +1722,8 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
                   : staff
                     ? text.hint
                     : text.moveNowHint}
+            {/* How long its undo lasts: an arranged transfer or loan, until the game makes it. */}
+            <span className="move-foot-undo">{!swap && (loanMode || arrange) ? changesText.undoUntilMove : changesText.undoUntilLoad}</span>
           </span>
           <button ref={moveButton} type="button" className="primary" disabled={!canMove} onClick={() => void move()}>
             {moving

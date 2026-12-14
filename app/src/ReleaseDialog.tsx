@@ -9,7 +9,7 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { planRelease, planStaffRelease, releasePlayer, releaseStaff } from "./editing";
 import { describeError } from "./format";
-import { releaseText as text } from "./labels";
+import { changesText, releaseText as text } from "./labels";
 import { ClubLine } from "./MoveDialog";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
@@ -226,7 +226,10 @@ function ReleaseDialog({ player, kind, onReleased, onClose }: ReleaseDialogProps
         )}
 
         <footer className="modal-foot">
-          <span className="move-foot-note">{text.hint}</span>
+          <span className="move-foot-note">
+            {text.hint}
+            <span className="move-foot-undo">{changesText.undoUntilLoad}</span>
+          </span>
           <button type="button" className="primary" disabled={!canRelease} onClick={() => void release()}>
             {releasing ? text.releasing : text.release}
           </button>

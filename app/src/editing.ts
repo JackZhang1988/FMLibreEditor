@@ -26,6 +26,7 @@ import type {
   FmDate,
   FreezeKind,
   LoggedChange,
+  MarkInfo,
   MassFilters,
   MassOperation,
   MassPreview,
@@ -336,6 +337,27 @@ export const applyRecipe = (id: number) => call<MassReport>("apply_recipe", { id
 
 /** Undoes every change of a mass edit that is not undone yet. */
 export const undoBatch = (batch: number) => call<BatchUndo>("undo_batch", { batch });
+
+/** Gives the logged change `id` the user's note about it; an empty note takes it away. */
+export const noteChange = (id: number, note: string) => call<LoggedChange>("note_change", { id, note });
+
+/** Undoes the logged changes `ids` that are not undone yet, as one undo of a mass edit does. */
+export const undoChanges = (ids: number[]) => call<BatchUndo>("undo_changes", { ids });
+
+/** Writes the value of the undone change `id` again, logged as a new change. */
+export const redoChange = (id: number) => call<LoggedChange>("redo_change", { id });
+
+/** The marks the user put in the history of the career the game has loaded, newest first. */
+export const changeMarks = () => call<MarkInfo[]>("change_marks");
+
+/** Puts a mark named `name` in the history now; the marks after it, newest first. */
+export const addMark = (name: string) => call<MarkInfo[]>("add_mark", { name });
+
+/** Takes the mark `id` away; the marks left, newest first. */
+export const removeMark = (id: number) => call<MarkInfo[]>("remove_mark", { id });
+
+/** Undoes what the editor wrote since the mark `id` and can still be undone. */
+export const undoSinceMark = (id: number) => call<BatchUndo>("undo_since_mark", { id });
 
 /**
  * Checks that the player `uid` can move to the club `club` on `terms`, and names both clubs. Nothing is written;

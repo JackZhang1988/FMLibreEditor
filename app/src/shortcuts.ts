@@ -24,6 +24,12 @@ export const SHORTCUTS = {
   edit: { key: "e" },
   /** Presses Apply in the profile on show. */
   apply: { key: "s" },
+  /** In the Changes view: undoes the newest change of this session that can be undone. */
+  undo: { key: "z" },
+  /** In the Changes view: writes the change undone last again. Ctrl+Y on Windows, Command+Shift+Z on macOS. */
+  redo: isMac ? { key: "z", shift: true } : { key: "y" },
+  /** The other key of Redo: Ctrl+Shift+Z works on Windows too. */
+  redoOther: { key: "z", shift: true },
 } satisfies Record<string, Shortcut>;
 
 /** The shortcut of the list whose tab is at `index`, from 0: the main modifier with 1, 2 and so on. */

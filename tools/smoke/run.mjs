@@ -17,6 +17,7 @@ import * as boost from "./tests/boost.mjs";
 import * as career from "./tests/career.mjs";
 import * as destroy from "./tests/destroy.mjs";
 import * as development from "./tests/development.mjs";
+import * as centre from "./tests/centre.mjs";
 import * as changes from "./tests/changes.mjs";
 import * as clubs from "./tests/clubs.mjs";
 import * as connect from "./tests/connect.mjs";
@@ -56,7 +57,7 @@ import * as whatsnew from "./tests/whatsnew.mjs";
 /** In the order they run: the ones that only read first. */
 const TESTS = [
   connect, home, dialog, palette, scouting, clubs, nationals, prizes, rules, recipes, whatsnew, progress, ability, substitutes, timing,
-  edit, history, mass, changes,
+  edit, history, mass, changes, centre,
   contract, move, arrange, lend, sign, medical, recipesapply, loan, stadium, names, staffnames, unsackable, ties,
   staff, release, moveall, tactics, best, destroy, freeze, boost, development, career, unknown,
 ];

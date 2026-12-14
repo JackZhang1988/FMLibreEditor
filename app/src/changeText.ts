@@ -1,6 +1,6 @@
-// What a logged change says, worded for the Changes view: the text of its Change column, the value before and the value
-// written as shown, and the notes under them. The rows of the list and the export of the log both read it, so that the
-// file holds what the list shows.
+// What a logged change says, worded for the Changes view: the value before and the value written as shown, what it
+// came to where those say little, the notes under them, and how long it stays. The rows of the list and the export of
+// the log both read it, so that the file holds what the list shows.
 
 import { clauseLine } from "./ClauseList";
 import { valueText } from "./editDraft";
@@ -18,7 +18,6 @@ import {
   swapNote,
   substitutionRuleText,
   teamLabel,
-  valueChange,
 } from "./labels";
 import { limitWord } from "./squadRules";
 import { ruleLabel } from "./TiesGroup";
@@ -26,8 +25,8 @@ import type { ChangeExportRow, Clause, EditField, LoggedChange } from "./types";
 
 /** What the Changes view says of one change. */
 export interface ChangeWords {
-  /** What the Change column says: "17 → 20", "Arsenal → Chelsea", "Healed 2 injuries". */
-  text: string;
+  /** What the change came to where its values say little ("Healed 2 injuries"); null where they say it all. */
+  summary: string | null;
   /** The value before and the value written, as shown: "17" and "20", "Arsenal" and "Chelsea". */
   from: string;
   to: string;
@@ -111,7 +110,7 @@ function notesOf(change: LoggedChange): string[] {
  */
 export function changeWords(change: LoggedChange, field: EditField | undefined): ChangeWords {
   const notes = notesOf(change);
-  const sides = (from: string, to: string): ChangeWords => ({ text: valueChange(from, to), from, to, notes });
+  const sides = (from: string, to: string): ChangeWords => ({ summary: null, from, to, notes });
   const noClub = change.entity === "staff" ? profileText.unemployed : profileText.freeAgent;
   const unknownObject = change.field === "nation" ? editText.unknownNation : editText.unknownCity;
   const shown = (stored: number) => (field ? shownValue(field, stored) : stored);
@@ -170,14 +169,14 @@ export function changeWords(change: LoggedChange, field: EditField | undefined):
   }
   switch (change.field) {
     case "injuries":
-      return { ...sides(formatNumber(change.old), formatNumber(change.new)), text: text.healed(change.old) };
+      return { ...sides(formatNumber(change.old), formatNumber(change.new)), summary: text.healed(change.old) };
     case "bans":
-      return { ...sides(formatNumber(change.old), formatNumber(change.new)), text: text.lifted(change.old) };
+      return { ...sides(formatNumber(change.old), formatNumber(change.new)), summary: text.lifted(change.old) };
     case "retirement": {
       const day = (value: number) => (value === 0 ? null : formatDate(dateFromNumber(value)));
       return {
         ...sides(day(change.old) ?? profileText.none, day(change.new) ?? profileText.none),
-        text: text.keptPlaying(day(change.old)),
+        summary: text.keptPlaying(day(change.old)),
       };
     }
     case "contract.job":
@@ -201,10 +200,29 @@ export function exportRow(change: LoggedChange, field: EditField | undefined): C
     new: change.new,
     oldShown: words.from,
     newShown: words.to,
-    notes: words.notes.join(" | "),
+    // The user's note first, then what the list says under the values.
+    notes: [...(change.note ? [change.note] : []), ...words.notes].join(" | "),
     batch: change.batch,
     undoneAt: change.undoneAt === null ? null : formatIsoLocal(change.undoneAt),
     earlier: change.earlier,
     inGame: change.inGame,
   };
+}
+
+/** How long a change stays: in the save once the game saves, until the next season is set up, or while the app is open. */
+export type Lasting = "save" | "season" | "open";
+
+/**
+ * How long `change` stays. Prize money and a competition's substitutions are the season's: the game sets the next season
+ * up from its own. A stadium's name and a squad rule the editor holds are put back by the game when it loads the save,
+ * and written again by the app while it is connected. The rest is in the save once the game saves.
+ */
+export function lasting(change: LoggedChange): Lasting {
+  if (change.field === "stadium.name" || change.rule?.held === true) {
+    return "open";
+  }
+  if (change.prize || change.substitutes) {
+    return "season";
+  }
+  return "save";
 }

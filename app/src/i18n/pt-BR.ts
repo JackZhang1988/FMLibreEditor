@@ -2188,7 +2188,9 @@ export const ptBR: Strings = {
       /** The player, member of staff or club the change was made to. */
       name: "Nome",
       field: "Campo",
-      change: "Alteração",
+      before: "Antes",
+      after: "Depois",
+      lasts: "Duração",
       status: "Status",
     },
     /** The small tag after a name. */
@@ -2232,7 +2234,7 @@ export const ptBR: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Buscar alterações por nome, UID, campo ou clube",
+    searchPlaceholder: "Buscar alterações por nome, UID, campo, clube ou nota",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Sessão",
     sessions: { all: "Todas", this: "Esta sessão", earlier: "Sessões anteriores" } satisfies Record<SessionChoice, string>,
@@ -2251,6 +2253,31 @@ export const ptBR: Strings = {
     batchMatching: (matching: number, total: number) => `${format(matching)} de ${format(total)} correspondem`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Nenhuma alteração corresponde à busca e aos filtros.",
+
+    lasting: { save: "No save", season: "Nesta temporada", open: "Com o app aberto" },
+    lastingTitle: {
+      save: "Fica depois que o jogo salva.",
+      season: "Até o jogo preparar a próxima temporada.",
+      open: "O jogo põe o próprio valor de volta ao carregar o save; o app escreve este de novo enquanto está conectado.",
+    },
+    addNote: "Adicionar nota",
+    editNote: "Editar a nota",
+    pickAll: "Escolher todas as alterações mostradas",
+    pickChange: "Escolher esta alteração",
+    picked: (count: number) => (count === 1 ? "1 escolhida" : `${format(count)} escolhidas`),
+    undoPicked: "Desfazer escolhidas",
+    clearPicked: "Limpar",
+    redo: "Refazer",
+    redoTitle: "Escreve o valor de novo, como uma nova alteração.",
+    mark: "Marca",
+    markPlaceholder: "Nome da marca",
+    addMark: "Adicionar",
+    markSince: (count: number) => `${changeCount(count)} desde então`,
+    undoSince: "Desfazer desde aqui",
+    undoSinceTitle: "Desfaz o que o editor escreveu desde esta marca. O que o jogo fez desde então fica.",
+    removeMark: "Remover a marca",
+    undoUntilLoad: "Dá para desfazer até o jogo carregar um save ou o app fechar.",
+    undoUntilMove: "Dá para desfazer até o jogo fazer a operação, no dia seguinte.",
   },
 
   /** Exporting players or clubs to a file: the button in the toolbar of the player and club lists and its dialog. */
@@ -3895,6 +3922,8 @@ export const ptBR: Strings = {
     hintMove: "Mover",
     hintOpen: "Abrir",
     hintClose: "Fechar",
+    undoLast: "Desfazer a última alteração",
+    redo: "Refazer",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

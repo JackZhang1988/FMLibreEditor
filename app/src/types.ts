@@ -1381,6 +1381,10 @@ export interface LoggedChange {
    * history.
    */
   undoable: boolean;
+  /** What the user wrote about the change (see `note_change`). */
+  note?: string;
+  /** Whether it is undone and can be written again as it was (see `redo_change`). */
+  redoable: boolean;
   /**
    * For an earlier change that is not undone: whether the game held the value it wrote when the data was last read
    * (connecting, or Reload data). False when the game was not saved after the change, or has changed the value since.
@@ -1510,6 +1514,16 @@ export interface LoggedChange {
     /** Whether the player who took the role held the other one, which `from` now holds. */
     swapped: boolean;
   };
+}
+
+/** A mark the user put in a career's history, to undo back to (see `add_mark`). */
+export interface MarkInfo {
+  id: number;
+  /** When it was put, in milliseconds since 1970. */
+  at: number;
+  name: string;
+  /** How many changes written since it can still be undone. */
+  changes: number;
 }
 
 /**

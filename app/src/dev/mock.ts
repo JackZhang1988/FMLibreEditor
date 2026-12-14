@@ -90,7 +90,8 @@ import type {
   ExportReport,
   FieldEdit,
   FieldValues,
-  LoggedChange,
+  LoggedChange as ListedChange,
+  MarkInfo,
   BatchUndo,
   MassFilters,
   MassOperation,
@@ -111,6 +112,9 @@ import type {
   StadiumName,
   SkippedField,
 } from "../types";
+
+/** A change as the mock keeps it: whether it can be written again is worked out when the log is listed (see `listed`). */
+type LoggedChange = Omit<ListedChange, "redoable">;
 
 const GAME_DATE: FmDate = { year: 2026, month: 7, day: 18 };
 
@@ -1579,6 +1583,90 @@ const changes: LoggedChange[] = (() => {
   return entries.map((entry, index): LoggedChange => ({ ...entry, id: index + 1 }));
 })();
 
+/**
+ * Whether `change` is of a plain field: a value written back as it was, with nothing the game's memory had to hold (a
+ * move, a tie, a clause, a name and the like).
+ */
+const isPlainChange = (change: LoggedChange): boolean =>
+  change.batch === null &&
+  !change.moved &&
+  !change.tie &&
+  !change.clause &&
+  !change.stadium &&
+  !change.personName &&
+  !change.objects &&
+  !change.captaincy &&
+  !change.prize &&
+  !change.rule &&
+  !change.substitutes &&
+  !change.recall &&
+  !["injuries", "bans", "retirement", "cohesion", "tactics"].includes(change.field);
+
+/** `change` as `change_log` lists it: an undone change of a plain field can be written again. */
+const listed = (change: LoggedChange): ListedChange => ({
+  ...change,
+  redoable: change.undoneAt !== null && isPlainChange(change) && !redone.has(change.id),
+});
+
+/** The undone changes whose value was written again: they are not written again twice. */
+const redone = new Set<number>();
+
+/** The marks put in the history, oldest first: one between the earlier changes, so that the row can be seen. */
+let nextMarkId = 2;
+const marks: { id: number; at: number; name: string }[] = [
+  { id: 1, at: Date.now() - 3.5 * 86_400_000, name: "Before the derby" },
+];
+
+/** The marks as `change_marks` lists them, newest first, with how many changes since each can still be undone. */
+const listedMarks = (): MarkInfo[] =>
+  [...marks].reverse().map((mark) => ({
+    ...mark,
+    changes: changes.filter((c) => c.at > mark.at && c.undoneAt === null && c.undoable).length,
+  }));
+
+/** Undoes the changes `ids` that are not undone, newest first, as `undo_changes` does. */
+function undoChangeIds(ids: readonly number[]): BatchUndo {
+  const report: BatchUndo = { undone: 0, failed: [] };
+  const wanted = new Set(ids);
+  for (const entry of [...changes].reverse()) {
+    if (!wanted.has(entry.id) || entry.undoneAt !== null) {
+      continue;
+    }
+    try {
+      undoChange(entry.id);
+      report.undone++;
+    } catch (e) {
+      report.failed.push({ id: entry.id, error: e as Failure });
+    }
+  }
+  return report;
+}
+
+/** Writes the value of the undone change `id` again, as a new change on top of the log. */
+function redoChange(id: number): ListedChange {
+  const entry = changes.find((c) => c.id === id);
+  if (!entry) {
+    throw failure("app.noChange", `No change ${id}`, { id });
+  }
+  if (entry.undoneAt === null || !isPlainChange(entry) || redone.has(id)) {
+    throw failure("app.notRedoable", "This change cannot be written again.");
+  }
+  writeValue(entry.entity, entry.uid, entry.field, entry.new);
+  const { note: _note, inGame: _inGame, ...rest } = entry;
+  const logged: LoggedChange = {
+    ...rest,
+    id: changes.length + 1,
+    at: Date.now(),
+    undoneAt: null,
+    earlier: false,
+    undoable: true,
+    batch: null,
+  };
+  changes.push(logged);
+  redone.add(id);
+  return listed(logged);
+}
+
 /** A generated profile with the values written through the editor on top. */
 function withWritten<D extends PlayerDetails | StaffDetails>(entity: Entity, d: D): D {
   for (const [key, value] of Object.entries(written.get(`${entity}:${d.uid}`) ?? {})) {
@@ -1969,7 +2057,7 @@ function applyEdits(entity: EditEntity, uid: number, edits: FieldEdit[]): ApplyR
       batch: null,
     };
     changes.push(logged);
-    report.applied.push({ ...logged });
+    report.applied.push(listed(logged));
   }
   return report;
 }
@@ -4459,7 +4547,7 @@ function setLeaguePrizes(uid: number, index: number, amounts: PrizeInput[]): Lea
   const club = clubs.find((c) => c.uid === uid)!;
   const league = mockLeague(club)!;
   const stage = league.stages[index];
-  const logged: LoggedChange[] = [];
+  const logged: ListedChange[] = [];
   const batch = amounts.length > 1 ? 900 + changes.length : null;
   for (const amount of amounts) {
     const field = amount.kind === "place" ? `prize.place.${amount.place}` : `prize.${amount.kind}`;
@@ -4486,7 +4574,7 @@ function setLeaguePrizes(uid: number, index: number, amounts: PrizeInput[]): Lea
     };
     changes.push(change);
     prizeUndo.set(change.id, stage);
-    logged.push({ ...change });
+    logged.push(listed(change));
   }
   return { changes: logged, league: structuredClone(league) };
 }
@@ -4697,7 +4785,7 @@ function setCompetitionRules(uid: number, inputs: RuleInput[]): CompetitionRules
     throw failure("rule.notRead", "The competition's squad rules have not been read: read them again.");
   }
   const sharing = ruledCompetitions.filter((c) => c.uid === uid || competition.sharedWith.includes(c.uid));
-  const logged: LoggedChange[] = [];
+  const logged: ListedChange[] = [];
   const batch = inputs.length > 1 ? 900 + changes.length : null;
   for (const input of inputs) {
     const listOf = (c: CompetitionRules) => (input.season === "current" ? c.current : c.next);
@@ -4755,7 +4843,7 @@ function setCompetitionRules(uid: number, inputs: RuleInput[]): CompetitionRules
         holdRule(competition, input.season, rule, input.from, input.value);
       }
     });
-    logged.push({ ...change });
+    logged.push(listed(change));
   }
   return { changes: logged, competitions: structuredClone(ruledCompetitions), held: structuredClone(heldRules) };
 }
@@ -5760,11 +5848,49 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "extend_contract":
       return extendContract(args?.entity as Entity, Number(args?.uid), Number(args?.years)) as T;
     case "change_log":
-      return changes.map((c) => ({ ...c })).reverse() as T;
+      return changes.map(listed).reverse() as T;
+    case "note_change": {
+      const entry = changes.find((c) => c.id === Number(args?.id));
+      if (!entry) {
+        throw failure("app.noChange", `No change ${String(args?.id)}`, { id: Number(args?.id) });
+      }
+      const note = String(args?.note ?? "").trim().slice(0, 80);
+      if (note === "") {
+        delete entry.note;
+      } else {
+        entry.note = note;
+      }
+      return listed(entry) as T;
+    }
+    case "undo_changes":
+      return undoChangeIds(((args?.ids ?? []) as number[]).map(Number)) as T;
+    case "redo_change":
+      return redoChange(Number(args?.id)) as T;
+    case "change_marks":
+      return listedMarks() as T;
+    case "add_mark":
+      marks.push({ id: nextMarkId++, at: Date.now(), name: String(args?.name ?? "").trim().slice(0, 60) });
+      return listedMarks() as T;
+    case "remove_mark": {
+      const at = marks.findIndex((mark) => mark.id === Number(args?.id));
+      if (at >= 0) {
+        marks.splice(at, 1);
+      }
+      return listedMarks() as T;
+    }
+    case "undo_since_mark": {
+      const mark = marks.find((m) => m.id === Number(args?.id));
+      if (!mark) {
+        throw failure("app.noMark", `No mark ${String(args?.id)}`, { id: Number(args?.id) });
+      }
+      return undoChangeIds(changes.filter((c) => c.at > mark.at && c.undoable).map((c) => c.id)) as T;
+    }
     case "undo_change":
       return undoChange(Number(args?.id)) as T;
     case "clear_history":
       changes.length = 0;
+      marks.length = 0;
+      redone.clear();
       // The undo notes of the changes are keyed by their ids, which start from 1 again.
       for (const notes of [staffUndo, tieUndo, clauseUndo, captainUndo]) {
         notes.clear();

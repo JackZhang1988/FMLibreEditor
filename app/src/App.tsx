@@ -9,6 +9,7 @@ import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundK
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { recipeCommand, recipesOnShow } from "./RecipeMenu";
 import { CopyDiagnostics } from "./CopyDiagnostics";
+import { redoChange, undoChange } from "./editing";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
@@ -45,6 +46,7 @@ import type {
   ClubSummary,
   ConnectionInfo,
   Detection,
+  LoggedChange,
   PlayerSummary,
   Refrozen,
   ReloadInfo,
@@ -285,6 +287,48 @@ function App() {
     void reloadLog();
   }, [reloadLog]);
 
+  // What Undo the last change and Redo take, from the palette or the keys while the Changes view is on show: the newest
+  // change of this session that can be undone (one made on its own, not part of a mass edit), and the change undone
+  // most recently that can be written again.
+  const lastUndoable = log.find(
+    (change) => !change.earlier && change.undoneAt === null && change.undoable && change.batch === null,
+  );
+  const lastRedoable = log.reduce<LoggedChange | undefined>(
+    (latest, change) =>
+      change.redoable && change.undoneAt !== null && (latest === undefined || change.undoneAt > (latest.undoneAt ?? 0))
+        ? change
+        : latest,
+    undefined,
+  );
+  // One undo or redo from here at a time: a key held down repeats.
+  const stepping = useRef(false);
+  const step = async (task: () => Promise<unknown>) => {
+    if (stepping.current) {
+      return;
+    }
+    stepping.current = true;
+    setError(null);
+    try {
+      await task();
+      edited();
+    } catch (e) {
+      setError(describeError(e));
+      void reloadLog();
+    } finally {
+      stepping.current = false;
+    }
+  };
+  const undoLast = () => {
+    if (lastUndoable) {
+      void step(() => undoChange(lastUndoable.id));
+    }
+  };
+  const redoLast = () => {
+    if (lastRedoable) {
+      void step(() => redoChange(lastRedoable.id));
+    }
+  };
+
   // A boost for the match that the app put back, the game having moved on from its day: the notice says whose, and the
   // lists and the open profile read the game again.
   const boostsOver = useCallback(
@@ -476,6 +520,25 @@ function App() {
       label: paletteText.goTo(nationalText.nav),
       run: () => showTeams("nationals"),
     });
+    // Undo and Redo show the Changes view first, where what they did is seen.
+    const inChanges = (then: () => void) => () => {
+      viewChosen.current = true;
+      askToLeave(() => {
+        setView("changes");
+        then();
+      });
+    };
+    if (connection && lastUndoable) {
+      commands.push({
+        id: "undo-last",
+        label: paletteText.undoLast,
+        shortcut: SHORTCUTS.undo,
+        run: inChanges(undoLast),
+      });
+    }
+    if (connection && lastRedoable) {
+      commands.push({ id: "redo", label: paletteText.redo, shortcut: SHORTCUTS.redo, run: inChanges(redoLast) });
+    }
     if (searchable) {
       commands.push({ id: "find", label: paletteText.searchList, shortcut: SHORTCUTS.find, run: focusListSearch });
     }
@@ -532,6 +595,20 @@ function App() {
     }
     if (modalOpen()) {
       return;
+    }
+    // Undo and Redo of the Changes view, but where a box takes the keys for its own text.
+    const typing = document.activeElement?.matches("input, select, textarea") ?? false;
+    if (view === "changes" && connection && !typing) {
+      if (matches(event, SHORTCUTS.undo)) {
+        event.preventDefault();
+        undoLast();
+        return;
+      }
+      if (matches(event, SHORTCUTS.redo) || matches(event, SHORTCUTS.redoOther)) {
+        event.preventDefault();
+        redoLast();
+        return;
+      }
     }
     const tab = VIEWS.findIndex((_, index) => matches(event, viewShortcut(index)));
     if (tab >= 0) {

@@ -2049,7 +2049,9 @@ export const de: Strings = {
       time: "Zeit",
       name: "Name",
       field: "Feld",
-      change: "Änderung",
+      before: "Vorher",
+      after: "Nachher",
+      lasts: "Dauer",
       status: "Status",
     },
     kinds: { player: "Spieler", staff: "Mitarbeiter", club: "Verein", nationalTeam: "Nationalteam", competition: "Wettbewerb" },
@@ -2076,7 +2078,7 @@ export const de: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Änderungen nach Name, UID, Feld oder Verein suchen",
+    searchPlaceholder: "Änderungen nach Name, UID, Feld, Verein oder Notiz suchen",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Sitzung",
     sessions: { all: "Alle", this: "Diese Sitzung", earlier: "Frühere Sitzungen" },
@@ -2095,6 +2097,31 @@ export const de: Strings = {
     batchMatching: (matching, total) => `${format(matching)} von ${format(total)} passen`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Keine Änderung passt zur Suche und zu den Filtern.",
+
+    lasting: { save: "Im Spielstand", season: "Diese Saison", open: "Solange offen" },
+    lastingTitle: {
+      save: "Bleibt, sobald das Spiel speichert.",
+      season: "Bis das Spiel die nächste Saison anlegt.",
+      open: "Das Spiel setzt beim Laden des Spielstands seinen eigenen Wert zurück; die App schreibt ihn wieder, solange sie verbunden ist.",
+    },
+    addNote: "Notiz hinzufügen",
+    editNote: "Notiz bearbeiten",
+    pickAll: "Alle gezeigten Änderungen wählen",
+    pickChange: "Diese Änderung wählen",
+    picked: (count: number) => `${format(count)} gewählt`,
+    undoPicked: "Gewählte rückgängig",
+    clearPicked: "Aufheben",
+    redo: "Wiederholen",
+    redoTitle: "Schreibt den Wert erneut, als neue Änderung.",
+    mark: "Marke",
+    markPlaceholder: "Name der Marke",
+    addMark: "Hinzufügen",
+    markSince: (count: number) => `${changeCount(count)} seitdem`,
+    undoSince: "Seitdem rückgängig",
+    undoSinceTitle: "Macht rückgängig, was der Editor seit dieser Marke geschrieben hat. Was das Spiel seitdem tat, bleibt.",
+    removeMark: "Marke entfernen",
+    undoUntilLoad: "Rückgängig geht, bis das Spiel einen Spielstand lädt oder die App schließt.",
+    undoUntilMove: "Rückgängig geht, bis das Spiel den Vorgang am nächsten Tag ausführt.",
   },
 
   export: {
@@ -3679,6 +3706,8 @@ export const de: Strings = {
     hintMove: "Navigieren",
     hintOpen: "Öffnen",
     hintClose: "Schließen",
+    undoLast: "Letzte Änderung rückgängig machen",
+    redo: "Wiederholen",
     keys: { ctrl: "Strg", shift: "Umschalt", enter: "Enter", escape: "Esc" },
   },
 

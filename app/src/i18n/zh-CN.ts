@@ -2124,7 +2124,9 @@ export const zhCN: Strings = {
       /** The player, member of staff or club the change was made to. */
       name: "姓名",
       field: "字段",
-      change: "改动",
+      before: "之前",
+      after: "之后",
+      lasts: "持续",
       status: "状态",
     },
     /** The small tag after a name. */
@@ -2162,7 +2164,7 @@ export const zhCN: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "按姓名、UID、字段或俱乐部搜索改动",
+    searchPlaceholder: "按姓名、UID、字段、俱乐部或备注搜索改动",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "会话",
     sessions: { all: "全部", this: "本次会话", earlier: "以往会话" },
@@ -2181,6 +2183,31 @@ export const zhCN: Strings = {
     batchMatching: (matching: number, total: number) => `${format(total)} 项中有 ${format(matching)} 项匹配`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "没有符合搜索和筛选条件的改动。",
+
+    lasting: { save: "存档中", season: "本赛季", open: "打开时" },
+    lastingTitle: {
+      save: "游戏保存后即保留。",
+      season: "直到游戏准备下个赛季。",
+      open: "游戏载入存档时会恢复自己的值；应用连接期间会再次写入。",
+    },
+    addNote: "添加备注",
+    editNote: "编辑备注",
+    pickAll: "选中所有显示的改动",
+    pickChange: "选中此改动",
+    picked: (count: number) => `已选 ${format(count)} 项`,
+    undoPicked: "撤销所选",
+    clearPicked: "清除",
+    redo: "重做",
+    redoTitle: "将该值再次写入，作为一项新改动。",
+    mark: "标记",
+    markPlaceholder: "标记名称",
+    addMark: "添加",
+    markSince: (count: number) => `此后 ${changeCount(count)}`,
+    undoSince: "撤销此后改动",
+    undoSinceTitle: "撤销编辑器在此标记之后写入的内容。游戏在此期间所做的保留。",
+    removeMark: "移除标记",
+    undoUntilLoad: "在游戏载入存档或应用关闭之前都可撤销。",
+    undoUntilMove: "在游戏于次日执行之前都可撤销。",
   },
 
   /** Exporting players or clubs to a file: the button in the toolbar of the player and club lists and its dialog. */
@@ -3863,6 +3890,8 @@ export const zhCN: Strings = {
     hintMove: "移动",
     hintOpen: "打开",
     hintClose: "关闭",
+    undoLast: "撤销上一项改动",
+    redo: "重做",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
   },
 

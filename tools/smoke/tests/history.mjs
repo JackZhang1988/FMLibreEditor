@@ -72,7 +72,7 @@ export async function run({ app, report, probe }) {
     await third.waitFor(row, "the earlier change's row");
     report.check("its row is marked earlier and in the game", await third.js(`!!${row}.querySelector(".in-game:not(.missing)")`));
     const history = `${rows}.find((tr) => tr.textContent.includes(${JSON.stringify(club.name)}) && tr.querySelector(".history-only"))`;
-    report.check("the captaincy's row has no Undo", await third.js(`!!${history} && !${history}.querySelector("button")`));
+    report.check("the captaincy's row has no Undo", await third.js(`!!${history} && ![...${history}.querySelectorAll("button")].some((b) => /^(Undo|Redo)$/.test(b.textContent.trim()))`));
     await third.shot("history-earlier");
     await third.click(`${row}.querySelector(".col-status button")`, "Undo");
     await third.waitFor(`${row}?.classList.contains("undone")`, "the change undone");

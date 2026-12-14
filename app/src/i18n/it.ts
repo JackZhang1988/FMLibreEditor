@@ -2016,7 +2016,9 @@ export const it: Strings = {
       time: "Ora",
       name: "Nome",
       field: "Campo",
-      change: "Modifica",
+      before: "Prima",
+      after: "Dopo",
+      lasts: "Durata",
       status: "Stato",
     },
     kinds: { player: "Giocatore", staff: "Staff", club: "Società", nationalTeam: "Nazionale", competition: "Competizione" },
@@ -2043,7 +2045,7 @@ export const it: Strings = {
 
     // Search and filters
     /** The search box: what it looks through. Its name for assistive technology is the same. */
-    searchPlaceholder: "Cerca modifiche per nome, UID, campo o società",
+    searchPlaceholder: "Cerca modifiche per nome, UID, campo, società o nota",
     /** The name of the three buttons that choose which sessions' changes are listed, for assistive technology. */
     sessionGroup: "Sessione",
     sessions: { all: "Tutte", this: "Questa sessione", earlier: "Sessioni precedenti" },
@@ -2062,6 +2064,31 @@ export const it: Strings = {
     batchMatching: (matching, total) => `${format(matching)} su ${format(total)} ${matching === 1 ? "corrisponde" : "corrispondono"}`,
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "Nessuna modifica corrisponde alla ricerca e ai filtri.",
+
+    lasting: { save: "Nel salvataggio", season: "Questa stagione", open: "Ad app aperta" },
+    lastingTitle: {
+      save: "Resta quando il gioco salva.",
+      season: "Finché il gioco non prepara la stagione successiva.",
+      open: "Il gioco rimette il proprio valore quando carica il salvataggio; l'app lo riscrive finché è collegata.",
+    },
+    addNote: "Aggiungi una nota",
+    editNote: "Modifica la nota",
+    pickAll: "Scegli tutte le modifiche mostrate",
+    pickChange: "Scegli questa modifica",
+    picked: (count: number) => (count === 1 ? "1 scelta" : `${format(count)} scelte`),
+    undoPicked: "Ripristina le scelte",
+    clearPicked: "Togli",
+    redo: "Ripeti",
+    redoTitle: "Riscrive il valore, come nuova modifica.",
+    mark: "Segno",
+    markPlaceholder: "Nome del segno",
+    addMark: "Aggiungi",
+    markSince: (count: number) => `${changeCount(count)} da allora`,
+    undoSince: "Ripristina da qui",
+    undoSinceTitle: "Ripristina ciò che l'editor ha scritto da questo segno. Ciò che il gioco ha fatto da allora resta.",
+    removeMark: "Togli il segno",
+    undoUntilLoad: "Il ripristino funziona finché il gioco non carica un salvataggio o l'app non si chiude.",
+    undoUntilMove: "Si può ripristinare finché il gioco non fa l'operazione, il giorno dopo.",
   },
 
   export: {
@@ -3631,6 +3658,8 @@ export const it: Strings = {
     hintMove: "Spostati",
     hintOpen: "Apri",
     hintClose: "Chiudi",
+    undoLast: "Ripristina l'ultima modifica",
+    redo: "Ripeti",
     keys: { ctrl: "Ctrl", shift: "Maiusc", enter: "Invio", escape: "Esc" },
   },
 

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -115,6 +116,8 @@ struct Connection {
     /// with that day: none where they cannot be read. Read again on another day, as the game arranges matches as it
     /// goes on.
     fixtures: Option<(FmDate, Option<Fixtures>)>,
+    /// How long reading the game took when the app connected or read it again, in milliseconds.
+    load_ms: u128,
 }
 
 /// How often the balances of frozen clubs, the attributes, energy and sharpness of frozen players, the attributes of
@@ -987,6 +990,7 @@ impl Connection {
             rules: None,
             boosts_over: Vec::new(),
             fixtures: None,
+            load_ms: 0,
         };
         // The game has loaded a save since the log's own changes were written: it says so, or, where it cannot, the
         // objects they were written to are no longer where they were.
@@ -1974,8 +1978,8 @@ impl Connection {
         Ok(())
     }
 
-    /// What the window shows about the connection; `load_ms` is how long reading took.
-    fn info(&self, load_ms: u128) -> ConnectionInfo {
+    /// What the window shows about the connection, with how long reading the game took.
+    fn info(&self) -> ConnectionInfo {
         ConnectionInfo {
             game: self.session.game.clone(),
             profile: self.session.profile.as_ref().map(|p| p.name.clone()),
@@ -1984,7 +1988,7 @@ impl Connection {
             staff: self.staff.len(),
             clubs: self.clubs.len(),
             game_date: self.session.game_date(),
-            load_ms,
+            load_ms: self.load_ms,
             editable: self.session.process.can_write() && self.session.writes_allowed(),
             writable: self.session.process.can_write(),
             known_build: self.session.known_build(),
@@ -4190,6 +4194,54 @@ struct ReloadInfo {
     refrozen: Option<Refrozen>,
 }
 
+/// How long something the app does beside the window took: its last turn, its slowest and how many there were. The
+/// diagnostics report says it, as nothing in the window shows that work.
+#[derive(Default)]
+struct Took {
+    turns: AtomicU64,
+    last_us: AtomicU64,
+    worst_us: AtomicU64,
+}
+
+impl Took {
+    fn note(&self, took: Duration) {
+        let micros = u64::try_from(took.as_micros()).unwrap_or(u64::MAX);
+        self.turns.fetch_add(1, Ordering::Relaxed);
+        self.last_us.store(micros, Ordering::Relaxed);
+        self.worst_us.fetch_max(micros, Ordering::Relaxed);
+    }
+
+    /// "12 turns, 0.4 ms last, 3.1 ms worst"; "none yet" before the first.
+    fn line(&self) -> String {
+        let turns = self.turns.load(Ordering::Relaxed);
+        if turns == 0 {
+            return "none yet".to_owned();
+        }
+        let ms = |micros: &AtomicU64| micros.load(Ordering::Relaxed) as f64 / 1000.0;
+        format!("{turns} turns, {:.1} ms last, {:.1} ms worst", ms(&self.last_us), ms(&self.worst_us))
+    }
+}
+
+/// How long the work the app does by itself held the connection: the hold of what is frozen, boosted or sped up, and
+/// the look for a weekly record of the players that is due.
+#[derive(Default)]
+struct Background {
+    hold: Took,
+    record: Took,
+}
+
+impl Background {
+    /// The lines of the diagnostics report about how long things took: reading the game, and the work beside the
+    /// window.
+    fn lines(&self, load_ms: u128) -> String {
+        format!(
+            "Timings:\n  Reading the game: {load_ms} ms\n  Hold of frozen values: {}\n  Weekly record: {}\n",
+            self.hold.line(),
+            self.record.line()
+        )
+    }
+}
+
 /// One page of search results.
 #[derive(Serialize)]
 struct Page<T> {
@@ -4335,7 +4387,9 @@ async fn connect(
     .await??;
     graphics.set_game(pictures);
 
-    let mut info = connection.info(started.elapsed().as_millis());
+    let mut connection = connection;
+    connection.load_ms = started.elapsed().as_millis();
+    let mut info = connection.info();
     info.refrozen = (!refrozen.is_empty()).then_some(refrozen);
     *state.0.lock()? = Some(connection);
     Ok(info)
@@ -4350,7 +4404,7 @@ async fn current_connection(app: tauri::AppHandle) -> Result<Option<ConnectionIn
     tauri::async_runtime::spawn_blocking(move || -> Result<Option<ConnectionInfo>, Failure> {
         let state = app.state::<AppState>();
         let guard = state.0.lock()?;
-        Ok(guard.as_ref().map(|connection| connection.info(0)))
+        Ok(guard.as_ref().map(Connection::info))
     })
     .await?
 }
@@ -4362,7 +4416,7 @@ fn allow_editing(state: State<'_, AppState>) -> Result<ConnectionInfo, Failure> 
     let guard = state.0.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     connection.session.allow_unknown_build();
-    Ok(connection.info(0))
+    Ok(connection.info())
 }
 
 /// Whether the game has loaded a save, or gone back to its main menu, since the lists were read (see
@@ -4391,10 +4445,11 @@ async fn reload(
     file: State<'_, FrozenFile>,
     folders: State<'_, DataFolders>,
 ) -> Result<ReloadInfo, Failure> {
+    let started = Instant::now();
     let old = state.0.lock()?.take().ok_or_else(not_connected)?;
     let path = file.0.clone();
     let folders = DataFolders::clone(&folders);
-    let (connection, refrozen) = tauri::async_runtime::spawn_blocking(move || -> Result<_, Failure> {
+    let (mut connection, refrozen) = tauri::async_runtime::spawn_blocking(move || -> Result<_, Failure> {
         // Asked before the lists are read again, which takes what the game has loaded now for what the editor read.
         let loaded = old.session.save_changed();
         let places = old.places();
@@ -4423,6 +4478,7 @@ async fn reload(
         Ok((connection, (!refrozen.is_empty()).then_some(refrozen)))
     })
     .await??;
+    connection.load_ms = started.elapsed().as_millis();
     let info = ReloadInfo {
         players: connection.players.len(),
         staff: connection.staff.len(),
@@ -4445,7 +4501,8 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
         let state = app.state::<AppState>();
         let guard = state.0.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
-        Ok(diagnostics_report(&connection.session, &version))
+        let timings = app.state::<Background>().lines(connection.load_ms);
+        Ok(diagnostics_report(&connection.session, &version) + &timings)
     })
     .await?
 }
@@ -7676,6 +7733,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .manage(Graphics::default())
+        .manage(Background::default())
         .setup(|app| {
             // Reading the packs' config files takes a moment: do it beside the window. FM keeps its user data
             // in the documents folder on Windows and in Application Support on macOS, or somewhere else, which
@@ -7713,9 +7771,11 @@ pub fn run() {
                         && let Some(connection) = guard.as_mut()
                         && !connection.frozen.is_empty()
                     {
+                        let started = Instant::now();
                         connection.hold_frozen();
                         connection.hold_boosts(file.0.as_deref());
                         connection.hold_development();
+                        handle.state::<Background>().hold.note(started.elapsed());
                     }
                 }
             });
@@ -7738,7 +7798,9 @@ pub fn run() {
                     if let Ok(mut guard) = state.0.try_lock()
                         && let Some(connection) = guard.as_mut()
                     {
+                        let started = Instant::now();
                         connection.record_as_game_moves_on();
+                        handle.state::<Background>().record.note(started.elapsed());
                     }
                 }
             });
@@ -7890,6 +7952,22 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_the_background_work_took_is_said_in_milliseconds() {
+        let took = Took::default();
+        assert_eq!(took.line(), "none yet");
+        took.note(Duration::from_micros(3100));
+        took.note(Duration::from_micros(400));
+        assert_eq!(took.line(), "2 turns, 0.4 ms last, 3.1 ms worst");
+        let background = Background::default();
+        background.hold.note(Duration::from_millis(2));
+        assert_eq!(
+            background.lines(5234),
+            "Timings:\n  Reading the game: 5234 ms\n  Hold of frozen values: 1 turns, 2.0 ms last, 2.0 ms worst\n  \
+             Weekly record: none yet\n"
+        );
+    }
 
     #[test]
     fn only_a_nationality_or_training_tie_invalidates_the_read_names() {

@@ -97,7 +97,9 @@ Fixed ones went stale as saves moved on.
 The `timing` test measures how long the app takes: connecting, reading the game again, searches, filters, a profile,
 a tab, a club's squad and the Scouting tab, each as its command answers and as the window shows it, and how long the
 window's own thread was held meanwhile. It writes nothing to the game. The numbers go to `timings.json` in the run's
-folder; those with a limit in `LIMITS` (in `tests/timing.mjs`) are checks. Copy diagnostics in the app reports the
+folder; those with a limit in `LIMITS` (in `tests/timing.mjs`) are checks: a search within 100 ms of the key, a filter
+within 200 ms, a profile within 150 ms, a tab within 50 ms, and the window's thread never held longer than 100 ms. Run it
+on a machine that is doing nothing else: a build beside it makes the times longer. Copy diagnostics in the app reports the
 same kinds of numbers for a bug report: how long reading the game took, the work beside the window, and the slowest
 commands as the window saw them.
 

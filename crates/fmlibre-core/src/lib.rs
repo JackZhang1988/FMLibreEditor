@@ -45,6 +45,7 @@ mod relations;
 mod retirement;
 pub mod rtti;
 mod rules;
+mod save_file;
 mod scan;
 mod scout_lists;
 mod scouting;
@@ -140,6 +141,7 @@ pub use rules::{
     CompetitionRules, MOST_RULE_VALUE, RecordedRule, Registration, RuleChange, RuleEdit, RuleError, RulePlaces,
     RuleReadError, RuleRecord, RuleSource, RuleUnavailable, Season, SeasonTurn, SquadRule,
 };
+pub use save_file::SaveFile;
 pub use scan::{ArrayCandidate, ScanOptions, VtableCount, scan_object_arrays};
 pub use scout_lists::{
     KIND_MOST, KindCount, OPPORTUNITY_KINDS, Opportunities, Opportunity, OpportunityKind, OpportunityRequest,

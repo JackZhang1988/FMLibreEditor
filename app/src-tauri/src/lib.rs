@@ -71,7 +71,8 @@ const EXPORTS_FOLDER: &str = "FMLIBRE_EXPORTS";
 
 /// The connected game, the people read from it and the changes written this session.
 struct Connection {
-    session: Session,
+    /// Shared with what reads the game beside the connection (see `AppState::read_beside`).
+    session: Arc<Session>,
     players: PlayerIndex,
     /// Whether the players' secondary nationalities and trainings have been read into their summaries (see
     /// `read_relations`), and whether their injuries and bans have (see `read_medical`).
@@ -936,7 +937,7 @@ impl Connection {
     /// the history of the career in `folder` lists (see `History`), checked against the game (see `check_earlier`). A
     /// mass edit previewed before is dropped, since its people may have moved. Nothing is frozen yet, and no record of
     /// the players taken: the caller takes one (see `take_record`) once the boosts are settled.
-    fn load(session: Session, folders: &DataFolders, kept: Option<Kept>) -> Result<Self, Failure> {
+    fn load(session: Arc<Session>, folders: &DataFolders, kept: Option<Kept>) -> Result<Self, Failure> {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
@@ -1619,6 +1620,13 @@ impl Connection {
     /// Whether the team `team` of the club `club` plays a match on the game's day, and its next match day after it,
     /// from the game's matches: read the first time a day of the game asks, which takes a second or two. Refused when
     /// the game's date or its matches cannot be read.
+    /// The game's day, when its matches are not read for it yet (see `match_day`); none when they are, or when the
+    /// game's date cannot be read.
+    fn fixtures_due(&self) -> Option<FmDate> {
+        let today = self.session.game_date()?;
+        self.fixtures.as_ref().is_none_or(|(day, _)| *day != today).then_some(today)
+    }
+
     fn match_day(&mut self, club: u32, team: usize) -> Result<MatchDay, Failure> {
         let today = self.session.game_date().ok_or_else(no_game_date)?;
         let summary = self.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
@@ -1796,21 +1804,25 @@ impl Connection {
     /// attributes as read then, which a profile's development ends with. Not while a boost holds, as `take_record`
     /// leaves it out; nor while the game may have loaded a save since the lists were read, nor where its human managers
     /// are not this career's: reading the lists again takes the record then.
-    fn record_as_game_moves_on(&mut self) {
+    ///
+    /// The players are read beside the connection (see `AppState::read_beside`), as reading every one of them takes a
+    /// while: `record_due` says for which date a record is due, and `take_record_of` takes it from the players read.
+    fn record_due(&self) -> Option<FmDate> {
+        if self.frozen.boosts.values().any(|boost| boost.active) {
+            return None;
+        }
+        let date = self.session.game_date().filter(|_| self.records_players())?;
+        let due = self.records.timeline.due_later(date) && !self.session.save_changed() && self.same_save();
+        due.then_some(date)
+    }
+
+    /// Takes the record of `date` from `players`, read for it just now, unless a boost has come to hold meanwhile.
+    fn take_record_of(&mut self, date: FmDate, players: &[PlayerSummary]) {
         if self.frozen.boosts.values().any(|boost| boost.active) {
             return;
         }
-        let Some(date) = self.session.game_date().filter(|_| self.records_players()) else {
-            return;
-        };
-        if !self.records.timeline.due_later(date) || self.session.save_changed() || !self.same_save() {
-            return;
-        }
-        let Ok(players) = self.session.players() else {
-            return;
-        };
         self.records.take(date, players.iter().map(|player| (player.uid, timeline_values(player))));
-        for now in &players {
+        for now in players {
             self.players.update(now.uid, |listed| listed.take_values(now));
         }
     }
@@ -4014,18 +4026,57 @@ fn now_ms() -> u64 {
 }
 
 #[derive(Default)]
-struct AppState(Mutex<Option<Connection>>);
+struct AppState {
+    connection: Mutex<Option<Connection>>,
+    /// Held by what reads the game beside the connection (see `read_beside`): one such read at a time.
+    reading: Mutex<()>,
+}
 
 impl AppState {
+    /// Reads something that takes long from the game without holding the connection meanwhile: a pass over the
+    /// game's memory takes a second or more, and every other question would wait behind it. `wanted` says, with the
+    /// connection, whether there is something to read, and hands on what the read needs; `read` reads it with the
+    /// session alone; `keep` gives the connection what was read. One such read goes on at a time: the next one finds
+    /// what this one read, and wants nothing. What was read is dropped when the connection is another by then (the
+    /// game was read again), or `read` has nothing. Returns whether something was kept.
+    fn read_beside<Needs, Read>(
+        &self,
+        wanted: impl FnOnce(&Connection) -> Option<Needs>,
+        read: impl FnOnce(&Session, Needs) -> Option<Read>,
+        keep: impl FnOnce(&mut Connection, Read),
+    ) -> bool {
+        let _reading = self.reading.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let asked = match self.lock() {
+            Ok(guard) => guard.as_ref().and_then(|c| wanted(c).map(|needs| (Arc::clone(&c.session), needs))),
+            Err(_) => None,
+        };
+        let Some((session, needs)) = asked else {
+            return false;
+        };
+        let Some(found) = read(&session, needs) else {
+            return false;
+        };
+        let Ok(mut guard) = self.lock() else {
+            return false;
+        };
+        match guard.as_mut().filter(|connection| Arc::ptr_eq(&connection.session, &session)) {
+            Some(connection) => {
+                keep(connection, found);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// The connection, for one command or one turn of the app's own work at a time. A command that finds it taken
     /// tells the async runtime that it is about to wait (`block_in_place`): every command runs on one of the
     /// runtime's threads, and those that wait for a long read of the game must not use them all up. Outside the
     /// runtime's threads, as in the app's own threads, it simply waits.
     fn lock(&self) -> std::sync::LockResult<std::sync::MutexGuard<'_, Option<Connection>>> {
-        match self.0.try_lock() {
+        match self.connection.try_lock() {
             Ok(guard) => Ok(guard),
             Err(std::sync::TryLockError::Poisoned(poisoned)) => Err(poisoned),
-            Err(std::sync::TryLockError::WouldBlock) => tokio::task::block_in_place(|| self.0.lock()),
+            Err(std::sync::TryLockError::WouldBlock) => tokio::task::block_in_place(|| self.connection.lock()),
         }
     }
 }
@@ -4393,7 +4444,7 @@ async fn connect(
         // now, which takes a few hundredths of a second.
         let pictures =
             GamePictures::folder_of(&session.game.exe_path).and_then(|folder| GamePictures::open(&folder).ok());
-        let mut connection = Connection::load(session, &folders, None)?;
+        let mut connection = Connection::load(Arc::new(session), &folders, None)?;
         let refrozen = connection.restore_frozen(path.as_deref());
         connection.take_record();
         Ok((connection, refrozen, pictures))
@@ -4455,6 +4506,7 @@ async fn save_changed(app: tauri::AppHandle) -> Result<bool, Failure> {
 /// log's own changes stay as earlier ones (see `Connection::forget_places`).
 #[tauri::command]
 async fn reload(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     folders: State<'_, DataFolders>,
@@ -4464,11 +4516,17 @@ async fn reload(
     let path = file.0.clone();
     let folders = DataFolders::clone(&folders);
     let (mut connection, refrozen) = tauri::async_runtime::spawn_blocking(move || -> Result<_, Failure> {
+        // A read that goes on beside the connection is over first: it keeps nothing, as its connection is gone, and
+        // the session is this reload's alone.
+        let state = app.state::<AppState>();
+        let _reading = state.reading.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // Asked before the lists are read again, which takes what the game has loaded now for what the editor read.
         let loaded = old.session.save_changed();
         let places = old.places();
         let Connection { mut session, save, frozen, log, history, records, .. } = old;
-        session.find_missing_arrays();
+        if let Some(own) = Arc::get_mut(&mut session) {
+            own.find_missing_arrays();
+        }
         let kept = Kept { save: save.clone(), log, history, records, loaded, places };
         let mut connection = Connection::load(session, &folders, Some(kept))?;
         if connection.save == save {
@@ -4635,13 +4693,25 @@ fn club_leagues(state: State<'_, AppState>, filter: Option<ClubFilter>) -> Resul
 async fn league_prizes(app: tauri::AppHandle, club: u32, again: bool) -> Result<LeaguePrizes, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<LeaguePrizes, Failure> {
         let state = app.state::<AppState>();
+        // Read beside the connection, which then finds them read; what cannot be read is said below, with it.
+        let read_now = state.read_beside(
+            |connection| {
+                let in_league = connection.clubs.get(club).is_some_and(|club| club.league_uid.is_some());
+                (in_league && (again || connection.prizes.is_none())).then_some(())
+            },
+            |session, ()| session.checked_prize_money().ok(),
+            |connection, found| {
+                connection.substitutes = None;
+                connection.prizes = Some(found);
+            },
+        );
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let league_uid = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?.league_uid;
         let Some(league_uid) = league_uid else {
             return Ok(LeaguePrizes { unavailable: None, league: None });
         };
-        if again || connection.prizes.is_none() {
+        if (again && !read_now) || connection.prizes.is_none() {
             connection.substitutes = None;
             connection.prizes = match connection.session.checked_prize_money() {
                 Ok(found) => Some(found),
@@ -4700,6 +4770,24 @@ impl SubstitutionOption {
 async fn competition_substitutes(app: tauri::AppHandle, again: bool) -> Result<SubstitutesRead, Failure> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
+        // Read beside the connection, which then finds them read; what cannot be read is said below, with it. The
+        // prize money read before is what the rules are found by, unless all is read again.
+        let read_now = state.read_beside(
+            |connection| {
+                let places = connection.session.places_substitution_rules();
+                let missing = again || connection.prizes.is_none() || connection.substitutes.is_none();
+                (places && missing).then(|| connection.prizes.clone().filter(|_| !again))
+            },
+            |session, prizes| {
+                let prizes = prizes.or_else(|| session.checked_prize_money().ok())?;
+                let substitutes = session.competition_substitutes(&prizes).ok()?;
+                Some((prizes, substitutes))
+            },
+            |connection, (prizes, substitutes)| {
+                connection.prizes = Some(prizes);
+                connection.substitutes = Some(substitutes);
+            },
+        );
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let unavailable = |reason| {
@@ -4708,7 +4796,7 @@ async fn competition_substitutes(app: tauri::AppHandle, again: bool) -> Result<S
         if !connection.session.places_substitution_rules() {
             return unavailable("layout");
         }
-        if again {
+        if again && !read_now {
             connection.substitutes = None;
             connection.prizes = None;
         }
@@ -4934,9 +5022,15 @@ struct LeaguePrizesSet {
 async fn competition_rules(app: tauri::AppHandle, again: bool) -> Result<CompetitionRulesRead, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<CompetitionRulesRead, Failure> {
         let state = app.state::<AppState>();
+        // Read beside the connection, which then finds them read; what cannot be read is said below, with it.
+        let read_now = state.read_beside(
+            |connection| (again || connection.rules.is_none()).then_some(()),
+            |session, ()| session.checked_squad_rules().ok(),
+            |connection, found| connection.rules = Some(found),
+        );
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
-        if again || connection.rules.is_none() {
+        if (again && !read_now) || connection.rules.is_none() {
             connection.rules = match connection.session.checked_squad_rules() {
                 Ok(found) => Some(found),
                 Err(RuleReadError::Unavailable(reason)) => {
@@ -5846,6 +5940,18 @@ async fn boost_team(app: tauri::AppHandle, club: u32, team: usize, on: bool) -> 
 async fn match_day(app: tauri::AppHandle, club: u32, team: usize) -> Result<MatchDay, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<MatchDay, Failure> {
         let state = app.state::<AppState>();
+        // The first question on a day of the game reads its matches, beside the connection: `match_day` then finds
+        // them read.
+        state.read_beside(
+            |connection| connection.fixtures_due(),
+            |session, today| match session.fixtures() {
+                Ok(fixtures) => Some((today, Some(fixtures))),
+                Err(FixtureError::Unknown | FixtureError::Unread) => Some((today, None)),
+                // Read again with the connection, which says what went wrong.
+                Err(FixtureError::Memory(_)) => None,
+            },
+            |connection, read| connection.fixtures = Some(read),
+        );
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         connection.match_day(club, team)
@@ -7801,19 +7907,20 @@ pub fn run() {
                 }
             });
             // How the players develop: a record every week of the game's time while the app stays connected, not only
-            // when it reads the lists. Taken only where the connection is not already held: a record reads every
-            // player again, which takes seconds, and a question of the window's must not wait behind it for them —
-            // the next look takes the record then, as a reload does.
+            // when it reads the lists. A record reads every player again, which takes a while: beside the connection,
+            // so that no question of the window's waits behind it.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 loop {
                     std::thread::sleep(RECORD_CHECK_EVERY);
                     let state = handle.state::<AppState>();
-                    if let Ok(mut guard) = state.0.try_lock()
-                        && let Some(connection) = guard.as_mut()
-                    {
-                        let started = Instant::now();
-                        connection.record_as_game_moves_on();
+                    let started = Instant::now();
+                    let taken = state.read_beside(
+                        Connection::record_due,
+                        |session, date| session.players().ok().map(|players| (date, players)),
+                        |connection, (date, players)| connection.take_record_of(date, &players),
+                    );
+                    if taken {
                         handle.state::<Background>().record.note(started.elapsed());
                     }
                 }

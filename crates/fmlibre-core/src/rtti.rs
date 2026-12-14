@@ -14,6 +14,7 @@
 use std::collections::HashMap;
 #[cfg(windows)]
 use std::ops::Range;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fmlibre_mem::{Module, Process, Region, regions};
 
@@ -171,15 +172,21 @@ pub fn class_of(process: &Process, plugin: &Module, object: u64) -> Option<Strin
     String::from_utf8(name[..end].to_vec()).ok()
 }
 
-/// The objects on the game's heap whose first word is one of `vtables`, by vtable. One pass over every page of data
-/// the game has allocated, which takes a second or two. The threads' stacks are left out: they hold only copies a
-/// function made for a while. Fails when the stacks cannot be told apart.
+/// How many threads read the game's memory at once in [`objects`]: reading is what takes the time, and the system
+/// reads for several threads at once. More than this gained nothing where it was measured.
+const SCANNERS: usize = 6;
+
+/// The objects on the game's heap whose first word is one of `vtables`, by vtable, each list in the order of the
+/// addresses. One pass over every page of data the game has allocated, read by a few threads at once: about a second
+/// for a large save. The threads' stacks are left out: they hold only copies a function made for a while. Fails when
+/// the stacks cannot be told apart.
 pub fn objects(process: &Process, plugin: &Module, vtables: &[u64]) -> fmlibre_mem::Result<HashMap<u64, Vec<u64>>> {
     let mut found: HashMap<u64, Vec<u64>> = vtables.iter().map(|&vtable| (vtable, Vec::new())).collect();
-    if vtables.is_empty() {
+    let (Some(&low), Some(&high)) = (vtables.iter().min(), vtables.iter().max()) else {
         return Ok(found);
-    }
+    };
     let stacks = Stacks::of(process)?;
+    let mut stretches = Vec::new();
     for region in regions(process, 0x1_0000, 0x7FFF_FFFF_0000).into_iter().filter(|r| r.holds_data() && !stacks.hold(r))
     {
         if plugin.contains(region.base) {
@@ -187,17 +194,42 @@ pub fn objects(process: &Process, plugin: &Module, vtables: &[u64]) -> fmlibre_m
         }
         let mut offset = 0;
         while offset < region.size {
-            let base = region.base + offset;
-            let len = (region.size - offset).min(CHUNK);
-            if let Ok(bytes) = process.read_bytes(base, len as usize) {
-                for (i, word) in bytes.as_chunks::<8>().0.iter().enumerate() {
-                    if let Some(objects) = found.get_mut(&u64::from_le_bytes(*word)) {
-                        objects.push(base + (i * 8) as u64);
-                    }
-                }
-            }
+            stretches.push((region.base + offset, (region.size - offset).min(CHUNK) as usize));
             offset += CHUNK;
         }
+    }
+    // Nearly every word of the heap is no vtable at all: one comparison with the span of the vtables asked for tells
+    // that, before the word is looked up among them.
+    let span = high - low;
+    let next = AtomicUsize::new(0);
+    let scan = || {
+        let mut hits = Vec::new();
+        let mut bytes = Vec::new();
+        while let Some(&(base, len)) = stretches.get(next.fetch_add(1, Ordering::Relaxed)) {
+            bytes.resize(len, 0);
+            if process.read_into(base, &mut bytes).is_err() {
+                continue;
+            }
+            for (i, word) in bytes.as_chunks::<8>().0.iter().enumerate() {
+                let word = u64::from_le_bytes(*word);
+                if word.wrapping_sub(low) <= span && found.contains_key(&word) {
+                    hits.push((word, base + (i * 8) as u64));
+                }
+            }
+        }
+        hits
+    };
+    let scanners =
+        std::thread::available_parallelism().map_or(1, usize::from).min(SCANNERS).min(stretches.len()).max(1);
+    let hits: Vec<(u64, u64)> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..scanners).map(|_| scope.spawn(scan)).collect();
+        threads.into_iter().flat_map(|thread| thread.join().expect("a scanner does not panic")).collect()
+    });
+    for (vtable, object) in hits {
+        found.entry(vtable).or_default().push(object);
+    }
+    for objects in found.values_mut() {
+        objects.sort_unstable();
     }
     Ok(found)
 }
@@ -285,6 +317,32 @@ mod tests {
             msvc_name("simatch::PREPARED_TACTICS_CREATOR_ARRAY"),
             ".?AVPREPARED_TACTICS_CREATOR_ARRAY@simatch@@"
         );
+    }
+
+    /// Words on the heap are found as the objects of the vtables they hold, each list in the order of the addresses,
+    /// across more than one stretch of memory; a word that only lies between the vtables asked for is not.
+    #[test]
+    fn objects_are_found_by_their_first_word() {
+        let process = Process::open_read(std::process::id()).expect("open this process");
+        // Nothing of the test's is at these addresses: the plugin they stand for holds none of its memory.
+        let base = 0x7E00_0000_1000_u64;
+        let plugin = Module { name: "test".to_owned(), base, size: 0x1000, path: std::path::PathBuf::new() };
+        let (first, second, between) = (base + 0x10, base + 0x40, base + 0x20);
+        let mut heap = vec![0u64; 3 << 20];
+        let planted = [(5, first), (70_000, second), (2_100_000, first), (2_999_999, between)];
+        for (at, word) in planted {
+            heap[at] = word;
+        }
+        let found = objects(&process, &plugin, &[first, second]).expect("the heap is read");
+        let address = |at: usize| heap.as_ptr() as u64 + 8 * at as u64;
+        assert_eq!(found.len(), 2);
+        for objects in found.values() {
+            assert!(objects.windows(2).all(|pair| pair[0] < pair[1]));
+        }
+        for (at, word) in planted {
+            let listed = found.get(&word).is_some_and(|objects| objects.contains(&address(at)));
+            assert_eq!(listed, word != between, "the word at {at}");
+        }
     }
 
     /// A class's name right after other bytes, as game_plugin keeps `game_plugin::GAME_UI`'s, is found by the type

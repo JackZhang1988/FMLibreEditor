@@ -5493,7 +5493,8 @@ async fn player_details(app: tauri::AppHandle, uid: u32) -> Result<PlayerDetails
         let mut details = connection.session.player_details(player)?.ok_or_else(data_changed)?;
         // The teammates his reasons to be unhappy are about, by name.
         if let Some(contract) = details.contract.as_mut().filter(|contract| !contract.concerns.is_empty()) {
-            connection.session.name_concerns(&mut contract.concerns, connection.people(), &connection.players);
+            let everyone = || connection.people();
+            connection.session.name_concerns(player, &mut contract.concerns, everyone, &connection.players);
         }
         // A loan that ends on the day this session's recall wrote, not undone, is the editor's doing.
         if let Some(loan) = details.loan.as_mut() {

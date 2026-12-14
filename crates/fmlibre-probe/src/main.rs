@@ -3497,7 +3497,7 @@ fn all_concerns(session: &Session, players: Vec<fmlibre_core::PlayerSummary>) ->
     println!("UID\tclub\tplayer\tfrom\tto\tmotive\tkind\tcategory\tabout");
     for player in players.iter() {
         let mut concerns = session.concerns(player);
-        session.name_concerns(&mut concerns, &people, &players);
+        session.name_concerns(player, &mut concerns, || &people, &players);
         for concern in &concerns {
             let category = concern.category.filter(|category| fmlibre_core::ABOUT_A_TEAMMATE.contains(category));
             entries += 1;

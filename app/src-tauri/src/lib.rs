@@ -68,6 +68,9 @@ const HISTORY_FOLDER: &str = "history";
 /// The folder in that folder that keeps the records of how each career's players develop (see `Records`).
 const TIMELINE_FOLDER: &str = "timeline";
 
+/// The longest note a change is given, in characters.
+const LONGEST_NOTE: usize = 80;
+
 /// How far back a player is compared with what he is now, in days of the game's time: a year.
 const PROGRESS_DAYS: i64 = 365;
 
@@ -564,6 +567,11 @@ fn read_history(path: &Path) -> Vec<LoggedChange> {
                     log[place].undone_at.get_or_insert(at);
                 }
             }
+            Ok(HistoryLine::Note { session, id, note }) => {
+                if let Some(&place) = places.get(&StoredKey { session, id }) {
+                    log[place].note = note;
+                }
+            }
             Err(_) => {}
         }
     }
@@ -578,6 +586,8 @@ enum HistoryLine {
     Change(Box<StoredChange>),
     /// The change the file calls `session` and `id` (see `StoredKey`), undone at `at`.
     Undone { session: String, id: usize, at: u64 },
+    /// What the user wrote about that change, the last such line for it: none takes the note away.
+    Note { session: String, id: usize, note: Option<String> },
 }
 
 /// What a history file calls a change: the connection that wrote it (see `History::session`) and its id there.
@@ -684,6 +694,8 @@ impl StoredChange {
             prize: self.prize,
             rule: self.rule,
             substitutes,
+            note: None,
+            redoable: false,
             stored: Some(StoredKey { session: self.session, id: self.id }),
             undo: self.option.map(Undo::Recall),
         }
@@ -2381,6 +2393,8 @@ impl Connection {
             prize: None,
             rule: None,
             substitutes: None,
+            note: None,
+            redoable: false,
             stored: None,
             undo: None,
         }
@@ -3424,6 +3438,81 @@ impl Connection {
     }
 
     /// Marks the change `id` undone now, in the log and in the history of the career.
+    /// Whether the change `logged`, undone, can be written again as it was: one that wrote a value to a field the
+    /// editor still writes, that value being one the field takes. A move, a name, a tie and the like are made again
+    /// where they were made.
+    fn can_redo(&self, logged: &LoggedChange) -> bool {
+        let plain = if logged.earlier { logged.undoable && logged.recall.is_none() } else { logged.undo.is_none() };
+        let change = &logged.change;
+        logged.undone_at.is_some()
+            && plain
+            && self
+                .session
+                .field(change.entity, &change.field)
+                .is_ok_and(|field| field.kind != Kind::Pointer && field.takes(change.new))
+    }
+
+    /// Writes the undone change `id` again: the value it wrote, as a new edit of that field with every check an edit
+    /// has, logged as a change of its own with the note of the one it repeats. Refused for a change that is not
+    /// undone, for one that was more than a value written (see `can_redo`), and when the game holds the value already.
+    fn redo(&mut self, id: usize) -> Result<LoggedChange, Failure> {
+        let entry = self
+            .log
+            .iter()
+            .find(|logged| logged.id == id)
+            .cloned()
+            .ok_or_else(|| Failure::new("app.noChange", format!("No change {id}")).with("id", id))?;
+        if !self.can_redo(&entry) {
+            return Err(Failure::new("app.noRedo", "This change cannot be written again from here."));
+        }
+        self.refuse_after_load()?;
+        let (target, name) = self.target(entry.change.entity, entry.change.uid)?;
+        let field = self.session.field(entry.change.entity, &entry.change.field)?;
+        let change = self.session.write_field(&target, &field, entry.change.new)?;
+        if change.old == change.new {
+            return Err(Failure::new("app.redone", "The game holds that value already."));
+        }
+        let logged = self.log_change(change, name, None);
+        match entry.note {
+            Some(note) => self.set_note(logged.id, Some(note)),
+            None => Ok(logged),
+        }
+    }
+
+    /// Gives the change `id` the note `note`, or takes its note away, and has the career's history keep it.
+    fn set_note(&mut self, id: usize, note: Option<String>) -> Result<LoggedChange, Failure> {
+        let note = note.and_then(|note| {
+            let note: String = note.trim().chars().filter(|c| !c.is_control()).take(LONGEST_NOTE).collect();
+            (!note.trim().is_empty()).then(|| note.trim().to_owned())
+        });
+        let logged = self
+            .log
+            .iter_mut()
+            .find(|logged| logged.id == id)
+            .ok_or_else(|| Failure::new("app.noChange", format!("No change {id}")).with("id", id))?;
+        logged.note = note.clone();
+        let logged = logged.clone();
+        let StoredKey { session, id } = self.history.key(&logged);
+        self.history.add(&HistoryLine::Note { session, id, note });
+        Ok(logged)
+    }
+
+    /// Undoes the changes `ids`, the newest first, each as `undo` does: one the game has changed since, or that is
+    /// undone already, is left as it is and said.
+    fn undo_several(&mut self, mut ids: Vec<usize>) -> Result<BatchUndo, Failure> {
+        self.refuse_after_load()?;
+        ids.sort_unstable_by(|a, b| b.cmp(a));
+        ids.dedup();
+        let mut report = BatchUndo { undone: 0, failed: Vec::new() };
+        for id in ids {
+            match self.undo(id) {
+                Ok(_) => report.undone += 1,
+                Err(error) => report.failed.push(BatchUndoFailure { id, error }),
+            }
+        }
+        Ok(report)
+    }
+
     fn mark_undone(&mut self, id: usize) -> LoggedChange {
         let at = now_ms();
         let logged = self.log.iter_mut().find(|logged| logged.id == id).expect("in the log");
@@ -3663,6 +3752,12 @@ struct LoggedChange {
     rule: Option<RuleNote>,
     #[serde(skip_serializing_if = "Option::is_none")]
     substitutes: Option<SubstitutionNote>,
+    /// What the user wrote about the change: a name for it, or why it was made.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
+    /// Whether the change, undone, can be written again as it was (see `Connection::redo`). Worked out when the
+    /// window asks for the log.
+    redoable: bool,
     /// For an earlier change: what the history file calls it.
     #[serde(skip)]
     stored: Option<StoredKey>,
@@ -6472,7 +6567,32 @@ fn extend_contract(state: State<'_, AppState>, entity: Entity, uid: u32, years: 
 fn change_log(state: State<'_, AppState>) -> Result<Vec<LoggedChange>, Failure> {
     let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
-    Ok(connection.log.iter().rev().cloned().collect())
+    let redoable = |logged: &LoggedChange| LoggedChange { redoable: connection.can_redo(logged), ..logged.clone() };
+    Ok(connection.log.iter().rev().map(redoable).collect())
+}
+
+/// Writes the undone change `id` again (see `Connection::redo`).
+#[tauri::command(async)]
+fn redo_change(state: State<'_, AppState>, id: usize) -> Result<LoggedChange, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.redo(id)
+}
+
+/// Gives the change `id` a note of the user's, or with an empty one takes it away.
+#[tauri::command(async)]
+fn note_change(state: State<'_, AppState>, id: usize, note: String) -> Result<LoggedChange, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.set_note(id, Some(note))
+}
+
+/// Undoes the changes `ids`, the newest first (see `Connection::undo_several`).
+#[tauri::command(async)]
+fn undo_changes(state: State<'_, AppState>, ids: Vec<usize>) -> Result<BatchUndo, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.undo_several(ids)
 }
 
 /// Forgets the history of the career the game has loaded: its file is emptied, and the change log with it, this
@@ -8369,6 +8489,9 @@ pub fn run() {
             recall_loan,
             extend_contract,
             change_log,
+            redo_change,
+            note_change,
+            undo_changes,
             clear_history,
             undo_change,
             plan_mass_edit,
@@ -8678,6 +8801,8 @@ mod tests {
             prize: None,
             rule: None,
             substitutes: None,
+            note: None,
+            redoable: false,
             stored: None,
             undo: None,
         }
@@ -8771,6 +8896,32 @@ mod tests {
         assert_eq!(history_file_name("Steam:28122642"), "Steam-28122642.jsonl");
         assert_eq!(history_file_name("GamePass:1+2"), "GamePass-1+2.jsonl");
         assert_eq!(history_file_name(r"Steam:..\x"), "Steam----x.jsonl");
+    }
+
+    #[test]
+    fn the_history_keeps_the_last_note_given_to_a_change() {
+        let folder = test_folder("history-notes");
+        let career = Some("Steam:7");
+        let (mut history, _) = History::open(Some(&folder), career);
+        history.session = "first".to_owned();
+        history.add(&line(&logged(1, "attribute.finishing", 70, 100, None), "first"));
+        history.add(&line(&logged(2, "morale", 10, 20, None), "first"));
+        let note = |id: usize, note: Option<&str>| HistoryLine::Note {
+            session: "first".to_owned(),
+            id,
+            note: note.map(str::to_owned),
+        };
+        history.add(&note(1, Some("before the cup final")));
+        history.add(&note(2, Some("a slip")));
+        history.add(&note(2, None));
+        // A note for a change the file does not list is passed over.
+        history.add(&note(9, Some("nobody's")));
+        drop(history);
+        let (_, log) = History::open(Some(&folder), career);
+        assert_eq!(log.len(), 2);
+        assert_eq!(log[0].note.as_deref(), Some("before the cup final"));
+        assert_eq!(log[1].note, None);
+        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]

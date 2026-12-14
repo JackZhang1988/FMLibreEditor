@@ -74,6 +74,23 @@ const STAFF_SORTS: Record<StaffSort, true> = {
 
 const POSITION_KEYS: ReadonlySet<string> = new Set(POSITION_ORDER);
 
+/** Trait bits as a stored value holds them: whole numbers 0–63 the game names a trait for, each at most once. */
+function readTraitBits(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const bits = value.filter(
+    (bit): bit is number =>
+      typeof bit === "number" && Number.isInteger(bit) && bit >= 0 && bit <= 63 && bit !== 61 && bit !== 62,
+  );
+  return [...new Set(bits)];
+}
+
+/** A stored injury or ban choice: anyone, only those who are, or only those who are not. */
+function healthState(value: unknown): "only" | "excluded" | "" {
+  return value === "only" || value === "excluded" ? value : "";
+}
+
 /**
  * The fields of the player filter bar from a stored value; a field that is missing or is not what the bar holds is
  * empty. It also brings the bar back after the language was switched (see `restore.ts`).
@@ -86,6 +103,17 @@ export function readFields(value: unknown): PlayerFilterFields {
     position: textOr(given.position, none.position, (text) => text === "" || POSITION_KEYS.has(text)),
     minValue: textOr(given.minValue, none.minValue, isNumberText),
     maxValue: textOr(given.maxValue, none.maxValue, isNumberText),
+    minHeight: textOr(given.minHeight, none.minHeight, isNumberText),
+    maxHeight: textOr(given.maxHeight, none.maxHeight, isNumberText),
+    minWage: textOr(given.minWage, none.minWage, isNumberText),
+    maxWage: textOr(given.maxWage, none.maxWage, isNumberText),
+    homegrownNation: textOr(given.homegrownNation, none.homegrownNation),
+    homegrownClub: textOr(given.homegrownClub, none.homegrownClub),
+    hideOwnClub: typeof given.hideOwnClub === "boolean" ? given.hideOwnClub : none.hideOwnClub,
+    strongFoot: given.strongFoot === "left" || given.strongFoot === "right" ? given.strongFoot : none.strongFoot,
+    injured: healthState(given.injured),
+    banned: healthState(given.banned),
+    traits: readTraitBits(given.traits),
     freeAgents: typeof given.freeAgents === "boolean" ? given.freeAgents : none.freeAgents,
     transferListed: typeof given.transferListed === "boolean" ? given.transferListed : none.transferListed,
     loanListed: typeof given.loanListed === "boolean" ? given.loanListed : none.loanListed,
@@ -183,6 +211,23 @@ export function readSaved<Fields, Order>(
   return saved;
 }
 
+/** Whether two field values are the same: arrays (traits, attribute rows) and their rows by content, not reference. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameValue(item, b[i]))
+    );
+  }
+  if (isRecord(a) && isRecord(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => sameValue(a[key], b[key]));
+  }
+  return a === b;
+}
+
 /** Whether the filter bar and the sort are as `saved` (or a ready-made filter) has them. */
 export function isInEffect<Fields extends object, Order extends ColumnOrder<string>>(
   kind: SavedFilterKind<Fields, Order>,
@@ -195,7 +240,7 @@ export function isInEffect<Fields extends object, Order extends ColumnOrder<stri
     saved.order === null || order === null
       ? saved.order === order
       : saved.order.by === order.by && saved.order.ascending === order.ascending;
-  return sameOrder && keys.every((key) => saved.fields[key] === fields[key]);
+  return sameOrder && keys.every((key) => sameValue(saved.fields[key], fields[key]));
 }
 
 /** The filters kept from earlier; none when nothing is kept or it cannot be read. */

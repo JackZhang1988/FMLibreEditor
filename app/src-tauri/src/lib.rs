@@ -27,8 +27,8 @@ use fmlibre_core::{
     SearchIndex, Season, Session, SessionError, Skipped, Sponsorship, SponsorshipReadError, SponsorshipUnavailable,
     SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename, StaffChange, StaffDetails, StaffFilter,
     StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet, Target, Tie, TieTarget, Timeline,
-    competition_prizes, diagnostics_report, fill_secondary_nations, find_game, nations, secondary_nation_names,
-    sort_players, sort_staff, timeline_values,
+    competition_prizes, diagnostics_report, fill_tie_names, find_game, nations, secondary_nation_names, sort_players,
+    sort_staff, timeline_values, trained_names,
 };
 use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
@@ -72,8 +72,10 @@ const EXPORTS_FOLDER: &str = "FMLIBRE_EXPORTS";
 struct Connection {
     session: Session,
     players: PlayerIndex,
-    /// Whether the players' secondary nationalities have been read into their summaries (see `read_secondaries`).
-    secondaries_read: bool,
+    /// Whether the players' secondary nationalities and trainings have been read into their summaries (see
+    /// `read_relations`), and whether their injuries and bans have (see `read_medical`).
+    relations_read: bool,
+    medical_read: bool,
     staff: StaffIndex,
     clubs: ClubIndex,
     /// The nations' men's and women's national teams, or why there are none to show on this build of the game.
@@ -920,9 +922,9 @@ struct PendingRecipe {
     plan: RecipePlan,
 }
 
-/// Whether a change of this tie can change the secondary nationalities the player filters match on.
-fn tie_changes_secondaries(tie: Tie) -> bool {
-    tie == Tie::Nationality
+/// Whether a change of this tie can change the secondary nationalities or trainings the player filters match on.
+fn tie_changes_relations(tie: Tie) -> bool {
+    matches!(tie, Tie::Nationality | Tie::TrainedInNation | Tie::TrainedAtClub)
 }
 
 impl Connection {
@@ -964,7 +966,8 @@ impl Connection {
         let mut connection = Self {
             session,
             players,
-            secondaries_read: false,
+            relations_read: false,
+            medical_read: false,
             staff,
             clubs,
             nationals,
@@ -1987,6 +1990,7 @@ impl Connection {
             known_build: self.session.known_build(),
             gender_known: self.session.layout.player.gender.is_some() && self.session.layout.staff.gender.is_some(),
             made_by_game_known: self.session.layout.player.made_by_game.is_some(),
+            owns_clubs: !self.human_clubs.is_empty(),
             arranges_transfers: self.session.arranges_transfers(),
             arranges_loans: self.session.arranges_loans(),
             arranges_sell_on: self.session.arranges_sell_on(),
@@ -2001,30 +2005,92 @@ impl Connection {
         self.next_id - 1
     }
 
-    /// Reads every player's secondary nationalities into his summary, once, for the filters that ask for them
-    /// (`PlayerFilter::nation_secondary`); a player whose ties cannot be read keeps none, so no filter over him is
-    /// widened. Ties changed since are taken by reading them again (`forget_secondaries`).
-    fn read_secondaries(&mut self) {
-        if self.secondaries_read {
+    /// Reads every player's secondary nationalities and the nations and clubs he was trained in into his summary, once,
+    /// for the filters that ask for them (`PlayerFilter::asks_relations`); a player whose ties cannot be read keeps
+    /// none, so no filter over him is widened. Ties changed since are taken by reading them again
+    /// (`forget_relations`).
+    fn read_relations(&mut self) {
+        if self.relations_read {
             return;
         }
         let session = &self.session;
-        fill_secondary_nations(&mut self.players, |player| {
-            secondary_nation_names(session.relations(player).unwrap_or_default())
+        fill_tie_names(&mut self.players, |player| {
+            let relations = session.relations(player).unwrap_or_default();
+            let secondary = secondary_nation_names(relations.iter().cloned());
+            let (nations, clubs) = trained_names(relations);
+            (secondary, nations, clubs)
         });
-        self.secondaries_read = true;
+        self.relations_read = true;
     }
 
-    /// Forgets the secondary nationalities read into the summaries, after a tie was changed or undone, so the next
-    /// filter that asks for them reads them again.
-    fn forget_secondaries(&mut self) {
-        if !self.secondaries_read {
+    /// Forgets the names read into the summaries, after a tie was changed or undone, so the next filter that asks for
+    /// them reads them again.
+    fn forget_relations(&mut self) {
+        if !self.relations_read {
             return;
         }
-        self.secondaries_read = false;
+        self.relations_read = false;
         let uids: Vec<u32> = self.players.iter().map(|player| player.uid).collect();
         for uid in uids {
-            self.players.update(uid, |player| player.secondary_nations.clear());
+            self.players.update(uid, |player| {
+                player.secondary_nations.clear();
+                player.trained_nations.clear();
+                player.trained_clubs.clear();
+            });
+        }
+    }
+
+    /// Reads every player's current injuries and bans into his summary, once, for the filters that ask for them
+    /// (`PlayerFilter::asks_medical`); a player whose absences cannot be read counts as neither. Absences changed since
+    /// are taken by reading them again (`forget_medical`).
+    fn read_medical(&mut self) {
+        if self.medical_read {
+            return;
+        }
+        let session = &self.session;
+        let flags: Vec<(u32, bool, bool)> = self
+            .players
+            .iter()
+            .map(|player| {
+                let (injured, banned) = session.medical_flags(player);
+                (player.uid, injured, banned)
+            })
+            .collect();
+        for (uid, injured, banned) in flags {
+            self.players.update(uid, |player| {
+                player.injured = injured;
+                player.banned = banned;
+            });
+        }
+        self.medical_read = true;
+    }
+
+    /// Forgets the injuries and bans read into the summaries, after healing, lifting or undoing either, so the next
+    /// filter that asks for them reads them again.
+    fn forget_medical(&mut self) {
+        if !self.medical_read {
+            return;
+        }
+        self.medical_read = false;
+        let uids: Vec<u32> = self.players.iter().map(|player| player.uid).collect();
+        for uid in uids {
+            self.players.update(uid, |player| {
+                player.injured = false;
+                player.banned = false;
+            });
+        }
+    }
+
+    /// Resolves `filter` before it matches any player: fills the own-club exclusion from the clubs the user's human
+    /// managers run, and reads the lazy summaries the filter asks for. The one place the ritual lives, so a new
+    /// search or export cannot forget half of it.
+    fn prepare_player_filter(&mut self, filter: &mut PlayerListFilter) {
+        let needs = filter.prepare(&self.human_clubs);
+        if needs.relations {
+            self.read_relations();
+        }
+        if needs.medical {
+            self.read_medical();
         }
     }
 
@@ -2032,10 +2098,8 @@ impl Connection {
     fn select(&mut self, entity: Entity, query: &str, filters: Filters) -> Vec<(Target, String)> {
         match entity {
             Entity::Player => {
-                let filter = filters.player_filter.unwrap_or_default();
-                if filter.player.asks_secondary_nation() {
-                    self.read_secondaries();
-                }
+                let mut filter = filters.player_filter.unwrap_or_default();
+                self.prepare_player_filter(&mut filter);
                 let hits = self.players.search(query).into_iter().filter(|p| filter.matches(p));
                 hits.map(|p| (p.target(), p.name.clone())).collect()
             }
@@ -2179,6 +2243,7 @@ impl Connection {
             new: 0,
         };
         let entry = self.entry(change, self.player_name(done.player), batch);
+        self.forget_medical();
         self.push_log(LoggedChange { undo: Some(Undo::Heal(done)), ..entry })
     }
 
@@ -2219,6 +2284,7 @@ impl Connection {
             new: 0,
         };
         let entry = self.entry(change, self.player_name(done.player), batch);
+        self.forget_medical();
         self.push_log(LoggedChange { undo: Some(Undo::Lift(done)), ..entry })
     }
 
@@ -2233,6 +2299,10 @@ impl Connection {
             new: 0,
         };
         let entry = self.entry(change, self.player_name(done.player), batch);
+        // The row's traits follow what keeping him playing wrote, as the filter reads them.
+        self.players.update(done.player, |player| {
+            player.traits = done.traits_after(player.traits);
+        });
         self.push_log(LoggedChange { undo: Some(Undo::Retirement(done)), ..entry })
     }
 
@@ -2256,8 +2326,8 @@ impl Connection {
     fn log_tie(&mut self, done: RelationSet) -> LoggedChange {
         let tie = done.before.as_ref().or(done.after.as_ref()).map_or(Tie::Nationality, |relation| relation.tie);
         // Only a change of a secondary nationality is what the nation filter matches on: read them again when next asked.
-        if tie_changes_secondaries(tie) {
-            self.forget_secondaries();
+        if tie_changes_relations(tie) {
+            self.forget_relations();
         }
         let field = match tie {
             Tie::Nationality => "tie.nationality",
@@ -2619,6 +2689,7 @@ impl Connection {
             club: row.and_then(|player| player.club.clone()),
             club_uid: row.and_then(|player| player.club_uid),
             contract_expires: row.and_then(|player| player.contract_expires),
+            wage: row.and_then(|player| player.wage),
         }
     }
 
@@ -2851,6 +2922,9 @@ impl Connection {
         self.players.update(done.player, |player| {
             player.club = Some(to.clone());
             player.club_uid = Some(done.to_club);
+            if let Some(wage) = terms.wage {
+                player.wage = Some(wage as i32);
+            }
             if let Some(expires) = terms.expires {
                 player.contract_expires = FmDate::from_number(expires);
             }
@@ -2869,6 +2943,7 @@ impl Connection {
                 player.club = None;
                 player.club_uid = None;
                 player.contract_expires = None;
+                player.wage = None;
             });
             self.player_name(leaver)
         });
@@ -2907,6 +2982,7 @@ impl Connection {
             player.club = None;
             player.club_uid = None;
             player.contract_expires = None;
+            player.wage = None;
         });
         let change = Change {
             entity: Entity::Player,
@@ -2989,6 +3065,7 @@ impl Connection {
                         player.club = row.club;
                         player.club_uid = row.club_uid;
                         player.contract_expires = row.contract_expires;
+                        player.wage = row.wage;
                     });
                 }
             }
@@ -3001,20 +3078,30 @@ impl Connection {
                 ),
                 err => err.into(),
             })?,
-            Some(Undo::Heal(healed)) => self.session.undo_heal(&healed)?,
-            Some(Undo::Lift(lifted)) => self.session.undo_lift_bans(&lifted)?,
+            Some(Undo::Heal(healed)) => {
+                self.session.undo_heal(&healed)?;
+                self.forget_medical();
+            }
+            Some(Undo::Lift(lifted)) => {
+                self.session.undo_lift_bans(&lifted)?;
+                self.forget_medical();
+            }
             Some(Undo::Cohesion(cohesion)) => self.session.undo_cohesion(&cohesion)?,
             Some(Undo::Tactics(tactics)) => self.session.undo_tactics(&tactics)?,
-            Some(Undo::Retirement(retirement)) => self.session.undo_retirement(&retirement)?,
+            Some(Undo::Retirement(retirement)) => {
+                self.session.undo_retirement(&retirement)?;
+                // The trait keeping him playing leaves the row too (a member of staff has none).
+                if entry.change.entity == Entity::Player {
+                    self.players.update(retirement.player, |player| {
+                        player.traits = retirement.traits_before(player.traits);
+                    });
+                }
+            }
             Some(Undo::Tie(tie)) => {
                 self.session.undo_relation(&tie)?;
-                if tie
-                    .before
-                    .as_ref()
-                    .or(tie.after.as_ref())
-                    .is_none_or(|relation| tie_changes_secondaries(relation.tie))
+                if tie.before.as_ref().or(tie.after.as_ref()).is_none_or(|relation| tie_changes_relations(relation.tie))
                 {
-                    self.forget_secondaries();
+                    self.forget_relations();
                 }
             }
             Some(Undo::Clause(clause)) => self.session.undo_clause(&clause)?,
@@ -3691,13 +3778,14 @@ struct LoggedMove {
     paid: Vec<Paid>,
 }
 
-/// What a player's list row said about his club and contract end.
+/// What a player's list row said about his club, contract end and wage.
 #[derive(Clone)]
 struct RowBefore {
     uid: u32,
     club: Option<String>,
     club_uid: Option<u32>,
     contract_expires: Option<FmDate>,
+    wage: Option<i32>,
 }
 
 /// The clubs a move is between.
@@ -4071,6 +4159,8 @@ struct ConnectionInfo {
     /// Whether the layout places the game's mark of the players it made: the player list offers the newgens' filter
     /// only then.
     made_by_game_known: bool,
+    /// Whether a human manager runs a club: only then does the player list leave players out, and say so.
+    owns_clubs: bool,
     /// Whether a transfer can be arranged for the game to make the next day: this version of the game's layout places
     /// its transfers, and the editor can take blocks of the game's heap (Windows).
     arranges_transfers: bool,
@@ -4374,10 +4464,8 @@ async fn search_players(
         let state = app.state::<AppState>();
         let mut guard = state.0.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
-        let filter = filter.unwrap_or_default();
-        if filter.player.asks_secondary_nation() {
-            connection.read_secondaries();
-        }
+        let mut filter = filter.unwrap_or_default();
+        connection.prepare_player_filter(&mut filter);
         Ok(page(
             &connection.players,
             &query,
@@ -4870,10 +4958,8 @@ async fn export_players(
     format: ExportFormat,
 ) -> Result<ExportReport, Failure> {
     export_list(app, "players", format, move |connection, header, out| {
-        let filter = filter.unwrap_or_default();
-        if filter.player.asks_secondary_nation() {
-            connection.read_secondaries();
-        }
+        let mut filter = filter.unwrap_or_default();
+        connection.prepare_player_filter(&mut filter);
         let mut hits = connection.players.search(&query);
         hits.retain(|player| filter.matches(player));
         if let Some(order) = order {
@@ -5954,8 +6040,11 @@ async fn move_player(
             },
             _ => Vec::new(),
         };
-        // The contract made for a free agent ends on the day it says, given or not.
-        let terms = MoveTerms { expires: terms.expires.or(plan.contract.map(|made| made.expires)), ..terms };
+        // The contract made for a free agent sets his wage and end date, given or not.
+        let terms = MoveTerms {
+            wage: terms.wage.or(plan.contract.map(|made| made.wage)),
+            expires: terms.expires.or(plan.contract.map(|made| made.expires)),
+        };
         Ok(connection.log_move(done, terms, paid, fee_plan.map(|plan| plan.fee)))
     })
     .await?
@@ -7803,11 +7892,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_nationality_tie_invalidates_the_secondary_nationalities() {
-        assert!(tie_changes_secondaries(Tie::Nationality));
-        for tie in [Tie::TrainedInNation, Tie::TrainedAtClub, Tie::WorkPermit] {
-            assert!(!tie_changes_secondaries(tie), "{tie:?}");
+    fn only_a_nationality_or_training_tie_invalidates_the_read_names() {
+        for tie in [Tie::Nationality, Tie::TrainedInNation, Tie::TrainedAtClub] {
+            assert!(tie_changes_relations(tie), "{tie:?}");
         }
+        assert!(!tie_changes_relations(Tie::WorkPermit));
     }
 
     #[test]

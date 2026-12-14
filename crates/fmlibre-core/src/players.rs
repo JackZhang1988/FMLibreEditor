@@ -65,6 +65,27 @@ pub struct PlayerSummary {
     /// not place the game's mark (see [`PlayerLayout::made_by_game`]).
     #[serde(skip)]
     pub made_by_game: Option<bool>,
+    /// Height in centimetres; 0 where the layout does not place it.
+    #[serde(skip)]
+    pub height_cm: u16,
+    /// His wage in pounds a week; none without a contract.
+    #[serde(skip)]
+    pub wage: Option<i32>,
+    /// His traits (preferred moves), bit n for the n-th (see [`PlayerLayout::traits`]).
+    #[serde(skip)]
+    pub traits: u64,
+    /// Whether he is injured now, and banned now, for the list's filters; read only when a filter asks (see
+    /// `Session::medical_flags`), and false until then.
+    #[serde(skip)]
+    pub injured: bool,
+    #[serde(skip)]
+    pub banned: bool,
+    /// The names of the nations he was trained in and of the clubs he was trained at (see `Session::relations`), read
+    /// for the list's filters only when one asks for them; empty until then, and never sent to the window.
+    #[serde(skip)]
+    pub trained_nations: Vec<String>,
+    #[serde(skip)]
+    pub trained_clubs: Vec<String>,
     /// Address of the player object in the game process.
     #[serde(skip)]
     pub address: u64,
@@ -106,8 +127,8 @@ impl Listed for PlayerSummary {
 }
 
 impl PlayerSummary {
-    /// Takes what changes as the game moves on and the records of a career follow (his abilities, transfer value and
-    /// attributes) from `now`, the same player read again from the same object; nothing from another.
+    /// Takes what changes as the game moves on and the records of a career follow (his abilities, height, wage, traits,
+    /// transfer value and attributes) from `now`, the same player read again from the same object; nothing from another.
     pub fn take_values(&mut self, now: &PlayerSummary) {
         if now.uid != self.uid || now.address != self.address {
             return;
@@ -115,6 +136,9 @@ impl PlayerSummary {
         self.current_ability = now.current_ability;
         self.potential_ability = now.potential_ability;
         self.transfer_value = now.transfer_value;
+        self.height_cm = now.height_cm;
+        self.wage = now.wage;
+        self.traits = now.traits;
         self.attributes.clone_from(&now.attributes);
     }
 }
@@ -122,12 +146,20 @@ impl PlayerSummary {
 /// Players with a search index over their names.
 pub type PlayerIndex = SearchIndex<PlayerSummary>;
 
-/// Fills each player's secondary nationalities from `names`, which reads them (see `Session::relations`), so that a
-/// filter can match them; a player `names` gives none for is left with none.
-pub fn fill_secondary_nations(players: &mut PlayerIndex, mut names: impl FnMut(&PlayerSummary) -> Vec<String>) {
-    let filled: Vec<(u32, Vec<String>)> = players.iter().map(|player| (player.uid, names(player))).collect();
-    for (uid, names) in filled {
-        players.update(uid, |player| player.secondary_nations = names);
+/// The names a player's ties give him: his secondary nationalities, the nations he was trained in, and the clubs he was
+/// trained at.
+pub type TieNames = (Vec<String>, Vec<String>, Vec<String>);
+
+/// Fills each player's secondary nationalities and the nations and clubs he was trained in from `names`, which reads
+/// them (see `Session::relations`), so that a filter can match them; a player `names` gives none for is left with none.
+pub fn fill_tie_names(players: &mut PlayerIndex, mut names: impl FnMut(&PlayerSummary) -> TieNames) {
+    let filled: Vec<(u32, TieNames)> = players.iter().map(|player| (player.uid, names(player))).collect();
+    for (uid, (secondary, nations, clubs)) in filled {
+        players.update(uid, |player| {
+            player.secondary_nations = secondary;
+            player.trained_nations = nations;
+            player.trained_clubs = clubs;
+        });
     }
 }
 
@@ -210,6 +242,9 @@ pub fn read_players(
         let contract_expires =
             has_contract.then(|| FmDate::from_raw(contract_u16(c.expires), contract_u16(c.expires + 2))).flatten();
         let listing = if has_contract { contract_buf[c.listing as usize] } else { 0 };
+        let wage = has_contract.then(|| {
+            i32::from_le_bytes(contract_buf[c.wage as usize..c.wage as usize + 4].try_into().expect("4 bytes"))
+        });
         players.push(PlayerSummary {
             uid,
             name,
@@ -233,6 +268,13 @@ pub fn read_players(
             transfer_value: p.transfer_value.map(|offset| u32_at(offset) as i32),
             woman: p.gender.map(|offset| is_woman(buf[at(offset)])),
             made_by_game: p.made_by_game.map(|offset| buf[at(offset)] & MADE_BY_GAME != 0),
+            height_cm: u16_at(p.height),
+            wage,
+            traits: u64_at(p.traits),
+            injured: false,
+            banned: false,
+            trained_nations: Vec::new(),
+            trained_clubs: Vec::new(),
             address: object,
             shift,
         });
@@ -335,6 +377,47 @@ pub(crate) fn name_score(process: &Process, p: &PlayerLayout, object: u64, shift
 }
 
 #[cfg(test)]
+impl PlayerSummary {
+    /// A summary for tests: `uid` and `name` as given, the rest set to values a test can update. Tests then list only
+    /// the fields they care about, so a new field touches this helper alone.
+    pub(crate) fn test(uid: u32, name: &str) -> Self {
+        Self {
+            uid,
+            name: name.to_owned(),
+            full_name: None,
+            date_of_birth: None,
+            age: Some(24),
+            nation: None,
+            nation_uid: None,
+            nation_address: 0,
+            secondary_nations: Vec::new(),
+            club: None,
+            club_uid: None,
+            positions: Vec::new(),
+            contract_expires: None,
+            current_ability: 120,
+            potential_ability: 140,
+            position_ratings: [1; 15],
+            attributes: Vec::new(),
+            transfer_listed: false,
+            loan_listed: false,
+            transfer_value: None,
+            woman: None,
+            made_by_game: None,
+            height_cm: 180,
+            wage: Some(10_000),
+            traits: 0,
+            injured: false,
+            banned: false,
+            trained_nations: Vec::new(),
+            trained_clubs: Vec::new(),
+            address: 0,
+            shift: 0,
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -342,45 +425,40 @@ mod tests {
         PlayerSummary {
             uid,
             name: "A".to_owned(),
-            full_name: None,
-            date_of_birth: None,
             age: Some(20),
-            nation: None,
-            nation_uid: None,
             club: Some("Club".to_owned()),
             club_uid: Some(9),
             positions: vec!["st"],
-            contract_expires: None,
             current_ability: ability,
             potential_ability: 150,
             position_ratings: [1; POSITIONS.len()],
-            nation_address: 0,
-            secondary_nations: Vec::new(),
             attributes: vec![attribute; ATTRIBUTE_GROUPS.iter().map(|(_, keys)| keys.len()).sum()],
-            transfer_listed: false,
-            loan_listed: false,
             transfer_value: Some(1_000),
-            woman: None,
-            made_by_game: None,
             address,
-            shift: 0,
+            ..PlayerSummary::test(uid, "A")
         }
     }
 
     #[test]
-    fn secondary_nationalities_are_filled_from_their_names() {
+    fn tie_names_are_filled_from_their_names() {
         let mut players = PlayerIndex::new(vec![summary(7, 0x1000, 120, 10), summary(8, 0x1000, 120, 10)]);
-        fill_secondary_nations(
-            &mut players,
-            |player| {
-                if player.uid == 7 { vec!["Nederland".to_owned()] } else { Vec::new() }
-            },
-        );
+        fill_tie_names(&mut players, |player| {
+            if player.uid == 7 {
+                (vec!["Nederland".to_owned()], vec!["England".to_owned()], vec!["Chelsea".to_owned()])
+            } else {
+                (Vec::new(), Vec::new(), Vec::new())
+            }
+        });
         assert_eq!(players.get(7).unwrap().secondary_nations, ["Nederland"]);
+        assert_eq!(players.get(7).unwrap().trained_nations, ["England"]);
+        assert_eq!(players.get(7).unwrap().trained_clubs, ["Chelsea"]);
         assert!(players.get(8).unwrap().secondary_nations.is_empty());
+        assert!(players.get(8).unwrap().trained_clubs.is_empty());
         // Reading again replaces what was there, including with none.
-        fill_secondary_nations(&mut players, |_| Vec::new());
-        assert!(players.iter().all(|player| player.secondary_nations.is_empty()));
+        fill_tie_names(&mut players, |_| (Vec::new(), Vec::new(), Vec::new()));
+        assert!(players.iter().all(|player| {
+            player.secondary_nations.is_empty() && player.trained_nations.is_empty() && player.trained_clubs.is_empty()
+        }));
     }
 
     #[test]
@@ -389,9 +467,13 @@ mod tests {
         let mut now = summary(7, 0x1000, 126, 12);
         now.potential_ability = 155;
         now.transfer_value = Some(2_000);
+        now.wage = Some(20_000);
+        now.height_cm = 185;
+        now.traits = 1 << 3;
         now.club = Some("Another".to_owned());
         listed.take_values(&now);
         assert_eq!((listed.current_ability, listed.potential_ability, listed.transfer_value), (126, 155, Some(2_000)));
+        assert_eq!((listed.wage, listed.height_cm, listed.traits), (Some(20_000), 185, 1 << 3));
         assert_eq!(listed.attributes, now.attributes);
         // Only the values the records follow: the club stays as the lists read it.
         assert_eq!(listed.club.as_deref(), Some("Club"));

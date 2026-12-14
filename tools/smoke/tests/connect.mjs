@@ -118,6 +118,12 @@ async function newgens(app, report, c, rows) {
   if (closed) {
     await app.click(toggle, "Filters");
   }
+  // The select is behind More filters.
+  const more = `${bar}.querySelector(".filter-more-toggle")`;
+  await app.waitFor(more, "More filters");
+  if (await app.js(`${more}.getAttribute("aria-expanded") !== "true"`)) {
+    await app.click(more, "More filters");
+  }
   const select = `${bar}.querySelector(".newgens-select")`;
   await app.waitFor(select, "the Newgens select");
   const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).join(",")`;

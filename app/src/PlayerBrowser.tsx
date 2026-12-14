@@ -34,6 +34,8 @@ interface PlayerBrowserProps {
   genderKnown: boolean;
   /** Whether the game's layout places its mark of the players it made, for the filter that keeps to them (newgens). */
   madeByGameKnown: boolean;
+  /** Whether a human manager runs a club: only then are there players of the user's clubs to leave out. */
+  ownsClubs: boolean;
   /** The players picked for a comparison, which the tray under the table shows (see `useComparison`). */
   comparison: Comparison;
   /** What the command palette asks of the list (see `ListRequest`). */
@@ -46,6 +48,7 @@ export function PlayerBrowser({
   active,
   genderKnown,
   madeByGameKnown,
+  ownsClubs,
   comparison,
   request,
 }: PlayerBrowserProps) {
@@ -57,11 +60,12 @@ export function PlayerBrowser({
   useSnapshot("playerOrder", () => order);
 
   // Where the layout cannot tell women from men, or the game's players from the database's, the bar offers no such
-  // choice, and a saved filter that made one is taken without it.
+  // choice, and a saved filter that made one is taken without it. The same for hiding a club when the user runs none.
   const filter = toPlayerFilter({
     ...fields,
     gender: genderKnown ? fields.gender : "",
     newgens: madeByGameKnown ? fields.newgens : "",
+    hideOwnClub: ownsClubs && fields.hideOwnClub,
   });
   const filterCount = countFilters(filter);
   const sorted = order ?? DEFAULT_ORDER;
@@ -98,6 +102,7 @@ export function PlayerBrowser({
           active={filterCount}
           genderKnown={genderKnown}
           madeByGameKnown={madeByGameKnown}
+          ownsClubs={ownsClubs}
           actions={
             <SavedFilterControls
               kind={PLAYER_FILTERS}

@@ -17,10 +17,10 @@ use fmlibre_core::{
     GamePictures, GraphicsIndex, Kind, Loan, LoanDeal, MANAGER, Manager, MoveTerms, NameKind, PERSONALITY, POSITIONS,
     PersonNames, Picture, PlayerFilter, PlayerIndex, PlayerOrder, PlayerSort, PrizeAmount, PrizeMoney, PrizeStage,
     ProfileNotes, Purpose, STAFF_ATTRIBUTE_GROUPS, SUPPORTER_MIX, SUPPORTER_TRAITS, Scale, ScanOptions, ScoutOrder,
-    ScoutRequest, Season, Session, SessionError, SponsorshipReadError, SquadRule, StaffIndex, Target, Tie, TieTarget,
-    TransferShares, date_line, diagnostics_report, finance_line, find_game, job_name, layout_line, manager_line,
-    nations, profile_text, retirement_line, saves_loaded_line, scan_object_arrays, secondary_nation_names,
-    sort_players,
+    ScoutRequest, Season, Session, SessionError, SponsorshipReadError, SquadRule, StaffIndex, StrongFoot, Target, Tie,
+    TieTarget, TransferShares, date_line, diagnostics_report, finance_line, find_game, job_name, layout_line,
+    manager_line, nations, profile_text, retirement_line, saves_loaded_line, scan_object_arrays,
+    secondary_nation_names, sort_players, trained_names,
 };
 #[cfg(target_os = "macos")]
 use fmlibre_mem::MachImage;
@@ -221,8 +221,9 @@ enum Command {
         /// How many players to print.
         #[arg(long, default_value_t = 25)]
         limit: usize,
+        // Boxed: the filters are many, and boxing keeps this variant near the size of the others.
         #[command(flatten)]
-        filter: PlayerFilterArgs,
+        filter: Box<PlayerFilterArgs>,
         /// Also write every matching player, not only the ones printed, to this file: what their profiles hold, as
         /// CSV, or as JSON for a name ending in .json.
         #[arg(long, value_name = "FILE")]
@@ -4058,12 +4059,24 @@ fn players(
     export: Option<(&Path, ExportFormat)>,
     stored_attributes: bool,
 ) -> Result<()> {
-    let (filter, order) = args.parse()?;
+    let (mut filter, order) = args.parse()?;
     let started = Instant::now();
+    let needs = filter.prepare(&[]);
     let mut everyone = session.players()?;
-    if filter.asks_secondary_nation() {
+    if needs.relations || needs.medical {
         for player in &mut everyone {
-            player.secondary_nations = secondary_nation_names(session.relations(player).unwrap_or_default());
+            if needs.relations {
+                let relations = session.relations(player).unwrap_or_default();
+                player.secondary_nations = secondary_nation_names(relations.iter().cloned());
+                let (nations, clubs) = trained_names(relations);
+                player.trained_nations = nations;
+                player.trained_clubs = clubs;
+            }
+            if needs.medical {
+                let (injured, banned) = session.medical_flags(player);
+                player.injured = injured;
+                player.banned = banned;
+            }
         }
     }
     let index = PlayerIndex::new(everyone);
@@ -4121,7 +4134,21 @@ struct PlayerFilterArgs {
     #[arg(long)]
     min_ca: Option<u16>,
     #[arg(long)]
+    max_ca: Option<u16>,
+    #[arg(long)]
     min_pa: Option<i16>,
+    #[arg(long)]
+    max_pa: Option<i16>,
+    /// Bounds on his height in centimetres.
+    #[arg(long)]
+    min_height: Option<u16>,
+    #[arg(long)]
+    max_height: Option<u16>,
+    /// Bounds on his wage in pounds a week.
+    #[arg(long)]
+    min_wage: Option<i32>,
+    #[arg(long)]
+    max_wage: Option<i32>,
     /// Part of the nation's name.
     #[arg(long)]
     nation: Option<String>,
@@ -4143,6 +4170,28 @@ struct PlayerFilterArgs {
     /// Only players on the loan list.
     #[arg(long)]
     loan_listed: bool,
+    /// Part of the name of a nation he was trained in (his homegrown status).
+    #[arg(long)]
+    homegrown_nation: Option<String>,
+    /// Part of the name of a club he was trained at (his homegrown status).
+    #[arg(long)]
+    homegrown_club: Option<String>,
+    /// His stronger foot: left or right.
+    #[arg(long)]
+    strong_foot: Option<String>,
+    /// Only players injured now; `--not-injured` keeps only those who are not.
+    #[arg(long, conflicts_with = "not_injured")]
+    injured: bool,
+    #[arg(long)]
+    not_injured: bool,
+    /// Only players banned now; `--not-banned` keeps only those who are not.
+    #[arg(long, conflicts_with = "not_banned")]
+    banned: bool,
+    #[arg(long)]
+    not_banned: bool,
+    /// Traits (preferred moves) he must have at least one of, by bit number. Repeat it for more.
+    #[arg(long = "trait", value_name = "BIT")]
+    traits: Vec<u8>,
     /// Only women.
     #[arg(long, conflicts_with = "men")]
     women: bool,
@@ -4196,20 +4245,40 @@ impl PlayerFilterArgs {
         }
         let contract_expires_by = self.expires_by.as_deref().map(parse_iso_date).transpose()?;
         let attributes = self.attributes.iter().map(|text| parse_attribute_bound(text)).collect::<Result<_>>()?;
+        let strong_foot = match self.strong_foot.as_deref() {
+            None => None,
+            Some("left") => Some(StrongFoot::Left),
+            Some("right") => Some(StrongFoot::Right),
+            Some(other) => bail!("unknown foot {other}; use left or right"),
+        };
         let filter = PlayerFilter {
             position: self.position.clone(),
             min_age: self.min_age,
             max_age: self.max_age,
             min_current_ability: self.min_ca,
+            max_current_ability: self.max_ca,
             min_potential_ability: self.min_pa,
+            max_potential_ability: self.max_pa,
+            min_height: self.min_height,
+            max_height: self.max_height,
             nation: self.nation.clone(),
             nation_secondary: self.nation_secondary,
             club: self.club.clone(),
             club_uid: None,
+            exclude_own_club: false,
+            exclude_clubs: Vec::new(),
             free_agents: self.free_agents,
             contract_expires_by,
             transfer_listed: self.transfer_listed,
             loan_listed: self.loan_listed,
+            min_wage: self.min_wage,
+            max_wage: self.max_wage,
+            homegrown_nation: self.homegrown_nation.clone(),
+            homegrown_club: self.homegrown_club.clone(),
+            strong_foot,
+            injured: (self.injured || self.not_injured).then_some(self.injured),
+            banned: (self.banned || self.not_banned).then_some(self.banned),
+            traits: self.traits.clone(),
             women: (self.women || self.men).then_some(self.women),
             made_by_game: (self.newgens || self.no_newgens).then_some(self.newgens),
             attributes,

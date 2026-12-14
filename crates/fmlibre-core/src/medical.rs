@@ -103,6 +103,16 @@ impl Session {
         self.injury_list(player).ok().flatten().map_or(0, |list| list.records.len())
     }
 
+    /// Whether `player` is injured now and banned now, as the list's filters ask; a list that does not check out counts
+    /// as neither, so a filter over it never widens to everyone.
+    pub fn medical_flags(&self, player: &PlayerSummary) -> (bool, bool) {
+        let injured = self.injury_list(player).ok().flatten().is_some_and(|list| !list.records.is_empty());
+        let banned = self.absence_list(player).ok().flatten().is_some_and(|list| {
+            list.records.iter().any(|&entry| matches!(self.read_ban(entry, &self.layout.ban), Ok(Some(_))))
+        });
+        (injured, banned)
+    }
+
     /// Works out healing every current injury of `player`. Nothing is written.
     pub fn plan_heal(&self, player: &PlayerSummary) -> Result<HealPlan, MoveError> {
         let list = self.injury_list(player)?.filter(|list| !list.records.is_empty()).ok_or(MoveError::NotInjured)?;

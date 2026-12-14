@@ -149,7 +149,7 @@ export function ClubFilterBar({ fields, onChange, active, version }: ClubFilterB
           <option value="women">{text.women}</option>
         </select>
       </label>
-      <TextInput label={text.nation} value={fields.nation} onChange={(nation) => set("nation", nation)} />
+      <TextInput label={text.nation} suggest="nations" value={fields.nation} onChange={(nation) => set("nation", nation)} />
       <label className="filter-field" data-tip={text.leagueTitle}>
         <span>{text.league}</span>
         <select className="league-select" value={fields.league} onChange={(e) => set("league", e.currentTarget.value)}>

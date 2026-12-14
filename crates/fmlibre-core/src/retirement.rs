@@ -67,6 +67,33 @@ pub struct RetirementSet {
     patches: Vec<Patch>,
 }
 
+impl RetirementSet {
+    /// The traits mask of the row after this change, from `mask`, the one it held: the two retirement traits are
+    /// written together in one byte of it.
+    pub fn traits_after(&self, mask: u64) -> u64 {
+        let (_, _, new) = self.taken.traits;
+        note_retirement_traits(mask, new)
+    }
+
+    /// The same, undone.
+    pub fn traits_before(&self, mask: u64) -> u64 {
+        let (_, old, _) = self.taken.traits;
+        note_retirement_traits(mask, old)
+    }
+}
+
+/// `mask` with the two retirement traits as `byte`, the mask's seventh, holds them.
+fn note_retirement_traits(mask: u64, byte: u8) -> u64 {
+    let mut traits = mask & !((1u64 << RETIRE_AT_TOP) | (1u64 << PLAY_ON));
+    if byte & (1 << (RETIRE_AT_TOP % 8)) != 0 {
+        traits |= 1u64 << RETIRE_AT_TOP;
+    }
+    if byte & (1 << (PLAY_ON % 8)) != 0 {
+        traits |= 1u64 << PLAY_ON;
+    }
+    traits
+}
+
 /// What keeping a player from retiring took out, to put it back once the game has changed the lists, as it does
 /// each time someone retires.
 #[derive(Debug, Clone, Copy)]

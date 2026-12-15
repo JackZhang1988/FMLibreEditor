@@ -2,7 +2,7 @@ mod boost;
 mod bridge;
 mod careers;
 #[cfg(target_os = "macos")]
-mod current_player;
+mod current_person;
 mod development;
 mod self_update;
 
@@ -2502,7 +2502,7 @@ impl Connection {
             writable: self.session.process.can_write(),
             known_build: self.session.known_build(),
             #[cfg(target_os = "macos")]
-            reads_current_player: self.session.fingerprint == current_player::BUILD,
+            reads_current_person: self.session.fingerprint == current_person::BUILD,
             gender_known: self.session.layout.player.gender.is_some() && self.session.layout.staff.gender.is_some(),
             made_by_game_known: self.session.layout.player.made_by_game.is_some(),
             owns_clubs: !self.human_clubs.is_empty(),
@@ -4976,7 +4976,7 @@ struct ConnectionInfo {
     /// Whether the editor has a profile for this build of the game: one it was checked with.
     known_build: bool,
     #[cfg(target_os = "macos")]
-    reads_current_player: bool,
+    reads_current_person: bool,
     /// Whether the layout tells women from men, players and staff alike: the lists offer that filter only then.
     gender_known: bool,
     /// Whether the layout places the game's mark of the players it made: the player list offers the newgens' filter
@@ -9290,7 +9290,7 @@ pub fn run() {
             note_opened,
             players_by_uid,
             #[cfg(target_os = "macos")]
-            current_player::current_player,
+            current_person::current_person,
             staff_by_uid,
             clubs_by_uid,
             unfreeze_all,

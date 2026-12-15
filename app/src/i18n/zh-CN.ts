@@ -1824,8 +1824,8 @@ export const zhCN: Strings = {
     noDateTitle: "无法读取游戏内日期，因此不显示年龄，年龄筛选也不会匹配结果。请检查更新。",
     /** The button that reads the game again, once connected. */
     reload: "重新读取数据",
-    currentPlayer: "当前球员",
-    noCurrentPlayer: "未能识别当前球员。请在 FM27 中打开球员资料页，保持页面打开后重试。",
+    currentPerson: "当前人员",
+    noCurrentPerson: "未能识别当前人员。请在 FM27 中打开球员或职员资料页，保持页面打开后重试。",
     /** The button that looks for the game again, while not connected. */
     refresh: "刷新",
     detecting: "正在查找 Football Manager…",

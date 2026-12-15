@@ -1918,8 +1918,8 @@ export const en = {
       "The in-game date could not be read: ages are not shown and age filters find no one. Check for updates.",
     /** The button that reads the game again, once connected. */
     reload: "Reload data",
-    currentPlayer: "Current player",
-    noCurrentPlayer: "Could not identify the player. Open a player profile in FM27, leave it open and try again.",
+    currentPerson: "Current profile",
+    noCurrentPerson: "Could not identify the person. Leave a player or staff profile open in FM27 and try again.",
     /** The button that looks for the game again, while not connected. */
     refresh: "Refresh",
     detecting: "Looking for Football Manager…",

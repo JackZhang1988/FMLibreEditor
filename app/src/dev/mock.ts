@@ -5,6 +5,7 @@ import { dateFromNumber, numberFromDate, plusYears, shownValue, storedValue, you
 import { GOALKEEPING, MENTAL, PHYSICAL, TECHNICAL } from "../playerAttributes";
 import { fold } from "../format";
 import {
+  bestEleven,
   clubWeakest,
   scoutingOpportunities,
   scoutingOverview,
@@ -6554,6 +6555,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return clubWeakest({ players, clubs, ratings, women }, Number(args?.club)) as T;
     case "scouting_suggest":
       return scoutingSuggest({ players, clubs, ratings, women }, (args?.request ?? {}) as ScoutRequest) as T;
+    case "best_eleven":
+      return bestEleven({ players, clubs, ratings, women }, args?.withUnavailable === true) as T;
     case "scouting_opportunities":
       return scoutingOpportunities({ players, clubs, ratings, women }, (args?.request ?? {}) as OpportunityRequest) as T;
     case "scouting_similar":

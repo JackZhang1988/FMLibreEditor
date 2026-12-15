@@ -492,6 +492,7 @@ const errors: ErrorTexts = {
     "Vous ne dirigez aucun club dans cette partie\u00a0: il n'y a personne pour qui recruter.",
   "scout.noTactic": (p) => `Impossible de lire dans le jeu la tactique ${de(p.club ?? "")}.`,
   "scout.notPlaced": () => "Le joueur n'occupe aucun poste de la tactique.",
+  "scouting.noTactic": () => "Le jeu n'a pas de tactique pour cette équipe.",
   "scout.unknownRole": (p) => `L'éditeur ne connaît pas le rôle ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam est ouvert\u00a0: les options de lancement de FM27 n'ont donc pas été touchées\u00a0; le bridge lui-même est " +
@@ -3218,6 +3219,7 @@ export const fr: Strings = {
       probability: "probabilité",
       fee: "montant",
       similarity: "similarité",
+      gain: "gain",
     },
     backToScoutOrder: "Revenir à l'ordre du recruteur",
     showMore: (count) => `Afficher ${format(count)} de plus`,
@@ -3236,12 +3238,15 @@ export const fr: Strings = {
       wage: "Salaire",
       note: "Note du recruteur",
       money: "Montant",
+      gain: "Gain",
       value: "Valeur",
     },
     probabilityInfo:
       "La probabilité que le joueur rejoigne votre club — une estimation fondée sur sa valeur, son contrat, son club et " +
       "sa réputation.",
     probabilityInfoLabel: "Qu'est-ce que la probabilité\u00a0?",
+    /** The hover of the Gain column. */
+    gainTitle: "De combien de points l'adéquation totale du meilleur onze augmenterait avec lui",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Avec le ballon\u00a0: ${inPossession}`,
@@ -3284,7 +3289,14 @@ export const fr: Strings = {
       },
       attention: "À examiner\u00a0:",
       allFine: "Chaque ligne semble équilibrée.",
-      views: { label: "Afficher l'effectif en", pitch: "Terrain", table: "Tableau" },
+      views: { label: "Afficher l'effectif en", pitch: "Terrain", table: "Tableau", eleven: "Meilleur onze" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "personne",
+        total: (n: string) => `Adéquation totale ${n}`,
+        leftOut: (names: string) => `Écartés\u00a0: ${names}`,
+        withUnavailable: "Compter aussi les blessés et les suspendus",
+      },
       pitchLabel: "L'effectif sur le terrain, ligne par ligne",
       coverCount: (count) => counted(count, "peut dépanner", "peuvent dépanner"),
       adviceFor: (position) => `Conseils de transfert pour ${position}`,

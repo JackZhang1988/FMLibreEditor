@@ -328,6 +328,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "В этом сохранении вы не руководите клубом, поэтому скаутить не для кого.",
   "scout.noTactic": (p) => `Не удалось прочитать из игры тактику клуба ${p.club}.`,
   "scout.notPlaced": () => "Игрок не стоит ни на одной позиции тактики.",
+  "scouting.noTactic": () => "В игре нет тактики для этой команды.",
   "scout.unknownRole": (p) => `Редактор не знает роль ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam запущен, поэтому параметры запуска FM27 не изменены; сам мост установлен. Закройте Steam и попробуйте " +
@@ -3025,6 +3026,7 @@ export const ru: Strings = {
       probability: "вероятность",
       fee: "сумма",
       similarity: "сходство",
+      gain: "прирост",
     },
     backToScoutOrder: "Вернуть порядок скаута",
     showMore: (count) => `Показать ещё ${format(count)}`,
@@ -3043,11 +3045,14 @@ export const ru: Strings = {
       wage: "Зарплата",
       note: "Заметка скаута",
       money: "Сумма",
+      gain: "Прирост",
       value: "Стоимость",
     },
     probabilityInfo:
       "Насколько вероятен переход игрока в ваш клуб — оценка по его стоимости, контракту, клубу и репутации.",
     probabilityInfoLabel: "Что такое вероятность?",
+    /** The hover of the Gain column. */
+    gainTitle: "На сколько очков вырастет общее соответствие лучшего состава с ним",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `С мячом: ${inPossession}`,
@@ -3086,7 +3091,14 @@ export const ru: Strings = {
       },
       attention: "Требует внимания:",
       allFine: "Все линии выглядят сбалансированными.",
-      views: { label: "Показать состав как", pitch: "Поле", table: "Таблица" },
+      views: { label: "Показать состав как", pitch: "Поле", table: "Таблица", eleven: "Лучший состав" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "никого",
+        total: (n: string) => `Общее соответствие ${n}`,
+        leftOut: (names: string) => `Не включены: ${names}`,
+        withUnavailable: "Учитывать травмированных и дисквалифицированных",
+      },
       pitchLabel: "Состав на поле, линия за линией",
       coverCount: (count) => `Могут подменить: ${format(count)}`,
       adviceFor: (position) => `Советы по трансферам: ${position}`,

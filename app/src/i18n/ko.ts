@@ -432,6 +432,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "이 세이브에서는 감독하는 구단이 없어 스카우트할 대상 구단이 없습니다.",
   "scout.noTactic": (p) => `게임에서 ${p.club}의 전술을 읽을 수 없습니다.`,
   "scout.notPlaced": () => "선수가 전술의 어느 자리에도 배치되어 있지 않습니다.",
+  "scouting.noTactic": () => "게임에 이 팀의 전술이 없습니다.",
   "scout.unknownRole": (p) => `에디터가 모르는 역할입니다: ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam이 실행 중이어서 FM27의 시작 옵션은 건드리지 않았습니다. 브리지 자체는 설치되었습니다. Steam을 종료한 뒤 " +
@@ -3020,6 +3021,7 @@ export const ko: Strings = {
       probability: "가능성",
       fee: "이적료",
       similarity: "유사도",
+      gain: "향상",
     },
     backToScoutOrder: "스카우트 순서로 돌아가기",
     showMore: (count) => `${format(count)}명 더 보기`,
@@ -3038,10 +3040,13 @@ export const ko: Strings = {
       wage: "주급",
       note: "스카우트 메모",
       money: "이적료",
+      gain: "향상",
       value: "몸값",
     },
     probabilityInfo: "선수가 내 구단에 올 가능성입니다. 선수의 몸값, 계약, 소속 구단, 명성으로 추정한 값입니다.",
     probabilityInfoLabel: "가능성이란?",
+    /** The hover of the Gain column. */
+    gainTitle: "이 선수가 오면 베스트 11의 총 적합도가 몇 점 오르는지",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `공 소유 시: ${inPossession}`,
@@ -3081,7 +3086,14 @@ export const ko: Strings = {
       attention: "살펴볼 곳:",
       allFine: "모든 라인이 균형 잡혀 있습니다.",
       /** The switch between the pitch and the table. */
-      views: { label: "선수단 보기", pitch: "경기장", table: "표" },
+      views: { label: "선수단 보기", pitch: "경기장", table: "표", eleven: "베스트 11" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "없음",
+        total: (n: string) => `총 적합도 ${n}`,
+        leftOut: (names: string) => `제외: ${names}`,
+        withUnavailable: "부상 선수와 출장 정지 선수도 포함",
+      },
       pitchLabel: "경기장 위의 선수단, 라인별",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count) => `${format(count)}명이 대신 뛸 수 있음`,

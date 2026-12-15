@@ -284,6 +284,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "このセーブではクラブを率いていないため、スカウトする対象がありません。",
   "scout.noTactic": (p) => `${p.club} の戦術をゲームから読み取れませんでした。`,
   "scout.notPlaced": () => "この選手は戦術のどのポジションにも配置されていません。",
+  "scouting.noTactic": () => "このチームの戦術がゲームにありません。",
   "scout.unknownRole": (p) => `エディターが知らない役割です：${p.role}。`,
   "setup.steamRunning": () =>
     "Steam が起動中のため、FM27 の起動オプションは変更しませんでした。ブリッジ自体はインストール済みです。Steam を終了して" +
@@ -2987,6 +2988,7 @@ export const ja: Strings = {
       probability: "獲得可能性",
       fee: "移籍金",
       similarity: "類似度",
+      gain: "上積み",
     },
     backToScoutOrder: "スカウトの順位に戻す",
     showMore: (count: number) => `さらに${format(count)}人を表示`,
@@ -3005,11 +3007,14 @@ export const ja: Strings = {
       wage: "給与",
       note: "スカウトのメモ",
       money: "移籍金",
+      gain: "上積み",
       value: "市場価値",
     },
     probabilityInfo:
       "選手があなたのクラブに加入する可能性 — 市場価値・契約・クラブ・評価から見積もったものです。",
     probabilityInfoLabel: "獲得可能性とは？",
+    /** The hover of the Gain column. */
+    gainTitle: "彼が加わるとベストイレブンの合計適合度が何ポイント上がるか",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `ボール保持時：${inPossession}`,
@@ -3049,7 +3054,14 @@ export const ja: Strings = {
       attention: "要確認：",
       allFine: "すべてのラインのバランスが取れています。",
       /** The switch between the pitch and the table. */
-      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表" },
+      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表", eleven: "ベストイレブン" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "なし",
+        total: (n: string) => `合計適合度 ${n}`,
+        leftOut: (names: string) => `除外: ${names}`,
+        withUnavailable: "負傷者と出場停止の選手も含める",
+      },
       pitchLabel: "ピッチ上のスカッド（ライン別）",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)}人がカバー可能`,

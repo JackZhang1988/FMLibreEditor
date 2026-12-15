@@ -407,6 +407,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "No diriges ningún club en esta partida, así que no hay para quién ojear.",
   "scout.noTactic": (p) => `No se pudo leer del juego la táctica de ${p.club}.`,
   "scout.notPlaced": () => "El jugador no está en ningún puesto de la táctica.",
+  "scouting.noTactic": () => "El juego no tiene táctica para este equipo.",
   "scout.unknownRole": (p) => `El editor no conoce el rol ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam está abierto, así que no se han tocado las opciones de lanzamiento de FM27; el puente en sí está " +
@@ -3129,6 +3130,7 @@ export const es: Strings = {
       probability: "probabilidad",
       fee: "traspaso",
       similarity: "parecido",
+      gain: "mejora",
     },
     backToScoutOrder: "Volver al orden del ojeador",
     showMore: (count) => `Mostrar ${format(count)} más`,
@@ -3147,11 +3149,14 @@ export const es: Strings = {
       wage: "Salario",
       note: "Nota del ojeador",
       money: "Traspaso",
+      gain: "Mejora",
       value: "Valor",
     },
     probabilityInfo:
       "Qué probabilidad hay de que el jugador fiche por tu club: una estimación a partir de su valor, su contrato, su club y su reputación.",
     probabilityInfoLabel: "¿Qué es la probabilidad?",
+    /** The hover of the Gain column. */
+    gainTitle: "Cuántos puntos subiría la adecuación total del mejor once con él",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Con balón: ${inPossession}`,
@@ -3190,7 +3195,14 @@ export const es: Strings = {
       },
       attention: "A revisar:",
       allFine: "Todas las líneas parecen equilibradas.",
-      views: { label: "Mostrar la plantilla como", pitch: "Campo", table: "Tabla" },
+      views: { label: "Mostrar la plantilla como", pitch: "Campo", table: "Tabla", eleven: "Mejor once" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "nadie",
+        total: (n: string) => `Adecuación total ${n}`,
+        leftOut: (names: string) => `Fuera: ${names}`,
+        withUnavailable: "Contar también a lesionados y sancionados",
+      },
       pitchLabel: "La plantilla en el campo, línea por línea",
       coverCount: (count) => `${format(count)} pueden cubrirla`,
       adviceFor: (position) => `Consejos de fichajes para ${position}`,

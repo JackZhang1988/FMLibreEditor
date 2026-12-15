@@ -290,6 +290,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "Bu kayıtta bir kulüp çalıştırmıyorsun, bu yüzden gözlem yapılacak kimse yok.",
   "scout.noTactic": (p) => `${p.club} kulübünün taktiği oyundan okunamadı.`,
   "scout.notPlaced": () => "Oyuncu taktiğin hiçbir pozisyonunda değil.",
+  "scouting.noTactic": () => "Oyunda bu takım için taktik yok.",
   "scout.unknownRole": (p) => `Editör ${p.role} rolünü tanımıyor.`,
   "setup.steamRunning": () =>
     "Steam açık olduğu için FM27'nin başlatma seçeneklerine dokunulmadı; köprünün kendisi kuruldu. Steam'den çıkıp " +
@@ -3064,6 +3065,7 @@ export const tr: Strings = {
       probability: "olasılık",
       fee: "bonservis",
       similarity: "benzerlik",
+      gain: "kazanç",
     },
     backToScoutOrder: "Gözlemcinin sırasına dön",
     showMore: (count) => `${format(count)} öneri daha göster`,
@@ -3082,11 +3084,14 @@ export const tr: Strings = {
       wage: "Maaş",
       note: "Gözlemci notu",
       money: "Bonservis",
+      gain: "Kazanç",
       value: "Değer",
     },
     probabilityInfo:
       "Oyuncunun takımına transfer olma ihtimali — değeri, sözleşmesi, kulübü ve itibarından yapılan bir tahmin.",
     probabilityInfoLabel: "Olasılık nedir?",
+    /** The hover of the Gain column. */
+    gainTitle: "Onunla en iyi 11'in toplam uyumu kaç puan artar",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Top bizdeyken: ${inPossession}`,
@@ -3125,7 +3130,14 @@ export const tr: Strings = {
       },
       attention: "Dikkat:",
       allFine: "Tüm hatlar dengeli görünüyor.",
-      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo" },
+      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo", eleven: "En iyi 11" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "kimse yok",
+        total: (n: string) => `Toplam uyum ${n}`,
+        leftOut: (names: string) => `Dışarıda: ${names}`,
+        withUnavailable: "Sakat ve cezalıları da say",
+      },
       pitchLabel: "Sahada kadro, hat hat",
       coverCount: (count) => `${format(count)} oyuncu burada da oynayabilir`,
       adviceFor: (position) => `${position} için transfer önerileri`,

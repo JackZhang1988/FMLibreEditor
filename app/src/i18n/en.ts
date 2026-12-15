@@ -209,6 +209,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "You do not manage a club in this save, so there is nobody to scout for.",
   "scout.noTactic": (p) => `Could not read the tactic of ${p.club} from the game.`,
   "scout.notPlaced": () => "The player is not in a slot of the tactic.",
+  "scouting.noTactic": () => "The game has no tactic for this team.",
   "scout.unknownRole": (p) => `The editor does not know the role ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam is running, so FM27's launch options were left alone; the bridge itself is installed. Quit Steam and " +
@@ -3626,6 +3627,7 @@ export const en = {
       probability: "probability",
       fee: "fee",
       similarity: "similarity",
+      gain: "gain",
     },
     backToScoutOrder: "Back to the scout's order",
     showMore: (count: number) => `Show ${format(count)} more`,
@@ -3645,11 +3647,14 @@ export const en = {
       wage: "Wage",
       note: "Scout's note",
       money: "Fee",
+      gain: "Gain",
       value: "Value",
     },
     probabilityInfo:
       "How likely the player is to join your club — an estimate from his value, contract, club and reputation.",
     probabilityInfoLabel: "What is probability?",
+    /** The hover of the Gain column. */
+    gainTitle: "How many points the best XI's total fit would rise with him",
     /** The hover of a fit: his attributes for each role (1–20) and how well he plays the position. */
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
@@ -3690,7 +3695,14 @@ export const en = {
       attention: "Needs a look:",
       allFine: "Every line looks balanced.",
       /** The switch between the pitch and the table. */
-      views: { label: "Show the squad as", pitch: "Pitch", table: "Table" },
+      views: { label: "Show the squad as", pitch: "Pitch", table: "Table", eleven: "Best XI" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "nobody",
+        total: (n: string) => `Total fit ${n}`,
+        leftOut: (names: string) => `Left out: ${names}`,
+        withUnavailable: "Count the injured and the banned too",
+      },
       pitchLabel: "The squad on the pitch, line by line",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)} can cover`,

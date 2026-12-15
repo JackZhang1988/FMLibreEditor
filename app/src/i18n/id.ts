@@ -3819,5 +3819,12 @@ export const id: Strings = {
     allSpeedsNormal: "Semua kecepatan ke normal",
   },
 
+  tableColumns: {
+    menu: "Kolom",
+    general: "Umum",
+    reset: "Atur ulang kolom",
+    resize: (name: string) => `Ubah lebar ${name}`,
+  },
+
   errors,
 };

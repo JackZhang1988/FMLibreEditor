@@ -59,6 +59,7 @@ export async function run({ app, report, connection: c }) {
     report.skip("the newgens' filter", "the build's layout does not place the game's mark of the players it made");
   }
   await wonderkids(app, report, rows);
+  await addedColumn(app, report, rows);
 
   // Staff and clubs.
   await app.openTab("Staff");
@@ -247,6 +248,74 @@ async function wonderkids(app, report, rows) {
   // Clear takes the filters away, not the sort: the best current ability first again, as the list starts.
   await app.click(`${bar}.querySelector(".filter-clear")`, "Clear");
   await app.waitFor(`!${bar}.querySelector(".filter-count")`, "no filter");
+  const ability = `${VIS}("table.grid thead th.col-ca")`;
+  await app.click(`${ability}.querySelector("button.sort")`, "the CA header");
+  await app.waitFor(`${ability}.getAttribute("aria-sort") === "descending"`, "the best current ability first");
+}
+
+/** Where the players' list keeps the layout of its columns (see columns.tsx in the app). */
+const PLAYER_LAYOUT = "fmlibre.table.players";
+
+/**
+ * A column the user adds (columns.tsx): Pace, from the columns menu at the end of the head row, shows its head and the
+ * value the command answers for the first player; its head sorts the list by it, the fastest first; Reset columns puts
+ * the list's own columns back. The layout kept is left as the test found it, and the list sorted by current ability
+ * again. Writes nothing to the game.
+ */
+async function addedColumn(app, report, rows) {
+  const kept = await app.js(`localStorage.getItem(${JSON.stringify(PLAYER_LAYOUT)})`);
+  const head = `${VIS}("table.grid thead")`;
+  const button = `${head}.querySelector(".column-menu-button")`;
+  const menu = `document.querySelector(".column-menu")`;
+  const openMenu = async () => {
+    await app.click(button, "the columns button");
+    await app.waitFor(menu, "the columns menu");
+  };
+  const reset = async () => {
+    await openMenu();
+    await app.click(`${menu}.querySelector(".column-menu-reset")`, "Reset columns");
+    await app.waitFor(`!${menu}`, "the columns menu to close");
+  };
+  // From the list's own columns, whatever the user made of them.
+  await reset();
+
+  await openMenu();
+  const pace = `[...${menu}.querySelectorAll("[role=menuitemcheckbox]")].find((item) => item.textContent.trim() === "Pace")`;
+  await app.click(pace, "Pace in the columns menu");
+  await app.press("Escape");
+  const paceHead = `${head}.querySelector('th[data-column="attribute.pace"]')`;
+  await app.waitFor(paceHead, "the head of Pace");
+  // The first row's cell under the head of Pace.
+  const firstPace = `${rows}[0]?.cells[[...${paceHead}.parentElement.cells].indexOf(${paceHead})]?.textContent.trim()`;
+  const shownAs = (value) => (value == null ? "—" : String(value));
+
+  const ask = (order) =>
+    app.must("search_players", { query: "", limit: 1, order, columns: ["attribute.pace"] });
+  const best = await ask({ by: "currentAbility", ascending: false });
+  const expected = shownAs(best.extra?.[0]?.[0]);
+  await app.waitFor(`${firstPace} === ${JSON.stringify(expected)}`, "the first player's pace", 15000).catch(() => {});
+  const seen = await app.js(`${firstPace} ?? "none"`);
+  report.check("an added column shows the value the command answers", seen === expected,
+    `${seen} for ${best.rows[0]?.name} (expected ${expected})`);
+  await app.shot("connect-column-added");
+
+  await app.js(`(${paceHead}.scrollIntoView({ block: "nearest", inline: "center" }), true)`);
+  await app.click(`${paceHead}.querySelector("button.sort")`, "the head of Pace");
+  const fastest = await ask({ by: "attribute.pace", ascending: false });
+  const top = shownAs(fastest.extra?.[0]?.[0]);
+  await app.waitFor(`${paceHead}.getAttribute("aria-sort") === "descending" && ${firstPace} === ${JSON.stringify(top)}`,
+    "the fastest first", 15000).catch(() => {});
+  const sortedSeen = await app.js(`${firstPace} ?? "none"`);
+  report.check("an added column's head sorts the list by it, the highest first",
+    sortedSeen === top && (await app.js(`${paceHead}.getAttribute("aria-sort")`)) === "descending",
+    `${sortedSeen} first (expected ${top}, ${fastest.rows[0]?.name})`);
+
+  await reset();
+  const back = await app.js(`!${paceHead} && localStorage.getItem(${JSON.stringify(PLAYER_LAYOUT)}) === null`);
+  report.check("Reset columns puts the list's own columns back", back);
+  if (kept !== null) {
+    await app.js(`(localStorage.setItem(${JSON.stringify(PLAYER_LAYOUT)}, ${JSON.stringify(kept)}), true)`);
+  }
   const ability = `${VIS}("table.grid thead th.col-ca")`;
   await app.click(`${ability}.querySelector("button.sort")`, "the CA header");
   await app.waitFor(`${ability}.getAttribute("aria-sort") === "descending"`, "the best current ability first");

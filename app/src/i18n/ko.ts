@@ -3872,5 +3872,12 @@ export const ko: Strings = {
     allSpeedsNormal: "성장 속도 모두 보통으로",
   },
 
+  tableColumns: {
+    menu: "열",
+    general: "일반",
+    reset: "열 초기화",
+    resize: (name: string) => `${name} 너비 조정`,
+  },
+
   errors,
 };

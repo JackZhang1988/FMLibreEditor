@@ -4600,6 +4600,18 @@ export const en = {
     allSpeedsNormal: "All speeds to normal",
   },
 
+  /** The columns of the player and staff lists, which the user moves, resizes, hides and adds (see columns.tsx). */
+  tableColumns: {
+    /** The button at the end of the head row that opens the menu of the columns: its hover note. */
+    menu: "Columns",
+    /** The heading of the columns every row has, first in the menu, over the attributes. */
+    general: "General",
+    /** At the end of the menu: the list's own columns again, at their own widths. */
+    reset: "Reset columns",
+    /** The handle on the right edge of a head cell, for assistive technology; `name` is the column's. */
+    resize: (name: string) => `Resize ${name}`,
+  },
+
   errors,
 };
 

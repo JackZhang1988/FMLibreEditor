@@ -4234,6 +4234,13 @@ export const ptPT: Strings = {
     allSpeedsNormal: "Todas as velocidades no normal",
   },
 
+  tableColumns: {
+    menu: "Colunas",
+    general: "Geral",
+    reset: "Repor colunas",
+    resize: (name: string) => `Redimensionar ${name}`,
+  },
+
   errors,
 };
 

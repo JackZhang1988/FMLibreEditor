@@ -1,28 +1,34 @@
 import { memo, useState } from "react";
-import { Ability } from "./Ability";
+import { sortName, STAFF_COLUMNS, STAFF_DEFAULT_COLUMNS, useTableLayout } from "./columns";
 import { ExportButton } from "./ExportDialog";
-import { formatDate } from "./format";
 import { useKept } from "./kept";
-import { jobLabel, profileText, staffListText } from "./labels";
+import { staffListText } from "./labels";
 import { ListBrowser, type ListRequest } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
-import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { restored, useSnapshot } from "./restore";
 import { SavedFilterControls } from "./SavedFilterControls";
 import { readStaffOrder, STAFF_FILTERS } from "./savedFilters";
-import { SortHeader } from "./SortHeader";
 import { countStaffFilters, readStaffFields, StaffFilterBar, toStaffFilter } from "./StaffFilters";
-import { employerOf, HumanBadge, StaffProfile } from "./StaffProfile";
-import type { StaffOrder, StaffSort, StaffSummary } from "./types";
+import { StaffProfile } from "./StaffProfile";
+import type { StaffOrder, StaffSummary } from "./types";
 
 const text = staffListText;
-const columns = text.columns;
 
 /** The order the headers show until one is clicked: the best first, as the search has them (the manager first). */
 const DEFAULT_ORDER: StaffOrder = { by: "currentAbility", ascending: false };
 
-/** The columns whose first click sorts from A to Z; the numbers start with the highest. */
-const FIRST_ASCENDING: ReadonlySet<StaffSort> = new Set<StaffSort>(["name", "nation", "club"]);
+/** The columns whose first click sorts from A to Z or from the earliest date; the numbers start with the highest. */
+const FIRST_ASCENDING: ReadonlySet<string> = new Set(["name", "nation", "club", "fullName", "contractExpires"]);
+
+/** Where the layout of the list's columns is kept (see columns.tsx). */
+const LAYOUT_KEY = "fmlibre.table.staff";
+
+/** The name of what the list is sorted by, as the line beside the search box says it. */
+function sortedName(by: StaffOrder["by"]): string {
+  return Object.prototype.hasOwnProperty.call(text.sortNames, by)
+    ? text.sortNames[by as keyof typeof text.sortNames]
+    : sortName(STAFF_COLUMNS, by);
+}
 
 interface StaffBrowserProps {
   version: number;
@@ -48,18 +54,11 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
   const filter = toStaffFilter(genderKnown ? fields : { ...fields, gender: "" }, kept);
   const filterCount = countStaffFilters(filter);
   const sorted = order ?? DEFAULT_ORDER;
-  const sortBy = (by: StaffSort) =>
-    setOrder({ by, ascending: sorted.by === by ? !sorted.ascending : FIRST_ASCENDING.has(by) });
-  const sortHeader = (by: StaffSort, className: string) => (
-    <SortHeader
-      by={by}
-      order={sorted}
-      onSort={sortBy}
-      label={columns[by]}
-      title={text.sortBy(text.sortNames[by])}
-      className={className}
-    />
-  );
+  const sortBy = (by: string) => {
+    const ascending = sorted.by === by ? !sorted.ascending : FIRST_ASCENDING.has(by);
+    setOrder({ by: by as StaffOrder["by"], ascending });
+  };
+  const layout = useTableLayout(LAYOUT_KEY, STAFF_COLUMNS, STAFF_DEFAULT_COLUMNS);
 
   return (
     <ListBrowser<StaffSummary>
@@ -71,7 +70,7 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
       active={active}
       placeholder={text.search}
       summary={(total) =>
-        text.summary(total, order && { by: text.sortNames[order.by], ascending: order.ascending })
+        text.summary(total, order && { by: sortedName(order.by), ascending: order.ascending })
       }
       empty={(query) => text.empty(query, filterCount > 0)}
       filterBar={
@@ -101,20 +100,7 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
         </>
       )}
       tableClass="staff-grid"
-      header={
-        <>
-          {sortHeader("name", "col-name")}
-          {sortHeader("age", "num col-age")}
-          <th className="col-job">{columns.job}</th>
-          {sortHeader("club", "col-club")}
-          {sortHeader("nation", "col-nation")}
-          <th className="col-born">{columns.born}</th>
-          {sortHeader("currentAbility", "num col-ca")}
-          {sortHeader("potentialAbility", "num col-pa")}
-          <th className="num col-uid">{columns.id}</th>
-        </>
-      }
-      cells={(s) => <StaffCells staff={s} />}
+      columns={{ layout, order: sorted, onSort: sortBy }}
       profile={(s, panel) => <StaffProfile member={s} version={panel.version} onClose={panel.onClose} />}
     />
   );
@@ -122,38 +108,3 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
 
 /** Drawn again only when what it is given changes, not whenever the app around it is. */
 export const StaffBrowser = memo(StaffBrowserView);
-
-function StaffCells({ staff: s }: { staff: StaffSummary }) {
-  return (
-    <>
-      {/* A row is one line: the hover text has the full name. */}
-      <td className="col-name" title={s.fullName && s.fullName !== s.name ? `${s.name}\n${s.fullName}` : s.name}>
-        <div className="name">
-          {s.name}
-          {s.isHuman && <HumanBadge />}
-        </div>
-      </td>
-      <td className="num col-age">{s.age ?? profileText.none}</td>
-      {/* A long job or club is cut short with an ellipsis (see App.css); the hover text has all of it. */}
-      <td className="col-job" title={s.job === null ? undefined : jobLabel(s.job)}>
-        {jobLabel(s.job)}
-      </td>
-      <td className="col-club" title={s.club ?? undefined}>
-        <WithPicture picture={<ClubLogo uid={s.clubUid} name={s.club} size={PICTURE_SIZE.rowLogo} open />}>
-          {employerOf(s) ?? <span className="muted">{profileText.none}</span>}
-        </WithPicture>
-      </td>
-      <td className="col-nation">
-        <WithPicture picture={<NationFlag uid={s.nationUid} />}>{s.nation ?? profileText.none}</WithPicture>
-      </td>
-      <td className="date col-born">{formatDate(s.dateOfBirth)}</td>
-      <td className="num col-ca">
-        <Ability value={s.currentAbility} />
-      </td>
-      <td className="num col-pa">
-        <Ability value={s.potentialAbility} />
-      </td>
-      <td className="num uid col-uid">{s.uid}</td>
-    </>
-  );
-}

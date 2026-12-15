@@ -3867,5 +3867,12 @@ export const ru: Strings = {
     allSpeedsNormal: "Все скорости к обычной",
   },
 
+  tableColumns: {
+    menu: "Столбцы",
+    general: "Общее",
+    reset: "Сбросить столбцы",
+    resize: (name: string) => `Изменить ширину: ${name}`,
+  },
+
   errors,
 };

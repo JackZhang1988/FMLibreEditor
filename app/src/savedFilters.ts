@@ -4,7 +4,7 @@
 // field by field, with a default for what is wrong. A list may also have ready-made filters, which the app comes with.
 
 import { useState } from "react";
-import { PLAYER_ATTRIBUTES } from "./AttributeFilters";
+import { PLAYER_ATTRIBUTES, STAFF_ATTRIBUTES } from "./AttributeFilters";
 import { isNumberText, readPersonFields, textOr, type PersonFilterFields } from "./FilterBar";
 import { intlLocale } from "./i18n";
 import { playerListText } from "./labels";
@@ -12,7 +12,7 @@ import { NO_PLAYER_FILTERS, POSITION_ORDER, type PlayerFilterFields } from "./Pl
 import { isRecord } from "./restore";
 import type { ColumnOrder } from "./SortHeader";
 import { NO_STAFF_FILTERS, readStaffFields, type StaffFilterFields } from "./StaffFilters";
-import type { PlayerOrder, PlayerSort, StaffOrder, StaffSort } from "./types";
+import type { PlayerColumnSort, PlayerOrder, PlayerSort, StaffColumnSort, StaffOrder, StaffSort } from "./types";
 
 /** The most filters a list keeps, and the longest name one has. */
 export const MAX_SAVED = 20;
@@ -74,6 +74,24 @@ const STAFF_SORTS: Record<StaffSort, true> = {
 
 const POSITION_KEYS: ReadonlySet<string> = new Set(POSITION_ORDER);
 
+/** The ids of the columns each list can add that sort it (see columns.tsx): a saved sort may be by one of them. */
+const attributeIds = (groups: readonly { keys: readonly string[] }[]) =>
+  groups.flatMap(({ keys }) => keys.map((key) => `attribute.${key}` as const));
+const PLAYER_COLUMN_SORTS: ReadonlySet<string> = new Set([
+  "fullName",
+  "height",
+  "wage",
+  "transferListed",
+  "loanListed",
+  ...attributeIds(PLAYER_ATTRIBUTES.groups),
+  ...POSITION_ORDER.map((key) => `position.${key}` as const),
+] satisfies PlayerColumnSort[]);
+const STAFF_COLUMN_SORTS: ReadonlySet<string> = new Set([
+  "fullName",
+  "contractExpires",
+  ...attributeIds(STAFF_ATTRIBUTES.groups),
+] satisfies StaffColumnSort[]);
+
 /** Trait bits as a stored value holds them: whole numbers 0–63 the game names a trait for, each at most once. */
 function readTraitBits(value: unknown): number[] {
   if (!Array.isArray(value)) {
@@ -122,12 +140,19 @@ export function readFields(value: unknown): PlayerFilterFields {
   };
 }
 
-/** The sort from a stored value, if it is one of `sorts`; the list's own order when it is missing or is not a sort. */
-function readSort<Sort extends string>(value: unknown, sorts: Record<Sort, true>): ColumnOrder<Sort> | null {
+/**
+ * The sort from a stored value, if it is one of `sorts` or by one of the added columns `columnSorts`; the list's own
+ * order when it is missing or is not a sort.
+ */
+function readSort<Sort extends string>(
+  value: unknown,
+  sorts: Record<string, true>,
+  columnSorts: ReadonlySet<string>,
+): ColumnOrder<Sort> | null {
   if (
     isRecord(value) &&
     typeof value.by === "string" &&
-    Object.prototype.hasOwnProperty.call(sorts, value.by) &&
+    (Object.prototype.hasOwnProperty.call(sorts, value.by) || columnSorts.has(value.by)) &&
     typeof value.ascending === "boolean"
   ) {
     return { by: value.by as Sort, ascending: value.ascending };
@@ -136,10 +161,11 @@ function readSort<Sort extends string>(value: unknown, sorts: Record<Sort, true>
 }
 
 /** The sort of the player list from a stored value. It also brings the sort back after the language was switched. */
-export const readOrder = (value: unknown): PlayerOrder | null => readSort(value, PLAYER_SORTS);
+export const readOrder = (value: unknown): PlayerOrder | null => readSort(value, PLAYER_SORTS, PLAYER_COLUMN_SORTS);
 
 /** The sort of the staff list, likewise. */
-export const readStaffOrder = (value: unknown): StaffOrder | null => readSort(value, STAFF_SORTS);
+export const readStaffOrder = (value: unknown): StaffOrder | null =>
+  readSort(value, STAFF_SORTS, STAFF_COLUMN_SORTS);
 
 /**
  * The wonderkids' filter: the oldest they are (as for the recipe that makes one, in recipes.rs) and the least potential

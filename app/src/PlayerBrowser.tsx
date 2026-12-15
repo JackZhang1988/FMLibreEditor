@@ -1,20 +1,17 @@
 import { memo, useState } from "react";
-import { Ability } from "./Ability";
+import { PLAYER_COLUMNS, PLAYER_DEFAULT_COLUMNS, sortName, useTableLayout } from "./columns";
 import { ComparisonTray } from "./Comparison";
 import { ExportButton } from "./ExportDialog";
-import { formatDate, formatMoney } from "./format";
 import { useKept } from "./kept";
-import { playerListText, positionLabel, profileText } from "./labels";
+import { playerListText } from "./labels";
 import { ListBrowser, type ListRequest } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
-import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { countFilters, PlayerFilterBar, toPlayerFilter, type PlayerFilterFields } from "./PlayerFilters";
 import { PlayerProfile } from "./PlayerProfile";
 import { restored, useSnapshot } from "./restore";
 import { SavedFilterControls } from "./SavedFilterControls";
 import { PLAYER_FILTERS, readFields, readOrder } from "./savedFilters";
-import { SortHeader } from "./SortHeader";
-import type { PlayerOrder, PlayerSort, PlayerSummary } from "./types";
+import type { PlayerOrder, PlayerSummary } from "./types";
 import type { Comparison } from "./useComparison";
 
 const text = playerListText;
@@ -23,10 +20,17 @@ const text = playerListText;
 const DEFAULT_ORDER: PlayerOrder = { by: "currentAbility", ascending: false };
 
 /** The columns whose first click sorts from A to Z or from the earliest date; the numbers start with the highest. */
-const FIRST_ASCENDING: ReadonlySet<PlayerSort> = new Set<PlayerSort>(["name", "nation", "club", "contractExpires"]);
+const FIRST_ASCENDING: ReadonlySet<string> = new Set(["name", "nation", "club", "contractExpires", "fullName"]);
 
-/** How many positions a row shows before the ellipsis; its hover text has all of them. */
-const POSITIONS_SHOWN = 3;
+/** Where the layout of the list's columns is kept (see columns.tsx). */
+const LAYOUT_KEY = "fmlibre.table.players";
+
+/** The name of what the list is sorted by, as the line beside the search box says it. */
+function sortedName(by: PlayerOrder["by"]): string {
+  return Object.prototype.hasOwnProperty.call(text.sortNames, by)
+    ? text.sortNames[by as keyof typeof text.sortNames]
+    : sortName(PLAYER_COLUMNS, by);
+}
 
 interface PlayerBrowserProps {
   version: number;
@@ -76,18 +80,11 @@ function PlayerBrowserView({
   );
   const filterCount = countFilters(filter);
   const sorted = order ?? DEFAULT_ORDER;
-  const sortBy = (by: PlayerSort) =>
-    setOrder({ by, ascending: sorted.by === by ? !sorted.ascending : FIRST_ASCENDING.has(by) });
-  const sortHeader = (by: PlayerSort, className?: string) => (
-    <SortHeader
-      by={by}
-      order={sorted}
-      onSort={sortBy}
-      label={text.columns[by]}
-      title={text.sortBy(text.sortNames[by])}
-      className={className}
-    />
-  );
+  const sortBy = (by: string) => {
+    const ascending = sorted.by === by ? !sorted.ascending : FIRST_ASCENDING.has(by);
+    setOrder({ by: by as PlayerOrder["by"], ascending });
+  };
+  const layout = useTableLayout(LAYOUT_KEY, PLAYER_COLUMNS, PLAYER_DEFAULT_COLUMNS);
 
   return (
     <ListBrowser<PlayerSummary>
@@ -99,7 +96,7 @@ function PlayerBrowserView({
       active={active}
       placeholder={text.search}
       summary={(total) =>
-        text.summary(total, order && { by: text.sortNames[order.by], ascending: order.ascending })
+        text.summary(total, order && { by: sortedName(order.by), ascending: order.ascending })
       }
       empty={(query) => text.empty(query, filterCount > 0)}
       filterBar={
@@ -132,51 +129,7 @@ function PlayerBrowserView({
       )}
       footer={<ComparisonTray comparison={comparison} />}
       tableClass="player-grid"
-      header={
-        <>
-          {sortHeader("name", "col-name")}
-          {sortHeader("age", "num col-age")}
-          <th className="col-positions">{text.columns.positions}</th>
-          {sortHeader("nation", "col-nation")}
-          {sortHeader("club", "col-club")}
-          {sortHeader("contractExpires", "col-contract")}
-          <th className="col-born">{text.columns.born}</th>
-          {sortHeader("currentAbility", "num col-ca")}
-          {sortHeader("potentialAbility", "num col-pa")}
-          {sortHeader("value", "num col-value")}
-          <th className="num col-uid">{text.columns.uid}</th>
-        </>
-      }
-      cells={(p) => (
-        <>
-          {/* A row is one line: the hover text has what a long name, nation or club is cut to, and the full name. */}
-          <td className="col-name" title={p.fullName && p.fullName !== p.name ? `${p.name}\n${p.fullName}` : p.name}>
-            <div className="name">{p.name}</div>
-          </td>
-          <td className="num col-age">{p.age ?? profileText.none}</td>
-          <PositionsCell positions={p.positions} />
-          <td className="col-nation" title={p.nation ?? undefined}>
-            <WithPicture picture={<NationFlag uid={p.nationUid} />}>{p.nation ?? profileText.none}</WithPicture>
-          </td>
-          <td className="col-club" title={p.club ?? undefined}>
-            <WithPicture picture={<ClubLogo uid={p.clubUid} name={p.club} size={PICTURE_SIZE.rowLogo} open />}>
-              {p.club ?? <span className="muted">{profileText.freeAgent}</span>}
-            </WithPicture>
-          </td>
-          <td className="date col-contract">{formatDate(p.contractExpires) || profileText.none}</td>
-          <td className="date col-born">{formatDate(p.dateOfBirth)}</td>
-          <td className="num col-ca">
-            <Ability value={p.currentAbility} />
-          </td>
-          <td className="num col-pa">
-            <Ability value={p.potentialAbility} />
-          </td>
-          <td className="num col-value">
-            {p.notForSale ? text.notForSale : p.value === null ? null : formatMoney(p.value)}
-          </td>
-          <td className="num uid col-uid">{p.uid}</td>
-        </>
-      )}
+      columns={{ layout, order: sorted, onSort: sortBy }}
       profile={(p, panel) => (
         <PlayerProfile player={p} version={panel.version} onClose={panel.onClose} comparison={comparison} />
       )}
@@ -186,17 +139,3 @@ function PlayerBrowserView({
 
 /** Drawn again only when what it is given changes, not whenever the app around it is. */
 export const PlayerBrowser = memo(PlayerBrowserView);
-
-/** The positions a player can play, best first: three at most, then an ellipsis; the hover text has all of them. */
-function PositionsCell({ positions }: { positions: readonly string[] }) {
-  if (positions.length === 0) {
-    return <td className="col-positions muted">{profileText.none}</td>;
-  }
-  const labels = positions.map(positionLabel);
-  return (
-    <td className="col-positions" title={labels.join(" ")}>
-      {labels.slice(0, POSITIONS_SHOWN).join(" ")}
-      {labels.length > POSITIONS_SHOWN && " …"}
-    </td>
-  );
-}

@@ -3902,5 +3902,12 @@ export const tr: Strings = {
     allSpeedsNormal: "Tüm hızları normale döndür",
   },
 
+  tableColumns: {
+    menu: "Sütunlar",
+    general: "Genel",
+    reset: "Sütunları sıfırla",
+    resize: (name: string) => `${name} sütununu boyutlandır`,
+  },
+
   errors,
 };

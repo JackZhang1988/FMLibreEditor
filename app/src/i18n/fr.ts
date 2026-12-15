@@ -4092,5 +4092,12 @@ export const fr: Strings = {
     allSpeedsNormal: "Tous les rythmes en normal",
   },
 
+  tableColumns: {
+    menu: "Colonnes",
+    general: "Général",
+    reset: "Réinitialiser les colonnes",
+    resize: (name: string) => `Redimensionner ${name}`,
+  },
+
   errors,
 };

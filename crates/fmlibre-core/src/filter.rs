@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::clubs::ClubSummary;
+use crate::columns::{PlayerColumn, StaffColumn};
 use crate::date::FmDate;
 use crate::details::{ATTRIBUTE_GROUPS, POSITIONS};
 use crate::players::{PLAYABLE_RATING, PlayerSummary};
@@ -398,9 +399,8 @@ fn foot_holds(foot: StrongFoot, attributes: &[u8]) -> bool {
     }
 }
 
-/// Columns the player list can be sorted by.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Columns the player list can be sorted by: those every row has, or one it can add (see [`PlayerColumn`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PlayerSort {
     #[default]
     CurrentAbility,
@@ -411,6 +411,31 @@ pub enum PlayerSort {
     Club,
     ContractExpires,
     Value,
+    Column(PlayerColumn),
+}
+
+impl<'de> Deserialize<'de> for PlayerSort {
+    /// A sort as the window names it: "currentAbility", "contractExpires", … or the id of an added column
+    /// ("attribute.pace", "height").
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let by = String::deserialize(deserializer)?;
+        Ok(match by.as_str() {
+            "currentAbility" => Self::CurrentAbility,
+            "potentialAbility" => Self::PotentialAbility,
+            "age" => Self::Age,
+            "name" => Self::Name,
+            "nation" => Self::Nation,
+            "club" => Self::Club,
+            "contractExpires" => Self::ContractExpires,
+            "value" => Self::Value,
+            other => Self::Column(PlayerColumn::parse(other).ok_or_else(|| unknown_sort::<D>(other))?),
+        })
+    }
+}
+
+/// What a sort no list knows fails with.
+fn unknown_sort<'de, D: Deserializer<'de>>(by: &str) -> D::Error {
+    serde::de::Error::custom(format!("unknown sort: {by}"))
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -433,6 +458,8 @@ pub fn sort_players(players: &mut [&PlayerSummary], order: PlayerOrder) {
         PlayerSort::Club => p.club.as_deref().map(SortKey::Text),
         PlayerSort::ContractExpires => p.contract_expires.map(|end| SortKey::Number(end.to_number())),
         PlayerSort::Value => known_value(p.transfer_value).map(|value| SortKey::Number(value.into())),
+        PlayerSort::Column(PlayerColumn::FullName) => p.full_name.as_deref().map(SortKey::Text),
+        PlayerSort::Column(column) => column.value(p).map(SortKey::Number),
     });
 }
 
@@ -512,9 +539,8 @@ impl StaffFilter {
     }
 }
 
-/// Columns the staff list can be sorted by.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Columns the staff list can be sorted by: those every row has, or one it can add (see [`StaffColumn`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum StaffSort {
     #[default]
     CurrentAbility,
@@ -523,6 +549,23 @@ pub enum StaffSort {
     Name,
     Nation,
     Club,
+    Column(StaffColumn),
+}
+
+impl<'de> Deserialize<'de> for StaffSort {
+    /// A sort as the window names it, as for [`PlayerSort`].
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let by = String::deserialize(deserializer)?;
+        Ok(match by.as_str() {
+            "currentAbility" => Self::CurrentAbility,
+            "potentialAbility" => Self::PotentialAbility,
+            "age" => Self::Age,
+            "name" => Self::Name,
+            "nation" => Self::Nation,
+            "club" => Self::Club,
+            other => Self::Column(StaffColumn::parse(other).ok_or_else(|| unknown_sort::<D>(other))?),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -542,6 +585,8 @@ pub fn sort_staff(staff: &mut [&StaffSummary], order: StaffOrder) {
         StaffSort::Name => Some(SortKey::Text(&s.name)),
         StaffSort::Nation => s.nation.as_deref().map(SortKey::Text),
         StaffSort::Club => s.club.as_deref().map(SortKey::Text),
+        StaffSort::Column(StaffColumn::FullName) => s.full_name.as_deref().map(SortKey::Text),
+        StaffSort::Column(column) => column.value(s).map(SortKey::Number),
     });
 }
 
@@ -1073,6 +1118,40 @@ mod tests {
         assert_eq!(names(&list), ["Zeki", "Ali", "Ünal"]);
         sort_staff(&mut list, by(StaffSort::Club, false));
         assert_eq!(names(&list), ["Ali", "Zeki", "Ünal"]);
+    }
+
+    #[test]
+    fn sorting_by_an_added_column_takes_its_id() {
+        let order = |json: &str| serde_json::from_str::<PlayerOrder>(json).unwrap();
+        let with_pace = |name, pace| {
+            let mut row = player(name, Some(25), 100, Some("X"), 1);
+            row.attributes[player_attribute("pace").unwrap()] = pace;
+            row
+        };
+        let (slow, fast, unplaced) = (with_pace("Slow", 8), with_pace("Fast", 19), with_pace("Unplaced", 0));
+        let mut list = [&slow, &unplaced, &fast];
+        // The window's first click on a number: the highest first; a rating the layout does not place goes last.
+        sort_players(&mut list, order(r#"{"by":"attribute.pace","ascending":false}"#));
+        assert_eq!(list.map(|p| p.name.as_str()), ["Fast", "Slow", "Unplaced"]);
+        sort_players(&mut list, order(r#"{"by":"attribute.pace","ascending":true}"#));
+        assert_eq!(list.map(|p| p.name.as_str()), ["Slow", "Fast", "Unplaced"]);
+        // A position rating, and the full name, a text.
+        let mut keeper = player("Keeper", Some(25), 100, Some("X"), 1);
+        keeper.position_ratings[0] = 20;
+        keeper.full_name = Some("Ángel Keeper".to_owned());
+        let mut striker = player("Striker", Some(25), 100, Some("X"), 20);
+        striker.full_name = Some("Bruno Striker".to_owned());
+        let mut list = [&striker, &keeper];
+        sort_players(&mut list, order(r#"{"by":"position.gk","ascending":false}"#));
+        assert_eq!(list.map(|p| p.name.as_str()), ["Keeper", "Striker"]);
+        sort_players(&mut list, order(r#"{"by":"fullName","ascending":false}"#));
+        assert_eq!(list.map(|p| p.name.as_str()), ["Striker", "Keeper"]);
+        // The sorts every row has keep their names; a sort no list knows is refused.
+        assert_eq!(order(r#"{"by":"value"}"#).by, PlayerSort::Value);
+        assert!(serde_json::from_str::<PlayerOrder>(r#"{"by":"attribute.nothing"}"#).is_err());
+        let staff_order = serde_json::from_str::<StaffOrder>(r#"{"by":"attribute.tactical","ascending":false}"#);
+        assert!(matches!(staff_order.unwrap().by, StaffSort::Column(StaffColumn::Attribute(_))));
+        assert!(serde_json::from_str::<StaffOrder>(r#"{"by":"attribute.pace"}"#).is_err());
     }
 
     #[test]

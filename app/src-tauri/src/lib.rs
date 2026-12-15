@@ -32,6 +32,7 @@ use fmlibre_core::{
     Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
     nations, secondary_nation_names, sort_players, sort_staff, timeline_values, trained_names,
 };
+use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
     substitution_rule,
@@ -5280,6 +5281,10 @@ fn normal_development(
 struct Page<T> {
     total: usize,
     rows: Vec<T>,
+    /// For each row, the values of the added columns the list asked for (see `fmlibre_core::player_extra`), one per
+    /// column in the order asked; left out when it asked for none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extra: Option<Vec<Vec<ColumnValue>>>,
 }
 
 /// The most rows a page asked for from an `offset` has: a list asks for the rows it scrolls to, a page at a time.
@@ -5334,14 +5339,14 @@ fn page<T: Listed + Clone>(
         && ask.offset.is_some()
     {
         let rows = order.uids.iter().skip(offset).take(limit).filter_map(|&uid| index.get(uid).cloned()).collect();
-        return Page { total: order.uids.len(), rows };
+        return Page { total: order.uids.len(), rows, extra: None };
     }
     let mut hits = index.search(query);
     hits.retain(|item| keep(item));
     sort(&mut hits);
     let rows = hits.iter().skip(offset).take(limit).map(|&item| item.clone()).collect();
     *kept = Some(KeptOrder { asked: ask.asked, stamp: ask.stamp, uids: hits.iter().map(|item| item.uid()).collect() });
-    Page { total: hits.len(), rows }
+    Page { total: hits.len(), rows, extra: None }
 }
 
 /// What a command reports when it fails: a code the window says in its own language, the
@@ -5597,9 +5602,9 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
     .await?
 }
 
-/// Players matching `query`, highest current ability first; at most `limit` rows from `offset` on (see `page`). Off the
-/// window's thread, as a search is asked while typing: a record being taken in the background must not hold the window
-/// up while it waits.
+/// Players matching `query`, highest current ability first; at most `limit` rows from `offset` on (see `page`), with
+/// the values of the added `columns` the list shows (see `Page::extra`). Off the window's thread, as a search is asked
+/// while typing: a record being taken in the background must not hold the window up while it waits.
 #[tauri::command]
 async fn search_players(
     app: tauri::AppHandle,
@@ -5608,6 +5613,7 @@ async fn search_players(
     offset: Option<usize>,
     filter: Option<PlayerListFilter>,
     order: Option<PlayerOrder>,
+    columns: Option<Vec<String>>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
         let state = app.state::<AppState>();
@@ -5618,7 +5624,7 @@ async fn search_players(
         let ask =
             PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.players.changes()));
         let mut kept = connection.orders.remove("search_players");
-        let found = page(
+        let mut found = page(
             &mut kept,
             ask,
             &connection.players,
@@ -5631,13 +5637,15 @@ async fn search_players(
             },
         );
         connection.keep_order("search_players", kept);
+        found.extra = columns.filter(|ids| !ids.is_empty()).map(|ids| player_extra(&found.rows, &ids));
         Ok(found)
     })
     .await?
 }
 
 /// Staff matching `query`, the human manager first, then by current ability, unless `order` sorts them otherwise; at
-/// most `limit` rows from `offset` on (see `page`). Off the window's thread, as in `search_players`.
+/// most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list shows (see
+/// `Page::extra`). Off the window's thread, as in `search_players`.
 #[tauri::command]
 async fn search_staff(
     app: tauri::AppHandle,
@@ -5646,6 +5654,7 @@ async fn search_staff(
     offset: Option<usize>,
     filter: Option<StaffFilter>,
     order: Option<StaffOrder>,
+    columns: Option<Vec<String>>,
 ) -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
         let state = app.state::<AppState>();
@@ -5655,7 +5664,7 @@ async fn search_staff(
         let ask =
             PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.staff.changes()));
         let mut kept = connection.orders.remove("search_staff");
-        let found = page(
+        let mut found = page(
             &mut kept,
             ask,
             &connection.staff,
@@ -5668,6 +5677,7 @@ async fn search_staff(
             },
         );
         connection.keep_order("search_staff", kept);
+        found.extra = columns.filter(|ids| !ids.is_empty()).map(|ids| staff_extra(&found.rows, &ids));
         Ok(found)
     })
     .await?

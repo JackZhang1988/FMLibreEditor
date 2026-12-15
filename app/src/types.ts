@@ -841,6 +841,8 @@ export interface StaffSummary {
 export interface StaffPage {
   total: number;
   rows: StaffSummary[];
+  /** The values of the added columns asked for (see `ExtraValues`). */
+  extra?: (number | null)[][];
 }
 
 export interface StaffTeam {
@@ -942,6 +944,11 @@ export interface PlayerSummary {
 export interface PlayerPage {
   total: number;
   rows: PlayerSummary[];
+  /**
+   * For each row, the values of the added columns the search was asked for in `columns`, one per id in that order: a
+   * number, or null where the game has none. Missing when none were asked for.
+   */
+  extra?: (number | null)[][];
 }
 
 /** A nation the nation field of a player or member of staff can be set to. */
@@ -1036,9 +1043,22 @@ export type PlayerSort =
   | "contractExpires"
   | "value";
 
+/**
+ * A column the player list can add that it can be sorted by (see columns.tsx): its id, which for an attribute or a
+ * position rating is the key `edit_fields` gives it.
+ */
+export type PlayerColumnSort =
+  | "fullName"
+  | "height"
+  | "wage"
+  | "transferListed"
+  | "loanListed"
+  | `attribute.${string}`
+  | `position.${string}`;
+
 /** Sort order for `search_players`; without one, results are by current ability, highest first. */
 export interface PlayerOrder {
-  by: PlayerSort;
+  by: PlayerSort | PlayerColumnSort;
   ascending: boolean;
 }
 
@@ -1054,9 +1074,12 @@ export interface StaffFilter extends PersonFilter {
 
 export type StaffSort = "currentAbility" | "potentialAbility" | "age" | "name" | "nation" | "club";
 
+/** A column the staff list can add that it can be sorted by (see columns.tsx), as for `PlayerColumnSort`. */
+export type StaffColumnSort = "fullName" | "contractExpires" | `attribute.${string}`;
+
 /** Sort order for `search_staff`; without one, the human manager comes first, then the highest current ability. */
 export interface StaffOrder {
-  by: StaffSort;
+  by: StaffSort | StaffColumnSort;
   ascending: boolean;
 }
 

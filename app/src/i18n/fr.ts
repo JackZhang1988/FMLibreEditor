@@ -835,6 +835,8 @@ export const fr: Strings = {
 
   profile: {
     close: "Fermer le profil",
+    addFavourite: "Ajouter aux favoris",
+    removeFavourite: "Retirer des favoris",
     loading: "Chargement du profil…",
     resize: "Redimensionner le panneau du profil",
     resizeHint: "Faites glisser pour élargir ou rétrécir le panneau\u00a0; double-cliquez pour le réinitialiser",
@@ -1140,6 +1142,10 @@ export const fr: Strings = {
       clear: "Effacer",
       any: "Tous",
       position: "Poste",
+      show: "Afficher",
+      everyone: "Tout le monde",
+      favourites: "Favoris",
+      recent: "Ouverts récemment",
       gender: "Sexe",
       men: "Hommes",
       women: "Femmes",
@@ -3767,6 +3773,8 @@ export const fr: Strings = {
     placeholder: "Rechercher des joueurs, du staff, des clubs ou des commandes",
     placeholderCommands: "Rechercher une commande",
     commands: "Commandes",
+    recent: "Ouverts récemment",
+    favourites: "Favoris",
     goTo: (list: string) => `Aller à ${list}`,
     searchList: "Rechercher dans cette liste",
     editProfile: "Modifier ce profil",

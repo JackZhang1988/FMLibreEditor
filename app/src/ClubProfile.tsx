@@ -4,6 +4,7 @@ import { freezeMoney, frozenClubs, renameStadium, stadiumName } from "./editing"
 import { converts, inCurrency } from "./currency";
 import { describeError, formatMoney, formatNumber } from "./format";
 import { InfoTip } from "./InfoTip";
+import { useKeptProfile } from "./kept";
 import { LeaguePrizesGroup } from "./LeaguePrizes";
 import { SponsorshipsGroup } from "./Sponsorships";
 import {
@@ -77,6 +78,7 @@ interface ClubProfileProps {
 export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileProps) {
   const loaded = useProfileDetails<ClubDetails>("club_details", club.uid, version);
   const editing = useProfileEditing("club", club.uid);
+  const favourite = useKeptProfile("club", club.uid);
   const base = useId();
   const details = loaded?.details;
   const info: ClubSummary = details ?? club;
@@ -114,6 +116,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
           </EditableValue>
         </div>
       }
+      favourite={favourite}
       actions={
         // Only while the club is read, not edited, and can be written to: the recipes write to it themselves.
         details && editing.editable && !locked && <RecipeMenu entity="club" uid={club.uid} name={info.name} />

@@ -1,13 +1,15 @@
 // The filter bar of the player and staff lists: a button that shows or hides the filters, with how many are in effect,
-// and Clear. Under it, the filters the two lists share (whom to show, age, abilities, nation, club, contract end and
-// attributes), between which each list puts its own (see PlayerFilters.tsx and StaffFilters.tsx).
+// and Clear. Under it, the filters the two lists share (whom to show, favourites or the profiles opened last, age,
+// abilities, nation, club, contract end and attributes), between which each list puts its own (see PlayerFilters.tsx
+// and StaffFilters.tsx).
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { readAttributeRows, toAttributeBounds, type AttributeChoices, type AttributeRow } from "./AttributeFilters";
 import { formatDate } from "./format";
+import { keptOf } from "./kept";
 import { playerListText } from "./labels";
 import { SuggestInput, type SuggestSource } from "./Suggest";
-import type { FmDate, PersonFilter } from "./types";
+import type { Entity, FmDate, KeptLists, PersonFilter } from "./types";
 
 const text = playerListText.filters;
 
@@ -18,8 +20,12 @@ const ABILITY_RANGE = { min: 1, max: 200 };
 /** Whom the list shows: everyone (""), only men, or only women. */
 export type Gender = "" | "men" | "women";
 
+/** Whom else the list keeps to: everyone (""), the career's favourites, or those whose profiles were opened last. */
+export type Only = "" | "favourites" | "recent";
+
 /** The filters both lists have, as their inputs hold them: an empty string is no filter. */
 export interface PersonFilterFields {
+  only: Only;
   gender: Gender;
   minAge: string;
   maxAge: string;
@@ -35,6 +41,7 @@ export interface PersonFilterFields {
 }
 
 export const NO_PERSON_FILTERS: PersonFilterFields = {
+  only: "",
   gender: "",
   minAge: "",
   maxAge: "",
@@ -63,9 +70,22 @@ export function toFmDate(input: string): FmDate | undefined {
   return match ? { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) } : undefined;
 }
 
-/** What the shared inputs ask for; a field with nothing in it is left out. */
-export function toPersonFilter(fields: PersonFilterFields): PersonFilter {
+/**
+ * The people `only` keeps a list of `kind` to, from the career's lists; nothing while it keeps to no one in particular.
+ * An empty list is nobody, and is sent as it is. The UIDs are sorted: opening a profile again reorders the profiles
+ * opened last without changing whom the list holds, and must not make it search again.
+ */
+export function onlyList(only: Only, kept: KeptLists, kind: Entity): number[] | undefined {
+  if (only === "") {
+    return undefined;
+  }
+  return [...keptOf(only === "favourites" ? kept.favourites : kept.recent, kind)].sort((a, b) => a - b);
+}
+
+/** What the shared inputs ask for; a field with nothing in it is left out. `kept` holds the lists `only` picks from. */
+export function toPersonFilter(fields: PersonFilterFields, kept: KeptLists, kind: Entity): PersonFilter {
   return {
+    uids: onlyList(fields.only, kept, kind),
     women: fields.gender === "" ? undefined : fields.gender === "women",
     minAge: whole(fields.minAge, AGE_RANGE),
     maxAge: whole(fields.maxAge, AGE_RANGE),
@@ -86,6 +106,7 @@ export function toPersonFilter(fields: PersonFilterFields): PersonFilter {
  */
 export function countPersonFilters(filter: PersonFilter): number {
   const single = [
+    filter.uids,
     filter.women,
     filter.minAge ?? filter.maxAge,
     filter.minCurrentAbility ?? filter.maxCurrentAbility,
@@ -118,6 +139,7 @@ export function textOr(value: unknown, fallback: string, fits: (text: string) =>
 export function readPersonFields(given: Record<string, unknown>, choices: AttributeChoices): PersonFilterFields {
   const none = NO_PERSON_FILTERS;
   return {
+    only: given.only === "favourites" || given.only === "recent" ? given.only : none.only,
     gender: given.gender === "men" || given.gender === "women" ? given.gender : none.gender,
     minAge: textOr(given.minAge, none.minAge, isNumberText),
     maxAge: textOr(given.maxAge, none.maxAge, isNumberText),
@@ -158,6 +180,13 @@ export function rangeLabel(min: string, max: string): string {
  */
 export function personChips(fields: PersonFilterFields, onChange: (fields: PersonFilterFields) => void): FilterChip[] {
   const chips: FilterChip[] = [];
+  if (fields.only !== "") {
+    chips.push({
+      key: "only",
+      label: fields.only === "favourites" ? text.favourites : text.recent,
+      remove: () => onChange({ ...fields, only: "" }),
+    });
+  }
   if (fields.gender !== "") {
     chips.push({
       key: "gender",
@@ -374,6 +403,20 @@ export function GenderInput({ value, onChange }: InputProps<Gender>) {
         <option value="">{text.any}</option>
         <option value="men">{text.men}</option>
         <option value="women">{text.women}</option>
+      </select>
+    </label>
+  );
+}
+
+/** Whom else to show: everyone, the career's favourites, or those whose profiles were opened last. */
+export function ShowInput({ value, onChange }: InputProps<Only>) {
+  return (
+    <label className="filter-field">
+      <span>{text.show}</span>
+      <select className="show-select" value={value} onChange={(e) => onChange(e.currentTarget.value as Only)}>
+        <option value="">{text.everyone}</option>
+        <option value="favourites">{text.favourites}</option>
+        <option value="recent">{text.recent}</option>
       </select>
     </label>
   );

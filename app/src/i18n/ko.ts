@@ -768,6 +768,8 @@ export const ko: Strings = {
 
   profile: {
     close: "프로필 닫기",
+    addFavourite: "즐겨찾기에 추가",
+    removeFavourite: "즐겨찾기에서 제거",
     loading: "프로필 불러오는 중…",
     resize: "프로필 패널 크기 조절",
     resizeHint: "드래그하여 패널 너비를 조절합니다. 더블 클릭하면 원래 크기로 돌아갑니다",
@@ -1055,6 +1057,10 @@ export const ko: Strings = {
       clear: "지우기",
       any: "전체",
       position: "포지션",
+      show: "표시",
+      everyone: "전체",
+      favourites: "즐겨찾기",
+      recent: "최근 연 항목",
       gender: "성별",
       men: "남자",
       women: "여자",
@@ -3550,6 +3556,8 @@ export const ko: Strings = {
     placeholder: "선수, 스태프, 구단, 명령 검색",
     placeholderCommands: "명령 검색",
     commands: "명령",
+    recent: "최근 연 항목",
+    favourites: "즐겨찾기",
     goTo: (list: string) => `${list} 탭으로 이동`,
     searchList: "이 목록에서 검색",
     editProfile: "이 프로필 편집",

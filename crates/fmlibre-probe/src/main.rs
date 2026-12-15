@@ -4286,6 +4286,7 @@ impl PlayerFilterArgs {
             women: (self.women || self.men).then_some(self.women),
             made_by_game: (self.newgens || self.no_newgens).then_some(self.newgens),
             attributes,
+            uids: None,
         };
         let by = match self.sort.as_deref() {
             None => return Ok((filter, None)),

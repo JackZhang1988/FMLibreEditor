@@ -2581,6 +2581,20 @@ input::placeholder {
   stroke-linecap: round;
 }
 
+/* The star of a profile, beside its close button: outlined while it is not a favourite, filled while it is. */
+.favourite-star svg {
+  stroke-linejoin: round;
+}
+
+.favourite-star[aria-pressed="true"],
+.favourite-star[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.favourite-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
 /* Current and potential ability, large, side by side: the two numbers a player reads first. */
 .profile-abilities {
   display: grid;

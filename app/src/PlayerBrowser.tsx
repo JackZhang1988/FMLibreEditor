@@ -3,6 +3,7 @@ import { Ability } from "./Ability";
 import { ComparisonTray } from "./Comparison";
 import { ExportButton } from "./ExportDialog";
 import { formatDate, formatMoney } from "./format";
+import { useKept } from "./kept";
 import { playerListText, positionLabel, profileText } from "./labels";
 import { ListBrowser, type ListRequest } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
@@ -59,14 +60,20 @@ function PlayerBrowserView({
   useSnapshot("playerFields", () => fields);
   useSnapshot("playerOrder", () => order);
 
+  // The career's favourites and the profiles it opened last: the list asks again when they change while Show keeps to
+  // one of them.
+  const kept = useKept();
   // Where the layout cannot tell women from men, or the game's players from the database's, the bar offers no such
   // choice, and a saved filter that made one is taken without it. The same for hiding a club when the user runs none.
-  const filter = toPlayerFilter({
-    ...fields,
-    gender: genderKnown ? fields.gender : "",
-    newgens: madeByGameKnown ? fields.newgens : "",
-    hideOwnClub: ownsClubs && fields.hideOwnClub,
-  });
+  const filter = toPlayerFilter(
+    {
+      ...fields,
+      gender: genderKnown ? fields.gender : "",
+      newgens: madeByGameKnown ? fields.newgens : "",
+      hideOwnClub: ownsClubs && fields.hideOwnClub,
+    },
+    kept,
+  );
   const filterCount = countFilters(filter);
   const sorted = order ?? DEFAULT_ORDER;
   const sortBy = (by: PlayerSort) =>

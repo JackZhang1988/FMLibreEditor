@@ -14,6 +14,7 @@ import {
   personChips,
   rangeLabel,
   RangeInputs,
+  ShowInput,
   TextInput,
   toPersonFilter,
   whole,
@@ -23,7 +24,7 @@ import {
 import { currencySymbol, formatMoney } from "./format";
 import { playerListText, POSITION_LABELS, profileText, type PositionKey } from "./labels";
 import { Picker, SuggestInput, type Suggestion } from "./Suggest";
-import type { PlayerFilter } from "./types";
+import type { KeptLists, PlayerFilter } from "./types";
 
 const text = playerListText.filters;
 
@@ -108,11 +109,11 @@ function heightBound(typed: string): number | undefined {
 /** A trait row before its trait is picked: it filters nothing. */
 export const NO_TRAIT = -1;
 
-/** The filter the inputs ask for; a field with nothing in it is left out. */
-export function toPlayerFilter(fields: PlayerFilterFields): PlayerFilter {
+/** The filter the inputs ask for; a field with nothing in it is left out. `kept` holds the lists `only` picks from. */
+export function toPlayerFilter(fields: PlayerFilterFields, kept: KeptLists): PlayerFilter {
   const traits = fields.traits.filter((bit) => bit !== NO_TRAIT);
   const filter: PlayerFilter = {
-    ...toPersonFilter(fields),
+    ...toPersonFilter(fields, kept, "player"),
     position: fields.position || undefined,
     nationSecondary: fields.nationSecondary || undefined,
     minValue: valueBound(fields.minValue),
@@ -436,6 +437,7 @@ export function PlayerFilterBar({
         />
         <TextInput label={text.club} suggest="clubs" {...input("club")} />
         <ContractEndInput {...input("contractExpiresBy")} />
+        <ShowInput {...input("only")} />
       </div>
     </FilterBar>
   );

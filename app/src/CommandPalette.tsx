@@ -5,7 +5,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { call } from "./api";
+import { clubsByUid, playersByUid, staffByUid } from "./editing";
 import { describeError, fold } from "./format";
+import { keptOf, recentMixed, useKept } from "./kept";
 import {
   clubListText,
   jobLabel,
@@ -30,6 +32,16 @@ const SEARCH_DELAY = 150;
 
 /** How many positions a player's line shows. */
 const POSITIONS_SHOWN = 3;
+
+/** How many profiles opened last, and how many favourites, the box lists while nothing is typed. */
+const RECENT_SHOWN = 5;
+const FAVOURITES_SHOWN = 8;
+
+/** What the box lists above the commands while nothing is typed: the profiles opened last, and the favourites. */
+interface KeptRows {
+  recent: Found[];
+  favourites: Found[];
+}
 
 /** Something the app can do, as the palette lists it. */
 export interface Command {
@@ -238,12 +250,69 @@ export function CommandPalette({ commands, connected, onRun, onOpen, onShowAll, 
   const [active, setActive] = useState(0);
   const term = query.trim();
   const searching = connected && term !== "";
+  // The lists as they were when the box opened: their rows are asked once, then.
+  const keptLists = useKept();
+  const keptAtOpen = useRef(keptLists);
+  const [kept, setKept] = useState<KeptRows | null>(null);
 
   useModal(box, true, onClose);
 
   useEffect(() => {
     input.current?.focus();
   }, []);
+
+  // The rows of the profiles opened last and of the favourites; until they are there, the box lists the commands only.
+  useEffect(() => {
+    if (!connected) {
+      return;
+    }
+    let cancelled = false;
+    const { recent, favourites } = keptAtOpen.current;
+    const opened = recentMixed(recent, Number.POSITIVE_INFINITY);
+    const asked = (kind: FoundKind) => [
+      ...new Set([
+        ...opened.filter((one) => one.kind === kind).map((one) => one.uid),
+        ...keptOf(favourites, kind).slice(0, FAVOURITES_SHOWN),
+      ]),
+    ];
+    Promise.all([playersByUid(asked("player")), staffByUid(asked("staff")), clubsByUid(asked("club"))]).then(
+      ([players, staff, clubs]) => {
+        if (cancelled) {
+          return;
+        }
+        const rows = {
+          player: new Map(players.map((row) => [row.uid, row])),
+          staff: new Map(staff.map((row) => [row.uid, row])),
+          club: new Map(clubs.map((row) => [row.uid, row])),
+        };
+        const found = ({ kind, uid }: { kind: FoundKind; uid: number }): Found[] => {
+          const player = kind === "player" ? rows.player.get(uid) : undefined;
+          const member = kind === "staff" ? rows.staff.get(uid) : undefined;
+          const club = kind === "club" ? rows.club.get(uid) : undefined;
+          return player
+            ? [{ kind: "player", row: player }]
+            : member
+              ? [{ kind: "staff", row: member }]
+              : club
+                ? [{ kind: "club", row: club }]
+                : [];
+        };
+        const marked = (["player", "staff", "club"] as const).flatMap((kind) =>
+          keptOf(favourites, kind).map((uid) => ({ kind, uid })),
+        );
+        setKept({
+          recent: opened.flatMap(found).slice(0, RECENT_SHOWN),
+          favourites: marked.flatMap(found).slice(0, FAVOURITES_SHOWN),
+        });
+      },
+      () => {
+        // The commands are there all the same.
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [connected]);
 
   // The three lists are asked a moment after the last key; an answer that comes after the text changed is dropped.
   useEffect(() => {
@@ -282,6 +351,21 @@ export function CommandPalette({ commands, connected, onRun, onOpen, onShowAll, 
 
   const sections = useMemo(() => {
     const built: Section[] = [];
+    // With nothing typed: the profiles opened last and the favourites, above the commands.
+    if (connected && term === "" && kept !== null) {
+      const lines = (key: string, heading: string, found: Found[]) => {
+        if (found.length > 0) {
+          const items: Item[] = found.map((one) => ({
+            type: "found",
+            key: `${key}-${one.kind}-${one.row.uid}`,
+            found: one,
+          }));
+          built.push({ key, heading, items });
+        }
+      };
+      lines("recent", text.recent, kept.recent);
+      lines("favourites", text.favourites, kept.favourites);
+    }
     const matching = commands.filter(
       (command) => (term !== "" || !command.typedOnly) && matchesCommand(command.label, term),
     );
@@ -312,7 +396,7 @@ export function CommandPalette({ commands, connected, onRun, onOpen, onShowAll, 
       people("club", shown.clubs, (row) => ({ kind: "club", row }));
     }
     return built;
-  }, [commands, term, shown]);
+  }, [commands, term, shown, connected, kept]);
 
   const items = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   // The line Enter picks: the one the arrows or the pointer chose, or the last one when the list has grown shorter.

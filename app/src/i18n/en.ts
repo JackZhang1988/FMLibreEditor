@@ -663,6 +663,9 @@ export const en = {
 
   profile: {
     close: "Close profile",
+    /** The star in the header of a player's, a member of staff's or a club's profile: its note, off and on. */
+    addFavourite: "Add to favourites",
+    removeFavourite: "Remove from favourites",
     loading: "Loading profile…",
     /** The handle on the left edge of the panel. */
     resize: "Resize the profile panel",
@@ -1025,6 +1028,14 @@ export const en = {
       /** The entry of the position select that is no filter. */
       any: "Any",
       position: "Position",
+      /**
+       * The select that keeps the list to the career's favourites or to the profiles opened last: its name, and its
+       * choices. The last two also name the ready-made filters that do the same, and the chip.
+       */
+      show: "Show",
+      everyone: "Everyone",
+      favourites: "Favourites",
+      recent: "Recently opened",
       /** Whom the list shows: the select's name, and its choices after `any`. */
       gender: "Gender",
       men: "Men",
@@ -4256,6 +4267,9 @@ export const en = {
     placeholderCommands: "Search commands",
     /** The heading over the commands; the names of the lists head the people and the clubs found. */
     commands: "Commands",
+    /** The headings over the profiles opened last and the favourites, above the commands while nothing is typed. */
+    recent: "Recently opened",
+    favourites: "Favourites",
     /** The command that shows one of the app's lists; `list` is the name of its tab. */
     goTo: (list: string) => `Go to ${list}`,
     /** The command that puts the caret in the search box of the list on show. */

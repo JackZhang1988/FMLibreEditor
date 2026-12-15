@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { PLAYER_ATTRIBUTES } from "./AttributeFilters";
-import { isNumberText, readPersonFields, textOr } from "./FilterBar";
+import { isNumberText, readPersonFields, textOr, type PersonFilterFields } from "./FilterBar";
 import { intlLocale } from "./i18n";
 import { playerListText } from "./labels";
 import { NO_PLAYER_FILTERS, POSITION_ORDER, type PlayerFilterFields } from "./PlayerFilters";
@@ -148,6 +148,18 @@ export const readStaffOrder = (value: unknown): StaffOrder | null => readSort(va
 const WONDERKID_AGE = 21;
 const WONDERKID_POTENTIAL = 150;
 
+/**
+ * The ready-made filters that keep a list to the career's favourites, and to those whose profiles were opened last:
+ * every other field empty, in the list's own order.
+ */
+function keptFilters<Fields extends PersonFilterFields, Order>(none: Fields): ReadyFilter<Fields, Order>[] {
+  const text = playerListText.filters;
+  return [
+    { key: "favourites", name: text.favourites, fields: { ...none, only: "favourites" }, order: null },
+    { key: "recent", name: text.recent, fields: { ...none, only: "recent" }, order: null },
+  ];
+}
+
 /** The ready-made filters of the player list: the young players with the highest potential first. */
 const PLAYER_READY: readonly ReadyFilter<PlayerFilterFields, PlayerOrder>[] = [
   {
@@ -156,6 +168,7 @@ const PLAYER_READY: readonly ReadyFilter<PlayerFilterFields, PlayerOrder>[] = [
     fields: { ...NO_PLAYER_FILTERS, maxAge: String(WONDERKID_AGE), minPotentialAbility: String(WONDERKID_POTENTIAL) },
     order: { by: "potentialAbility", ascending: false },
   },
+  ...keptFilters<PlayerFilterFields, PlayerOrder>(NO_PLAYER_FILTERS),
 ];
 
 export const PLAYER_FILTERS: SavedFilterKind<PlayerFilterFields, PlayerOrder> = {
@@ -169,7 +182,7 @@ export const PLAYER_FILTERS: SavedFilterKind<PlayerFilterFields, PlayerOrder> = 
 export const STAFF_FILTERS: SavedFilterKind<StaffFilterFields, StaffOrder> = {
   storageKey: "fmlibre.savedStaffFilters",
   none: NO_STAFF_FILTERS,
-  ready: [],
+  ready: keptFilters<StaffFilterFields, StaffOrder>(NO_STAFF_FILTERS),
   readFields: readStaffFields,
   readOrder: readStaffOrder,
 };

@@ -86,6 +86,8 @@ interface ProfileFrameProps {
   side?: ReactNode;
   /** Buttons before Edit in the header, e.g. the player's Compare button. */
   actions?: ReactNode;
+  /** The star beside the close button: whether the profile is a favourite, and what a click on it does. */
+  favourite?: { on: boolean; onToggle: () => void };
   /** Between the header and the body, so that it stays in view while the body scrolls: the tabs of a club. */
   tabs?: ReactNode;
   /** For a body that holds a table, such as a club's squad: the panel takes more of the window than a profile does. */
@@ -114,7 +116,7 @@ interface ProfileFrameProps {
 export function ProfileFrame(props: ProfileFrameProps) {
   const { picture, name, fullName, badge, meta, vitals, currentAbility, potentialAbility } = props;
   const { side, actions, tabs, wide, modal = false, loaded, onClose, editing, children } = props;
-  const { abilityNote, abilityEditNote } = props;
+  const { abilityNote, abilityEditNote, favourite } = props;
   const closeProfile = editing ? () => editing.guardClose(onClose) : onClose;
   const onEscape = editing ? () => editing.escape(onClose) : onClose;
   const panelWidth = usePanelWidth(wide ? "wide" : "profile");
@@ -180,6 +182,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
             <div className="profile-actions">
               {actions}
               {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
+              {favourite && <FavouriteStar {...favourite} />}
               <button
                 className="icon-button"
                 onClick={closeProfile}
@@ -230,6 +233,25 @@ export function ProfileFrame(props: ProfileFrameProps) {
         {editing && <EditBar editing={editing} />}
       </section>
     </SessionContext.Provider>
+  );
+}
+
+/** The star in a profile's header: a click makes the profile a favourite, another takes it out. */
+function FavouriteStar({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const tip = on ? profileText.removeFavourite : profileText.addFavourite;
+  return (
+    <button
+      type="button"
+      className="icon-button favourite-star"
+      aria-pressed={on}
+      aria-label={tip}
+      data-tip={tip}
+      onClick={onToggle}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="m10 2.5 2.3 4.7 5.2.8-3.8 3.6.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.6 5.2-.8z" />
+      </svg>
+    </button>
   );
 }
 

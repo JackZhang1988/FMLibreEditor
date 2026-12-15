@@ -7,6 +7,7 @@ import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
 import { keepPlaying, keepWorking } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
+import { useKeptProfile } from "./kept";
 import { ATTRIBUTE_LABELS, editText, profileText, progressText, type AttributeKey } from "./labels";
 import { MedicalGroup } from "./MedicalGroup";
 import { MoveButton } from "./MoveDialog";
@@ -110,6 +111,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
   // The records the app keeps of the career: read by themselves, so that the profile does not wait for them.
   const progress = useProfileDetails<PlayerProgress>("player_progress", player.uid, version);
   const editing = useProfileEditing("player", player.uid);
+  const favourite = useKeptProfile("player", player.uid);
   const base = useId();
   const [tab, setTab] = useState<PlayerTab>(lastTab);
   const select = (next: PlayerTab) => {
@@ -166,6 +168,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
       onClose={onClose}
       editing={editing}
       modal={modal}
+      favourite={favourite}
       actions={
         <>
           {/* Only while the profile is read, not edited. The Transfer dialog starts from his contract, so its button

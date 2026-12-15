@@ -254,6 +254,13 @@ pub struct PlayerFilter {
     pub made_by_game: Option<bool>,
     /// Bounds on attributes, every one of which must hold.
     pub attributes: Vec<AttributeBound>,
+    /// Only the players with these UIDs, e.g. the user's favourites; an empty list matches no one.
+    pub uids: Option<Vec<u32>>,
+}
+
+/// Whether `uid` is among `uids`, where the filter asks for some; every UID is when it does not.
+fn among(uids: Option<&[u32]>, uid: u32) -> bool {
+    uids.is_none_or(|uids| uids.contains(&uid))
 }
 
 /// A player's stronger foot, as his two foot ratings tell it.
@@ -318,6 +325,7 @@ impl PlayerFilter {
         };
         let height_known = p.height_cm > 0;
         position
+            && among(self.uids.as_deref(), p.uid)
             && PersonFilter::of_player(self).matches(PersonFields::of_player(p), &PLAYER_ATTRIBUTES)
             && self.min_height.is_none_or(|min| height_known && p.height_cm >= min)
             && self.max_height.is_none_or(|max| height_known && p.height_cm <= max)
@@ -491,11 +499,14 @@ pub struct StaffFilter {
     pub women: Option<bool>,
     /// Bounds on attributes, every one of which must hold.
     pub attributes: Vec<AttributeBound>,
+    /// Only the staff with these ids, e.g. the user's favourites; an empty list matches no one.
+    pub uids: Option<Vec<u32>>,
 }
 
 impl StaffFilter {
     pub fn matches(&self, s: &StaffSummary) -> bool {
-        self.job.is_none_or(|job| s.job.is_some_and(|code| code == job || code == job + 1))
+        among(self.uids.as_deref(), s.uid)
+            && self.job.is_none_or(|job| s.job.is_some_and(|code| code == job || code == job + 1))
             && PersonFilter::of_staff(self).matches(PersonFields::of_staff(s), &STAFF_ATTRIBUTES)
             && (!self.unemployed || s.job.is_none())
     }
@@ -725,6 +736,29 @@ mod tests {
         assert!(!at(1306).matches(&free));
         assert!(!StaffFilter { min_age: Some(30), ..StaffFilter::default() }.matches(&free));
         assert!(!StaffFilter { nation: Some("türk".to_owned()), ..StaffFilter::default() }.matches(&free));
+    }
+
+    #[test]
+    fn only_the_uids_asked_for() {
+        let mut striker = player("Arda", Some(19), 140, Some("Fenerbahçe"), 18);
+        striker.uid = 7;
+        let mut coach = staff("Ten Hag", Some(55), 140, Some("Fenerbahçe"), Some(10));
+        coach.uid = 9;
+        let players = |uids: Option<Vec<u32>>| PlayerFilter { uids, ..Default::default() };
+        let staff = |uids: Option<Vec<u32>>| StaffFilter { uids, ..Default::default() };
+        assert!(players(None).matches(&striker) && staff(None).matches(&coach));
+        assert!(players(Some(vec![3, 7])).matches(&striker) && staff(Some(vec![9])).matches(&coach));
+        assert!(!players(Some(vec![3])).matches(&striker) && !staff(Some(vec![7])).matches(&coach));
+        // An empty list is nobody, not everyone.
+        assert!(!players(Some(Vec::new())).matches(&striker) && !staff(Some(Vec::new())).matches(&coach));
+        // The other filters still hold.
+        let young = PlayerFilter { max_age: Some(18), ..players(Some(vec![7])) };
+        assert!(!young.matches(&striker));
+        // As the window sends it, alongside the list's own fields.
+        let sent: PlayerListFilter = serde_json::from_str(r#"{"uids":[7],"minValue":0}"#).unwrap();
+        assert_eq!(sent.player.uids.as_deref(), Some(&[7][..]));
+        let sent: StaffFilter = serde_json::from_str(r#"{"uids":[]}"#).unwrap();
+        assert!(!sent.matches(&coach));
     }
 
     #[test]

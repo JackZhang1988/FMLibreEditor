@@ -651,6 +651,8 @@ export const ptBR: Strings = {
 
   profile: {
     close: "Fechar perfil",
+    addFavourite: "Adicionar aos favoritos",
+    removeFavourite: "Remover dos favoritos",
     loading: "Carregando perfil…",
     /** The handle on the left edge of the panel. */
     resize: "Redimensionar o painel do perfil",
@@ -1001,6 +1003,10 @@ export const ptBR: Strings = {
       any: "Qualquer",
       position: "Posição",
       /** Whom the list shows: the select's name, and its choices after `any`. */
+      show: "Mostrar",
+      everyone: "Todos",
+      favourites: "Favoritos",
+      recent: "Abertos recentemente",
       gender: "Gênero",
       men: "Homens",
       women: "Mulheres",
@@ -3942,6 +3948,8 @@ export const ptBR: Strings = {
     placeholder: "Buscar jogadores, funcionários, clubes e comandos",
     placeholderCommands: "Buscar comandos",
     commands: "Comandos",
+    recent: "Abertos recentemente",
+    favourites: "Favoritos",
     goTo: (list: string) => `Ir para ${list}`,
     searchList: "Buscar nesta lista",
     editProfile: "Editar este perfil",

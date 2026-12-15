@@ -14,6 +14,7 @@ import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
 import { useGraphicsNotes } from "./GraphicsStatus";
+import { loadKept } from "./kept";
 import { SettingsMenu } from "./SettingsMenu";
 import {
   appText,
@@ -256,6 +257,13 @@ function App() {
   const saveChanged = useSaveChanged(connection !== null, dataVersion);
   // The career the game has loaded: its name and test mark, and whether what was frozen in it waits for the user.
   const { career, set: setCareer, reload: reloadCareer } = useCareer(connection !== null, dataVersion);
+  // The career's favourites and the profiles it opened last: asked when the app connects and when the game is read
+  // again, which may have found another career.
+  useEffect(() => {
+    if (connected) {
+      void loadKept();
+    }
+  }, [connected, dataVersion]);
   // The command palette: whether it is up, what had focus before it, and what it last asked of a list.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const focusBefore = useRef<Element | null>(null);

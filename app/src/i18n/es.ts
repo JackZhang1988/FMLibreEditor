@@ -2175,6 +2175,12 @@ export const es: Strings = {
       `(${format(limit)}). Acota antes la búsqueda o los filtros.`,
     loadingFields: "Leyendo los campos…",
     fieldsFailed: (reason) => `No se han podido leer los campos: ${reason}`,
+    applyTo: "Aplicar a",
+    targetPicked: (count) => `Las filas seleccionadas (${format(count)})`,
+    targetView: (count) => `Las filas visibles (${format(count)})`,
+    targetAll: (count) => `Todas las coincidencias (${format(count)})`,
+    scopePicked: (entity, total) => `Seleccionados en la lista: ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `Visibles en la lista: ${entityCount(entity, total)}`,
 
     // Los campos que cambiar
     groups: {
@@ -4011,6 +4017,19 @@ export const es: Strings = {
       goalkeepers: "Análisis de porteros",
       physical: "Rendimiento físico",
     },
+  },
+
+  listRows: {
+    picked: (count) => count === 1 ? "1 seleccionada" : `${format(count)} seleccionadas`,
+    cut: (max) => `Mayús+clic selecciona hasta ${format(max)} filas`,
+    clear: "Limpiar",
+    menu: "Acciones de la fila",
+    open: "Abrir perfil",
+    favourite: "Añadir a favoritos",
+    unfavourite: "Quitar de favoritos",
+    copyUid: "Copiar UID",
+    copyName: "Copiar nombre",
+    massEdit: "Edición masiva…",
   },
 
   appearance: {

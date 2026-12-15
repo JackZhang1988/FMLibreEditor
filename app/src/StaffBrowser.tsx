@@ -22,6 +22,9 @@ import type { StaffOrder, StaffSummary } from "./types";
 
 const text = staffListText;
 
+/** Rows picked several at a time, and the menu of a row. */
+const ROW_MENU = { entity: "staff" as const, name: (s: StaffSummary) => s.name };
+
 /** The order the headers show until one is clicked: the best first, as the search has them (the manager first). */
 const DEFAULT_ORDER: StaffOrder = { by: "currentAbility", ascending: false };
 
@@ -117,6 +120,7 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
         </>
       )}
       tableClass="staff-grid"
+      rowMenu={ROW_MENU}
       columns={{
         layout,
         orders,

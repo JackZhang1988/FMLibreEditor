@@ -128,6 +128,9 @@ export const playerListText = strings.playerList;
 /** The staff list. */
 export const staffListText = strings.staffList;
 
+/** The rows picked in the player and staff lists, and the menu of a row (see `ListBrowser`, `RowMenu`). */
+export const listRowsText = strings.listRows;
+
 /** The club profile: what the player and staff panels do not have. */
 export const clubProfileText = strings.clubProfile;
 

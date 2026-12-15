@@ -1,6 +1,7 @@
 // A mass edit over one club's players: planned, applied, read back, and undone as one batch. Then one over the club's
 // whole staff, as its Staff tab makes it (#311), and that tab's Mass edit button, whose dialog is left without applying.
-import { SHOWN, VIS } from "../lib/app.mjs";
+// Last, one over two rows picked in the players' list, from the menu of a row.
+import { SHOWN, VIS, sleep } from "../lib/app.mjs";
 import { topClubs } from "../lib/witness.mjs";
 
 export const name = "mass";
@@ -30,6 +31,89 @@ export async function run({ app, report, probe }) {
   report.check("the probe reads the old values again", back.every((value, i) => value === before[i]), back.join(", "));
 
   await clubStaff(app, report, probe, club);
+  await pickedRows(app, report, probe);
+}
+
+/** Presses the mouse's `button` on the element `elementExpression` finds, with the keys `modifiers` held (Ctrl: 2). */
+async function press(app, elementExpression, what, button, modifiers = 0) {
+  const { x, y } = await app.middle(elementExpression, what);
+  const at = { x, y, modifiers };
+  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+  await app.send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button, clickCount: 1 });
+  await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button, clickCount: 1 });
+  await sleep(150);
+}
+
+/**
+ * A mass edit of two rows picked in the players' list: Ctrl+click on each, Mass edit… from the right-click menu of one
+ * of them, and a preview of one attribute for "the picked rows (2)" that lists exactly those two players; applied, read
+ * back with the probe, and undone, which the probe reads too. The rows are let go of at the end.
+ */
+async function pickedRows(app, report, probe) {
+  const FIELD = "attribute.crossing";
+  await app.openTab("Players");
+  if (await app.js(`!!${VIS}(".profile:not(.popup)")`)) {
+    await app.press("Escape");
+  }
+  // A test before this one may have left a name in the search box, and with it one row.
+  const search = `${VIS}(".search input")`;
+  if (await app.js(`${search}?.value !== ""`)) {
+    await app.setInput(search, "");
+  }
+  const rows = `[...document.querySelectorAll("table.grid tbody tr:not(.unloaded)")].filter(${SHOWN})`;
+  await app.waitFor(`${rows}.length > 1 && ${rows}[1].querySelector(".col-uid")`, "the players' rows");
+  const uids = await app.js(`${rows}.slice(0, 2).map((tr) => Number(tr.querySelector(".col-uid").textContent.trim()))`);
+  const read = () => uids.map((uid) => probe.get("player", uid, [FIELD])[FIELD]);
+  const before = read();
+
+  await press(app, `${rows}[0]`, "the first player, with Ctrl", "left", 2);
+  await press(app, `${rows}[1]`, "the second player, with Ctrl", "left", 2);
+  const line = `${VIS}(".toolbar .list-picked")`;
+  await app.waitFor(`${line}?.textContent.includes("2 picked")`, "2 picked beside the search box");
+  await press(app, `${rows}[0]`, "the first picked row, with the right button", "right");
+  const menu = `document.querySelector(".row-menu")`;
+  await app.waitFor(menu, "the row's menu");
+  const item = `[...${menu}.querySelectorAll("[role=menuitem]")].find((b) => b.textContent === "Mass edit…")`;
+  await app.click(item, "Mass edit… in the row's menu");
+  const dialog = `document.querySelector(".mass-dialog")`;
+  await app.waitFor(`${dialog}?.querySelector(".mass-field")`, "the mass-edit dialog");
+  const choice = await app.js(
+    `[...${dialog}.querySelectorAll(".mass-target label")].find((l) => l.querySelector("input").checked)?.textContent`,
+  );
+  report.check("the menu's Mass edit opens for the picked rows (2)", choice === "The picked rows (2)", String(choice));
+
+  // One shown point off each: the best players' crossing is above the least.
+  await app.setInput(`${dialog}.querySelector(".mass-field")`, FIELD);
+  await app.setInput(`${dialog}.querySelector(".mass-op")`, "add");
+  await app.setInput(`${dialog}.querySelector(".mass-value")`, -1);
+  await app.click(`${dialog}.querySelector(".mass-preview")`, "Preview");
+  await app.waitFor(`${dialog}.querySelector(".mass-summary").textContent !== ""`, "the preview", 30000);
+  const listed = await app.js(
+    `[...${dialog}.querySelectorAll(".mass-changes tbody td.uid")].map((td) => Number(td.textContent))`,
+  );
+  const summary = await app.js(`${dialog}.querySelector(".mass-summary").textContent`);
+  report.check("its preview lists exactly those two players",
+    listed.length === 2 && [...listed].sort().join() === [...uids].sort().join() && summary.includes("of 2 players"),
+    `${listed.join(", ")} for ${uids.join(", ")}: ${summary}`);
+  await app.shot("mass-picked-rows");
+
+  await app.click(`${dialog}.querySelector(".mass-apply")`, "Apply");
+  await app.waitFor(`${dialog}.querySelector(".mass-undo")`, "the mass edit applied", 30000);
+  const applied = await app.js(`${dialog}.querySelector(".mass-result").textContent`);
+  const after = read();
+  report.check("applied, the probe reads lower values for both", after.every((value, i) => value < before[i]),
+    `${applied}: ${before.join(", ")} → ${after.join(", ")}`);
+  await app.click(`${dialog}.querySelector(".mass-undo")`, "Undo this mass edit");
+  await app.waitFor(`${dialog}.querySelector(".mass-result").textContent.includes("Undid")`, "the undo", 30000);
+  const back = read();
+  report.check("undone, the probe reads the old values again", back.every((value, i) => value === before[i]),
+    back.join(", "));
+  await app.click(`${dialog}.querySelector(".mass-close")`, "Close");
+  await app.waitFor(`!${dialog}`, "the dialog to close");
+  if (await app.js(`!!${line}`)) {
+    await app.click(`${line}.querySelector(".list-picked-clear")`, "Clear");
+  }
+  await app.waitFor(`!${line}`, "no rows picked");
 }
 
 /**

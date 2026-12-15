@@ -4005,12 +4005,23 @@ function operate(field: EditField, operation: MassOperationKind, old: number): n
   }
 }
 
-/** `plan_mass_edit`, with the real command's checks and messages. */
-function planMass(entity: Entity, query: string, filters: MassFilters, operations: MassOperation[]): MassPreview {
+/**
+ * `plan_mass_edit`, with the real command's checks and messages; with `uids`, only for those of them the search and the
+ * filter still select.
+ */
+function planMass(
+  entity: Entity,
+  query: string,
+  filters: MassFilters,
+  operations: MassOperation[],
+  uids?: number[],
+): MassPreview {
   if (operations.length === 0) {
     throw failure("mass.noOperations", "Choose at least one field to change.");
   }
-  const targets = selectTargets(entity, query, filters);
+  const selected = selectTargets(entity, query, filters);
+  const only = uids === undefined ? null : new Set(uids);
+  const targets = only === null ? selected : selected.filter((target) => only.has(target.uid));
   if (targets.length > MASS_LIMIT) {
     const message = `${targets.length} match. Narrow the search or the filters to ${MASS_LIMIT} or fewer for a mass edit.`;
     throw failure("mass.tooMany", message, { count: targets.length, limit: MASS_LIMIT });
@@ -6313,6 +6324,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         String(args?.query ?? ""),
         (args?.filters ?? {}) as MassFilters,
         (args?.operations ?? []) as MassOperation[],
+        args?.uids as number[] | undefined,
       ) as T;
     case "apply_mass_edit":
       return applyMass(Number(args?.id)) as T;

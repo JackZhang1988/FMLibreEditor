@@ -2272,6 +2272,12 @@ export const fr: Strings = {
       `n'en accepte (${format(limit)}). Affinez d'abord la recherche ou les filtres.`,
     loadingFields: "Lecture des champs…",
     fieldsFailed: (reason) => `Impossible de lire les champs\u00a0: ${reason}`,
+    applyTo: "Appliquer à",
+    targetPicked: (count) => `Les lignes sélectionnées (${format(count)})`,
+    targetView: (count) => `Les lignes visibles (${format(count)})`,
+    targetAll: (count) => `Tous les résultats (${format(count)})`,
+    scopePicked: (entity, total) => `Sélectionnés dans la liste\u00a0: ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `Visibles dans la liste\u00a0: ${entityCount(entity, total)}`,
 
     // Les champs à modifier
     groups: {
@@ -4121,6 +4127,19 @@ export const fr: Strings = {
       goalkeepers: "Analyse des gardiens",
       physical: "Performance physique",
     },
+  },
+
+  listRows: {
+    picked: (count) => count === 1 ? "1 sélectionnée" : `${format(count)} sélectionnées`,
+    cut: (max) => `Maj+clic sélectionne jusqu'à ${format(max)} lignes`,
+    clear: "Effacer",
+    menu: "Actions de la ligne",
+    open: "Ouvrir le profil",
+    favourite: "Ajouter aux favoris",
+    unfavourite: "Retirer des favoris",
+    copyUid: "Copier l'UID",
+    copyName: "Copier le nom",
+    massEdit: "Modification groupée…",
   },
 
   appearance: {

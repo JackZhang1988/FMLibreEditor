@@ -2481,6 +2481,14 @@ export const en = {
       "Narrow the search or the filters first.",
     loadingFields: "Reading the fields…",
     fieldsFailed: (reason: string) => `Could not read the fields: ${reason}`,
+    /** At the top of the dialog of a list: whom it is for, and its choices; `count` is how many each has. */
+    applyTo: "Apply to",
+    targetPicked: (count: number) => `The picked rows (${format(count)})`,
+    targetView: (count: number) => `The rows in view (${format(count)})`,
+    targetAll: (count: number) => `All that match (${format(count)})`,
+    /** The scope when the dialog is for the rows picked, or for those in view. */
+    scopePicked: (entity: Entity, total: number) => `The ${entityCount[entity](total)} picked in the list`,
+    scopeView: (entity: Entity, total: number) => `The ${entityCount[entity](total)} in view in the list`,
 
     // The fields to change
     /** The groups of the field select, in the order the dialog lists them. */
@@ -4640,6 +4648,22 @@ export const en = {
       goalkeepers: "Goalkeeper analysis",
       physical: "Physical performance",
     },
+  },
+
+  /** The rows picked in the player and staff lists, and the menu a row opens on the right mouse button. */
+  listRows: {
+    /** Beside the list's summary while rows are picked; `max` is the most one Shift+click picks, when it was cut. */
+    picked: (count: number) => `${format(count)} picked`,
+    cut: (max: number) => `a Shift+click picks up to ${format(max)} rows`,
+    clear: "Clear",
+    /** The menu's name for assistive technology, and its items. */
+    menu: "Row actions",
+    open: "Open profile",
+    favourite: "Add to favourites",
+    unfavourite: "Remove from favourites",
+    copyUid: "Copy UID",
+    copyName: "Copy name",
+    massEdit: "Mass edit…",
   },
 
   /** The Appearance dialog of the settings menu (see AppearanceDialog.tsx). */

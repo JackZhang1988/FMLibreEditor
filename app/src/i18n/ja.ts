@@ -2104,6 +2104,12 @@ export const ja: Strings = {
       "先に検索やフィルターで絞り込んでください。",
     loadingFields: "項目を読み込み中…",
     fieldsFailed: (reason: string) => `項目を読み込めませんでした：${reason}`,
+    applyTo: "適用対象",
+    targetPicked: (count) => `選択した行（${format(count)}）`,
+    targetView: (count) => `表示中の行（${format(count)}）`,
+    targetAll: (count) => `一致するすべて（${format(count)}）`,
+    scopePicked: (entity, total) => `一覧で選択した${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `一覧に表示中の${entityCount(entity, total)}`,
 
     // The fields to change
     groups: {
@@ -3865,6 +3871,19 @@ export const ja: Strings = {
       goalkeepers: "GK分析",
       physical: "フィジカル",
     },
+  },
+
+  listRows: {
+    picked: (count) => `${format(count)}件選択中`,
+    cut: (max) => `Shift+クリックで選択できるのは最大${format(max)}行です`,
+    clear: "解除",
+    menu: "行の操作",
+    open: "プロフィールを開く",
+    favourite: "お気に入りに追加",
+    unfavourite: "お気に入りから削除",
+    copyUid: "UIDをコピー",
+    copyName: "名前をコピー",
+    massEdit: "一括編集…",
   },
 
   appearance: {

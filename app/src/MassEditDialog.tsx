@@ -1,8 +1,9 @@
-// Mass editing: the button in the toolbar of a list, and the dialog it opens. The dialog changes one or more fields of
-// everything the list's search and filters select, or of a club's whole staff from its Staff tab: it previews exactly
-// what would be written, applies it, and can undo it.
+// Mass editing: the button in the toolbar of a list, and the dialog it opens (from a row's menu too). The dialog changes
+// one or more fields of the rows picked in the list, of those in view, or of everything the list's search and filters
+// select, or of a club's whole staff from its Staff tab: it previews exactly what would be written, applies it, and can
+// undo it.
 
-import { useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { valueText } from "./editDraft";
 import {
@@ -52,7 +53,20 @@ export interface MassScope {
    * list's search and filters.
    */
   club?: string;
+  /**
+   * The UIDs of the rows picked in the list, or of those its row menu was opened for: while there are some, the dialog
+   * offers them, and opens for them.
+   */
+  picked?: readonly number[];
+  /**
+   * The UIDs of the rows in view in the list, which the dialog offers too. Without them (a club's staff) the dialog is
+   * for everyone `query` and `filters` select, and offers no choice.
+   */
+  inView?: readonly number[];
 }
+
+/** Whom a mass edit of a list is for: the rows picked, the rows in view, or every row the search and filters select. */
+type MassTarget = "picked" | "view" | "all";
 
 interface MassEditButtonProps {
   entity: Entity;
@@ -72,6 +86,24 @@ export function MassEditButton({ entity, filters, list }: MassEditButtonProps) {
   const [scope, setScope] = useState<MassScope | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  // What the list and the filters are now, for the Mass edit a row's menu asks for (below).
+  const latest = useRef({ list, filters, editable });
+  useLayoutEffect(() => {
+    latest.current = { list, filters, editable };
+  });
+
+  // The Mass edit… of a row's menu: the dialog opens for the rows the menu was for, as the button opens it.
+  const asked = list.massAsk;
+  useEffect(() => {
+    const { list: now, filters: filter, editable: canWrite } = latest.current;
+    if (asked === null || !canWrite) {
+      return;
+    }
+    const total = now.total ?? now.shown;
+    askToLeave(() =>
+      setScope({ query: now.query, filters: filter, total, shown: now.shown, picked: asked.uids, inView: now.inView }),
+    );
+  }, [asked]);
 
   // Once the dialog is gone, focus goes back to the button that opened it. Doing it earlier, with the dialog still
   // up, would only make the dialog take focus back.
@@ -91,7 +123,9 @@ export function MassEditButton({ entity, filters, list }: MassEditButtonProps) {
     if (total !== null) {
       // A mass edit would write under the edits pending in the open profile, which were read before it: the profile
       // asks first, and the dialog opens only if they are discarded.
-      askToLeave(() => setScope({ query: list.query, filters, total, shown: list.shown }));
+      askToLeave(() =>
+        setScope({ query: list.query, filters, total, shown: list.shown, picked: list.picked, inView: list.inView }),
+      );
     }
   };
 
@@ -150,9 +184,13 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
   const [report, setReport] = useState<MassReport | null>(null);
   const [undone, setUndone] = useState<UndoOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Whom it is for: the rows picked while there are some, else every row the search and the filters select.
+  const [target, setTarget] = useState<MassTarget>(scope.picked?.length ? "picked" : "all");
+  const targetUids = target === "picked" ? scope.picked : target === "view" ? scope.inView : undefined;
+  const count = targetUids?.length ?? scope.total;
 
   // Nothing to change, or more than one mass edit takes: the dialog only says so.
-  const blocked = scope.total === 0 || scope.total > MASS_LIMIT;
+  const blocked = count === 0 || count > MASS_LIMIT;
   const applied = report !== null;
   const byKey = useMemo(() => new Map((fields ?? []).map((field) => [field.key, field] as const)), [fields]);
 
@@ -240,8 +278,8 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
   });
   const operations = verdicts.flatMap((verdict) => (verdict.ok ? [verdict.operation] : []));
   const complete = rows.length > 0 && operations.length === rows.length;
-  // What the rows say, so that a preview is applicable only for them as they are.
-  const draftKey = JSON.stringify(rows.map(({ field, kind, text: typed }) => [field, kind, typed.trim()]));
+  // What the rows say and whom they are for, so that a preview is applicable only for them as they are.
+  const draftKey = JSON.stringify([target, rows.map(({ field, kind, text: typed }) => [field, kind, typed.trim()])]);
   const previewed = preview !== null && preview.key === draftKey ? preview.data : null;
   const current = applied ? null : previewed;
 
@@ -310,7 +348,7 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
     complete &&
     run("preview", async () => {
       try {
-        const data = await planMassEdit(entity, scope.query, scope.filters, operations);
+        const data = await planMassEdit(entity, scope.query, scope.filters, operations, targetUids);
         if (alive.current) {
           setPreview({ data, key: draftKey });
         }
@@ -368,13 +406,26 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
 
   const canUndo = report !== null && report.applied > 0 && (undone === null || undone.problems.length > 0);
   const scopeText =
-    scope.total === 0
+    count === 0
       ? text.scopeNone(entity)
-      : scope.total > MASS_LIMIT
-        ? text.scopeTooMany(entity, scope.total, MASS_LIMIT)
+      : count > MASS_LIMIT
+        ? text.scopeTooMany(entity, count, MASS_LIMIT)
         : scope.club !== undefined
-          ? text.scopeClub(entity, scope.total, scope.club)
-          : text.scope(entity, scope.total);
+          ? text.scopeClub(entity, count, scope.club)
+          : target === "picked"
+            ? text.scopePicked(entity, count)
+            : target === "view"
+              ? text.scopeView(entity, count)
+              : text.scope(entity, count);
+  // The choices of Apply to, while the dialog is for a list: the rows picked only while there are some.
+  const targets: [MassTarget, string][] =
+    scope.inView === undefined
+      ? []
+      : [
+          ...(scope.picked?.length ? [["picked", text.targetPicked(scope.picked.length)] as [MassTarget, string]] : []),
+          ["view", text.targetView(scope.inView.length)],
+          ["all", text.targetAll(scope.total)],
+        ];
   const applyTitle =
     current === null ? text.applyFirst : current.changes === 0 ? text.applyNothing : text.applyTitle(current.changes);
 
@@ -400,13 +451,32 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
       >
         <header className="modal-head">
           <h2 id={titleId}>{text.title[entity]}</h2>
-          <p id={scopeId} className={scope.total > MASS_LIMIT ? "mass-scope warn" : "mass-scope"}>
+          <p id={scopeId} className={count > MASS_LIMIT ? "mass-scope warn" : "mass-scope"}>
             {scopeText}
           </p>
-          {!blocked && scope.total > scope.shown && <p className="mass-scope-note">{text.scopeAll(scope.shown)}</p>}
+          {!blocked && target === "all" && scope.total > scope.shown && (
+            <p className="mass-scope-note">{text.scopeAll(scope.shown)}</p>
+          )}
         </header>
 
         <div className="modal-body">
+          {targets.length > 0 && (
+            <fieldset className="mass-target" disabled={busy !== null || applied}>
+              <legend>{text.applyTo}</legend>
+              {targets.map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name={`${scopeId}-target`}
+                    value={value}
+                    checked={target === value}
+                    onChange={() => setTarget(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          )}
           {fieldsError !== null && (
             <div className="banner" role="alert">
               {text.fieldsFailed(fieldsError)}

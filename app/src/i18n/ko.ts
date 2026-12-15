@@ -2132,6 +2132,12 @@ export const ko: Strings = {
       "많습니다. 먼저 검색이나 필터로 범위를 좁히세요.",
     loadingFields: "항목을 읽는 중…",
     fieldsFailed: (reason) => `항목을 읽을 수 없습니다: ${reason}`,
+    applyTo: "적용 대상",
+    targetPicked: (count) => `선택한 행 (${format(count)})`,
+    targetView: (count) => `보이는 행 (${format(count)})`,
+    targetAll: (count) => `조건에 맞는 전체 (${format(count)})`,
+    scopePicked: (entity, total) => `목록에서 선택한 ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `목록에 보이는 ${entityCount(entity, total)}`,
 
     // The fields to change
     groups: {
@@ -3900,6 +3906,19 @@ export const ko: Strings = {
       goalkeepers: "골키퍼 분석",
       physical: "신체 능력",
     },
+  },
+
+  listRows: {
+    picked: (count) => `${format(count)}개 선택됨`,
+    cut: (max) => `Shift+클릭으로 최대 ${format(max)}행까지 선택됩니다`,
+    clear: "선택 해제",
+    menu: "행 작업",
+    open: "프로필 열기",
+    favourite: "즐겨찾기에 추가",
+    unfavourite: "즐겨찾기에서 제거",
+    copyUid: "UID 복사",
+    copyName: "이름 복사",
+    massEdit: "일괄 편집…",
   },
 
   appearance: {

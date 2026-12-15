@@ -58,6 +58,18 @@ export async function toggleFavourite(kind: Entity, uid: number): Promise<void> 
   keep(await setFavourite(kind, uid, !isFavourite(lists, kind, uid)));
 }
 
+/**
+ * Makes each of `uids` a favourite (`on`), or takes each out, one after the other; those that are so already are left
+ * alone. Fails as the command does, keeping what was done before.
+ */
+export async function setFavourites(kind: Entity, uids: readonly number[], on: boolean): Promise<void> {
+  for (const uid of uids) {
+    if (isFavourite(lists, kind, uid) !== on) {
+      keep(await setFavourite(kind, uid, on));
+    }
+  }
+}
+
 /** Notes a profile as the one of its kind opened last. Nothing is said when that fails: it is not what was asked. */
 export async function noteOpened(kind: Entity, uid: number): Promise<void> {
   openedNow = [{ kind, uid }, ...openedNow.filter((one) => one.kind !== kind || one.uid !== uid)];

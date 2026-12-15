@@ -2214,6 +2214,12 @@ export const it: Strings = {
       `(${format(limit)}). Restringi prima la ricerca o i filtri.`,
     loadingFields: "Lettura dei campi…",
     fieldsFailed: (reason) => `Non è stato possibile leggere i campi: ${reason}`,
+    applyTo: "Applica a",
+    targetPicked: (count) => `Le righe selezionate (${format(count)})`,
+    targetView: (count) => `Le righe visibili (${format(count)})`,
+    targetAll: (count) => `Tutti i risultati (${format(count)})`,
+    scopePicked: (entity, total) => `Selezionati nell'elenco: ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `Visibili nell'elenco: ${entityCount(entity, total)}`,
 
     // I campi da cambiare
     groups: {
@@ -4035,6 +4041,19 @@ export const it: Strings = {
       goalkeepers: "Analisi portieri",
       physical: "Rendimento fisico",
     },
+  },
+
+  listRows: {
+    picked: (count) => count === 1 ? "1 selezionata" : `${format(count)} selezionate`,
+    cut: (max) => `Maiusc+clic seleziona fino a ${format(max)} righe`,
+    clear: "Annulla selezione",
+    menu: "Azioni della riga",
+    open: "Apri profilo",
+    favourite: "Aggiungi ai preferiti",
+    unfavourite: "Rimuovi dai preferiti",
+    copyUid: "Copia UID",
+    copyName: "Copia nome",
+    massEdit: "Modifica multipla…",
   },
 
   appearance: {

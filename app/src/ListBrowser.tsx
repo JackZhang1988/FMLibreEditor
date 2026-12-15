@@ -1,21 +1,27 @@
 import {
   Fragment,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import { call } from "./api";
 import { useAppearance } from "./appearance";
 import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
+import { isFavourite, setFavourites, useKept } from "./kept";
+import { comparisonText, listRowsText } from "./labels";
 import { isRecord, restored, useSnapshot } from "./restore";
+import { RowMenu, type RowMenuItem } from "./RowMenu";
 import { SkeletonRows } from "./Skeleton";
-import { askToLeave } from "./useProfileEditing";
+import { MAX_COMPARED, type Comparison } from "./useComparison";
+import { askToLeave, EditorContext, profileOnTop } from "./useProfileEditing";
 
 /** How many rows the list asks for at a time: a page, which the rows scrolled to load whole. */
 const PAGE_ROWS = 100;
@@ -39,6 +45,21 @@ const HEAD_HEIGHT = 34;
  * thread, and the wait is most of what typing feels like.
  */
 const TYPING_PAUSE = 40;
+
+/** The most rows one Shift+click picks: a longer stretch is cut there, and the line beside the search box says so. */
+const MOST_STRETCH = 2000;
+
+/** The most rows the search commands give from an offset at a time (`MOST_PAGE_ROWS` in lib.rs). */
+const MOST_ASKED = 500;
+
+/** No row picked. */
+const NO_PICKS: ReadonlyMap<number, string> = new Map();
+
+/**
+ * How long after the keys opened a row's menu the web view's own menu event, which some keys bring after them, is let
+ * go, in milliseconds.
+ */
+const KEY_MENU_PAUSE = 500;
 
 /** The rows and columns of the table's skeleton until the list's first rows come: enough to fill a tall window. */
 const SKELETON_ROWS = 24;
@@ -85,6 +106,38 @@ export interface ListState {
   total: number | null;
   /** How many of them the list can show: all of them, as it loads the rows it is scrolled to. */
   shown: number;
+  /** The UIDs of the rows picked, in the order they were picked; none where rows cannot be picked. */
+  picked: readonly number[];
+  /** The UIDs of the rows in view now, loaded ones only. */
+  inView: readonly number[];
+  /** The Mass edit a row's menu asked for, for the rows it was opened for; null until one asks. */
+  massAsk: MassAsk | null;
+}
+
+/** A row's menu asks for a Mass edit of these rows. Each ask is an object of its own: the same rows can ask twice. */
+export interface MassAsk {
+  uids: readonly number[];
+}
+
+/**
+ * What a list where several rows can be picked at once needs for the menu of a row: the Players and Staff lists. They
+ * are picked with Ctrl+click (Command on macOS), Shift+click and Space, and kept by UID.
+ */
+export interface RowMenuSetup<Row> {
+  entity: "player" | "staff";
+  /** A row's name, for Copy name and the comparison. */
+  name: (row: Row) => string;
+  /** The players' comparison, which the menu adds to and takes from. */
+  comparison?: Comparison;
+}
+
+/** A row's menu while it is open: where, on which row, and the rows it is for (that row, or all those picked). */
+interface OpenMenu<Row> {
+  x: number;
+  y: number;
+  index: number;
+  row: Row;
+  rows: { uid: number; name: string }[];
 }
 
 /**
@@ -154,6 +207,8 @@ interface ListBrowserProps<Row extends { uid: number }> {
   cells?: (row: Row) => ReactNode;
   /** The profile panel of the selected row. */
   profile: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
+  /** Where rows can be picked several at a time and have a menu (see `RowMenuSetup`); elsewhere a click only opens. */
+  rowMenu?: RowMenuSetup<Row>;
 }
 
 /** The row at `index` of what is loaded; undefined while its page is not. */
@@ -168,7 +223,7 @@ function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined 
  */
 export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps<Row>) {
   const { command, requestArgs, version, active, placeholder, summary, empty, filterBar, toolbarActions } = props;
-  const { name, request, scope, footer, tableClass, header, cells, columns, profile } = props;
+  const { name, request, scope, footer, tableClass, header, cells, columns, profile, rowMenu } = props;
   // What the list held before the language was switched, if it was: the search text, and the UID of the row to select
   // as soon as the rows are there again.
   const [start] = useState(() => restored(name, readList));
@@ -203,6 +258,25 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const asking = useRef(new Set<string>());
   // The row to focus once it is drawn, after a key moved the focus to it.
   const focusWanted = useRef<number | null>(null);
+
+  // The rows picked, by UID with their names, in the order they were picked; whether the last Shift+click was cut
+  // short (see `MOST_STRETCH`); and the row clicked or picked last, where a Shift+click's stretch starts.
+  const [picked, setPicked] = useState<ReadonlyMap<number, string>>(NO_PICKS);
+  const [cut, setCut] = useState(false);
+  const pickedFrom = useRef<{ index: number; uid: number } | null>(null);
+  const pickedNow = useRef(picked);
+  // A row's menu while it is open, when the keys opened one last, and the Mass edit one asked for.
+  const [menu, setMenu] = useState<OpenMenu<Row> | null>(null);
+  const keyMenuAt = useRef(0);
+  const [massAsk, setMassAsk] = useState<MassAsk | null>(null);
+  // What a row's menu offers depends on the favourites, the comparison and whether the game can be written to.
+  const kept = useKept();
+  const { editable, readOnlyNote } = useContext(EditorContext);
+  // What a click on a row does, as the list is now: the rows drawn call it.
+  const rowClick = useRef<(event: ReactMouseEvent, row: Row, index: number) => void>(() => {});
+  useLayoutEffect(() => {
+    pickedNow.current = picked;
+  });
 
   // The arguments as JSON, which is how they reach the command: the effect below depends on their value. With them,
   // the ids of the added columns shown, whose values the search answers with: a change of them alone asks for the rows
@@ -312,15 +386,17 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         continue;
       }
       const isSelected = row.uid === selectedUid;
+      // A row picked has a quieter mark than the one whose profile is open (see `.picked`).
+      const isPicked = picked.has(row.uid);
       drawn.push(
         <tr
           key={row.uid}
           ref={isSelected ? selectedRow : undefined}
           data-index={index}
-          className={[stripe, isSelected && "selected"].filter(Boolean).join(" ") || undefined}
+          className={[stripe, isSelected && "selected", isPicked && "picked"].filter(Boolean).join(" ") || undefined}
           aria-current={isSelected ? "true" : undefined}
           tabIndex={0}
-          onClick={() => pick(row)}
+          onClick={(event) => rowClick.current(event, row, index)}
         >
           {shownColumns ? (
             <>
@@ -338,7 +414,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     return { drawn, pick };
     // The density and the bands' limits are not read here, but the rows drawn depend on them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, selectedUid, first, last, heights.columns, shownColumns, density, bandLimits]);
+  }, [loaded, selectedUid, picked, first, last, heights.columns, shownColumns, density, bandLimits]);
 
   // A new search, filter or sort asks for its first page and starts at the top; the data read again asks for the
   // pages in view again and keeps the place. The rows on show stay until the new ones come.
@@ -483,13 +559,190 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     readView();
   };
 
-  // The keys of a focused row: Enter opens it; the arrows, Home, End and the page keys move the focus.
+  // Picking rows ------------------------------------------------------------------------------------------------------
+
+  const clearPicked = () => {
+    setPicked(NO_PICKS);
+    setCut(false);
+  };
+
+  /** Adds `row` to the rows picked, or takes it out; it is where the next Shift+click's stretch starts. */
+  const togglePicked = (row: Row, index: number) => {
+    const rowName = rowMenu?.name(row) ?? "";
+    setPicked((old) => {
+      const next = new Map(old);
+      if (!next.delete(row.uid)) {
+        next.set(row.uid, rowName);
+      }
+      return next;
+    });
+    pickedFrom.current = { index, uid: row.uid };
+  };
+
+  /**
+   * Picks every row from the one clicked or picked last to the one at `to`, `MOST_STRETCH` at most from the first. The
+   * rows between that are not loaded are asked for, as the list asks for its pages.
+   */
+  const pickStretch = async (to: number) => {
+    const shown = loadedNow.current;
+    if (shown === null || rowMenu === undefined) {
+      return;
+    }
+    const anchor = pickedFrom.current;
+    const from = anchor !== null && rowAt(shown, anchor.index)?.uid === anchor.uid ? anchor.index : to;
+    const longer = Math.abs(to - from) + 1 > MOST_STRETCH;
+    const low = to >= from ? from : longer ? from - MOST_STRETCH + 1 : to;
+    const high = to >= from ? (longer ? from + MOST_STRETCH - 1 : to) : from;
+    let rows: (Row | undefined)[] = [];
+    for (let index = low; index <= high; index++) {
+      rows.push(rowAt(shown, index));
+    }
+    if (rows.includes(undefined)) {
+      const args: Record<string, unknown> = JSON.parse(shown.baseKey);
+      const asks: Promise<Page<Row>>[] = [];
+      for (let offset = low; offset <= high; offset += MOST_ASKED) {
+        const limit = Math.min(MOST_ASKED, high - offset + 1);
+        asks.push(call<Page<Row>>(command, { ...args, query: shown.query, limit, offset }));
+      }
+      try {
+        rows = (await Promise.all(asks)).flatMap((page) => page.rows);
+      } catch (e) {
+        setError(describeError(e));
+        return;
+      }
+      // The list has other rows now: the stretch is of rows no longer on show.
+      if (loadedNow.current?.search !== shown.search) {
+        return;
+      }
+    }
+    const rowName = rowMenu.name;
+    setPicked((old) => {
+      const next = new Map(old);
+      for (const row of rows) {
+        if (row !== undefined && !next.has(row.uid)) {
+          next.set(row.uid, rowName(row));
+        }
+      }
+      return next;
+    });
+    setCut(longer);
+  };
+
+  // A click opens the row's profile and leaves the rows picked as they are; with Ctrl (Command) it picks the row or
+  // lets go of it, with Shift it picks the stretch to it.
+  useLayoutEffect(() => {
+    rowClick.current = (event, row, index) => {
+      if (rowMenu !== undefined && (event.ctrlKey || event.metaKey)) {
+        togglePicked(row, index);
+      } else if (rowMenu !== undefined && event.shiftKey) {
+        void pickStretch(index);
+      } else {
+        pickedFrom.current = { index, uid: row.uid };
+        body.pick(row);
+      }
+    };
+  });
+
+  // The data read again: the rows picked stay while every one of them is still there, and are let go of otherwise.
+  const seenVersion = useRef(version);
+  useEffect(() => {
+    if (seenVersion.current === version) {
+      return;
+    }
+    seenVersion.current = version;
+    const uids = [...pickedNow.current.keys()];
+    if (uids.length === 0) {
+      return;
+    }
+    let cancelled = false;
+    call<Page<Row>>(command, { query: "", filter: { uids }, limit: 1 }).then(
+      (page) => {
+        if (!cancelled && page.total < uids.length) {
+          setPicked(NO_PICKS);
+          setCut(false);
+        }
+      },
+      () => {
+        // Without an answer they stay: a mass edit plans only for those the search still selects.
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [command, version]);
+
+  /** Opens the menu of `row` at `x`, `y`: for all the rows picked when it is one of several, else for it alone. */
+  const openMenu = (row: Row, index: number, x: number, y: number) => {
+    if (rowMenu === undefined) {
+      return;
+    }
+    const many = picked.size > 1 && picked.has(row.uid);
+    const rows = many
+      ? [...picked].map(([uid, rowName]) => ({ uid, name: rowName }))
+      : [{ uid: row.uid, name: rowMenu.name(row) }];
+    setMenu({ x, y, index, row, rows });
+  };
+
+  const closeMenu = (refocus: boolean) => {
+    const index = menu?.index;
+    setMenu(null);
+    if (refocus && index !== undefined) {
+      focusRow(index);
+    }
+  };
+
+  // The right mouse button on a row opens its menu, never the web view's own.
+  const onRowMenu = (e: ReactMouseEvent<HTMLTableSectionElement>) => {
+    if (rowMenu === undefined) {
+      return;
+    }
+    e.preventDefault();
+    if (performance.now() - keyMenuAt.current < KEY_MENU_PAUSE) {
+      return;
+    }
+    const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
+    const index = Number(tr?.dataset.index);
+    const row = tr ? rowAt(loaded, index) : undefined;
+    if (row !== undefined) {
+      openMenu(row, index, e.clientX, e.clientY);
+    }
+  };
+
+  // The keys of a focused row: Enter opens it; the arrows, Home, End and the page keys move the focus. Where rows are
+  // picked, Space picks the row or lets go of it, the Menu key and Shift+F10 open its menu, and Escape lets go of the
+  // rows picked while no profile is being edited.
   const onRowKey = (e: KeyboardEvent<HTMLTableSectionElement>) => {
     const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
     if (!tr) {
       return;
     }
     const index = Number(tr.dataset.index);
+    if (rowMenu !== undefined && e.target === tr) {
+      const row = rowAt(loaded, index);
+      if (e.key === " ") {
+        e.preventDefault();
+        if (row !== undefined) {
+          togglePicked(row, index);
+        }
+        return;
+      }
+      if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+        e.preventDefault();
+        if (row !== undefined) {
+          keyMenuAt.current = performance.now();
+          const box = tr.getBoundingClientRect();
+          openMenu(row, index, box.left + 16, box.bottom);
+        }
+        return;
+      }
+      if (e.key === "Escape" && picked.size > 0 && !profileOnTop()?.editing) {
+        // The profile beside the list stays: Escape lets go of the rows picked first.
+        e.preventDefault();
+        e.stopPropagation();
+        clearPicked();
+        return;
+      }
+    }
     const screenful = Math.max(1, Math.floor((view.height - heights.head) / heights.row));
     const moves: Record<string, number> = {
       ArrowDown: index + 1,
@@ -534,6 +787,73 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
 
   const settled = loaded !== null && loaded.query === query && loaded.argsKey === argsKey;
 
+  // The rows in view, under the head row, as a Mass edit may be for them: those loaded.
+  const inViewUids = useMemo(() => {
+    const uids: number[] = [];
+    const end = Math.min(total, Math.ceil((view.top + Math.max(0, view.height - heights.head)) / heights.row));
+    for (let index = Math.floor(view.top / heights.row); index < end; index++) {
+      const row = rowAt(loaded, index);
+      if (row !== undefined) {
+        uids.push(row.uid);
+      }
+    }
+    return uids;
+  }, [loaded, total, view, heights]);
+  const pickedUids = useMemo(() => [...picked.keys()], [picked]);
+
+  /** The items of the open menu, for the rows it is for. Nothing in it writes to the game at once. */
+  const menuItems = (open: OpenMenu<Row>, setup: RowMenuSetup<Row>): RowMenuItem[] => {
+    const text = listRowsText;
+    const uids = open.rows.map((one) => one.uid);
+    const items: RowMenuItem[] = [];
+    if (open.rows.length === 1) {
+      items.push({ id: "open", label: text.open, run: () => body.pick(open.row) });
+    }
+    const { comparison, entity } = setup;
+    if (comparison !== undefined) {
+      const out = open.rows.filter((one) => !comparison.has(one.uid));
+      const room = MAX_COMPARED - comparison.players.length;
+      items.push(
+        out.length === 0
+          ? { id: "compare", label: comparisonText.remove, run: () => uids.forEach((uid) => comparison.remove(uid)) }
+          : {
+              id: "compare",
+              label: comparisonText.add,
+              waiting: room <= 0,
+              title: room < out.length ? comparisonText.full(MAX_COMPARED) : undefined,
+              run: () => out.slice(0, room).forEach((one) => comparison.toggle(one)),
+            },
+      );
+    }
+    const favourites = uids.every((uid) => isFavourite(kept, entity, uid));
+    items.push({
+      id: "favourite",
+      label: favourites ? text.unfavourite : text.favourite,
+      run: () => {
+        setFavourites(entity, uids, !favourites).catch(() => {
+          // A save with no human manager has no career to keep favourites for.
+        });
+      },
+    });
+    const copy = (lines: string[]) => {
+      navigator.clipboard?.writeText(lines.join("\n")).catch(() => {
+        // The clipboard refused: nothing is copied.
+      });
+    };
+    items.push({ id: "uid", label: text.copyUid, rule: true, run: () => copy(uids.map(String)) });
+    items.push({ id: "name", label: text.copyName, run: () => copy(open.rows.map((one) => one.name)) });
+    items.push({
+      id: "mass",
+      label: text.massEdit,
+      rule: true,
+      dialog: true,
+      waiting: !editable,
+      title: editable ? undefined : readOnlyNote,
+      run: () => setMassAsk({ uids }),
+    });
+    return items;
+  };
+
   // A hidden list has no profile open: its window-wide Escape handler must not fire.
   const showProfile = active && selected !== null;
   const className = ["workspace", showProfile && "with-profile", !active && "inactive"].filter(Boolean).join(" ");
@@ -559,7 +879,23 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             />
           </label>
           <span className="count">{loaded ? summary(loaded.total) : ""}</span>
-          {toolbarActions?.({ query, total: settled ? loaded.total : null, shown: loaded?.total ?? 0 })}
+          {picked.size > 0 && (
+            <span className="count list-picked" role="status">
+              {listRowsText.picked(picked.size)}
+              {cut && ` · ${listRowsText.cut(MOST_STRETCH)}`}
+              <button type="button" className="list-picked-clear" onClick={clearPicked}>
+                {listRowsText.clear}
+              </button>
+            </span>
+          )}
+          {toolbarActions?.({
+            query,
+            total: settled ? loaded.total : null,
+            shown: loaded?.total ?? 0,
+            picked: pickedUids,
+            inView: inViewUids,
+            massAsk,
+          })}
         </div>
         {filterBar}
         {error && <div className="banner">{error}</div>}
@@ -579,7 +915,18 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                   <tr>{header}</tr>
                 )}
               </thead>
-              <tbody onKeyDown={onRowKey}>{body.drawn}</tbody>
+              <tbody
+                onKeyDown={onRowKey}
+                onContextMenu={onRowMenu}
+                // A Shift+click picks a stretch of rows, not the text between.
+                onMouseDown={(e) => {
+                  if (rowMenu !== undefined && e.shiftKey) {
+                    e.preventDefault();
+                  }
+                }}
+              >
+                {body.drawn}
+              </tbody>
             </table>
           </div>
           {/* Only before the first rows: a new search keeps the rows on show until its own come. */}
@@ -588,6 +935,15 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         </div>
         {footer}
       </section>
+      {active && menu !== null && rowMenu !== undefined && (
+        <RowMenu
+          x={menu.x}
+          y={menu.y}
+          label={listRowsText.menu}
+          items={menuItems(menu, rowMenu)}
+          onClose={closeMenu}
+        />
+      )}
 
       {showProfile && (
         <Fragment key={selected.uid}>{profile(selected, { version, onClose: closeProfile })}</Fragment>

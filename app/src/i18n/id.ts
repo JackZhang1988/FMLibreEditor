@@ -2092,6 +2092,12 @@ export const id: Strings = {
       "Persempit dulu pencarian atau filternya.",
     loadingFields: "Membaca kolom…",
     fieldsFailed: (reason: string) => `Kolom tidak bisa dibaca: ${reason}`,
+    applyTo: "Terapkan ke",
+    targetPicked: (count) => `Baris yang dipilih (${format(count)})`,
+    targetView: (count) => `Baris yang terlihat (${format(count)})`,
+    targetAll: (count) => `Semua yang cocok (${format(count)})`,
+    scopePicked: (entity, total) => `${entityCount(entity, total)} yang dipilih di daftar`,
+    scopeView: (entity, total) => `${entityCount(entity, total)} yang terlihat di daftar`,
 
     groups: {
       ability: "Kemampuan",
@@ -3848,6 +3854,19 @@ export const id: Strings = {
       goalkeepers: "Analisis kiper",
       physical: "Performa fisik",
     },
+  },
+
+  listRows: {
+    picked: (count) => `${format(count)} dipilih`,
+    cut: (max) => `Shift+klik memilih hingga ${format(max)} baris`,
+    clear: "Hapus pilihan",
+    menu: "Tindakan baris",
+    open: "Buka profil",
+    favourite: "Tambah ke favorit",
+    unfavourite: "Hapus dari favorit",
+    copyUid: "Salin UID",
+    copyName: "Salin nama",
+    massEdit: "Edit massal…",
   },
 
   appearance: {

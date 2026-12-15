@@ -3513,6 +3513,17 @@ export const id: Strings = {
     undoLast: "Urungkan perubahan terakhir",
     redo: "Ulangi",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Pintasan keyboard…",
+      title: "Pintasan keyboard",
+      action: "Tindakan",
+      keys: "Tombol",
+      press: "Tekan tombol baru",
+      reset: "Atur ulang",
+      resetAll: "Atur ulang semua",
+      taken: (keys, action) => `${keys} sudah dipakai untuk ${action}`,
+      reserved: (keys) => `${keys} adalah pintasan sistem`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

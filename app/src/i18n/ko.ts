@@ -3566,6 +3566,17 @@ export const ko: Strings = {
     undoLast: "마지막 변경 되돌리기",
     redo: "다시 실행",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "키보드 단축키…",
+      title: "키보드 단축키",
+      action: "동작",
+      keys: "키",
+      press: "새 키를 누르세요",
+      reset: "초기화",
+      resetAll: "모두 초기화",
+      taken: (keys, action) => `${keys}은(는) 이미 “${action}”에 쓰이고 있습니다`,
+      reserved: (keys) => `${keys}은(는) 시스템 단축키입니다`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

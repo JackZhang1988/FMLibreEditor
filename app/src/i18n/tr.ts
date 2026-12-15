@@ -3597,6 +3597,17 @@ export const tr: Strings = {
     undoLast: "Son değişikliği geri al",
     redo: "Yinele",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Klavye kısayolları…",
+      title: "Kısayollar",
+      action: "İşlem",
+      keys: "Tuşlar",
+      press: "Yeni tuşlara bas",
+      reset: "Sıfırla",
+      resetAll: "Hepsini sıfırla",
+      taken: (keys, action) => `${keys} zaten ${action} için kullanılıyor`,
+      reserved: (keys) => `${keys} sistemin kendi kısayolu`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

@@ -3953,6 +3953,17 @@ export const ptPT: Strings = {
     undoLast: "Desfazer a última alteração",
     redo: "Refazer",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Atalhos de teclado…",
+      title: "Atalhos de teclado",
+      action: "Ação",
+      keys: "Teclas",
+      press: "Prima as novas teclas",
+      reset: "Repor",
+      resetAll: "Repor tudo",
+      taken: (keys, action) => `${keys} já é usado por ${action}`,
+      reserved: (keys) => `${keys} é um atalho do sistema`,
+    },
   },
 
   /**

@@ -37,7 +37,14 @@ import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
 import { MyClub } from "./MyClub";
-import { matches, SHORTCUTS, viewShortcut, withShortcut } from "./shortcuts";
+import {
+  isWebViewShortcut,
+  matches,
+  SHORTCUTS,
+  useShortcutsVersion,
+  viewShortcut,
+  withShortcut,
+} from "./shortcuts";
 import { StarRequest, useStarRequest } from "./StarRequest";
 import { readTeams, TeamsSwitch, type Teams } from "./TeamsSwitch";
 import { Tips } from "./Tips";
@@ -87,6 +94,9 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "scouting", label: scoutingText.nav },
   { id: "changes", label: changesText.nav },
 ];
+
+/** The names of the tabs, in their order, as the Keyboard shortcuts dialog lists them. */
+const VIEW_LABELS = VIEWS.map(({ label }) => label);
 
 /** The list each kind of thing the command palette finds is in. */
 const VIEW_OF: Record<FoundKind, View> = { player: "players", staff: "staff", club: "clubs" };
@@ -242,6 +252,8 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const focusBefore = useRef<Element | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
+  // The keys the user gave the shortcuts: the hover texts and the palette are drawn again when they change.
+  useShortcutsVersion();
 
   const run = useCallback(async (label: string, task: () => Promise<void>) => {
     setBusy(label);
@@ -678,8 +690,9 @@ function App() {
       }
       return;
     }
-    if (matches(event, SHORTCUTS.apply) || matches(event, SHORTCUTS.reload)) {
-      // Never the web view's own, whatever is up: saving the page, or loading it again.
+    if (isWebViewShortcut(event) || matches(event, SHORTCUTS.apply) || matches(event, SHORTCUTS.reload)) {
+      // Never the web view's own, whatever is up and whatever keys the user gave the shortcuts: searching the page,
+      // printing it, saving it, or loading it again.
       event.preventDefault();
     }
     if (paletteOpen) {
@@ -792,6 +805,7 @@ function App() {
             career={connection ? career : null}
             onCareer={setCareer}
             onCareerChanged={edited}
+            views={VIEW_LABELS}
           />
         </div>
       </header>

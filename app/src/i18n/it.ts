@@ -3694,6 +3694,17 @@ export const it: Strings = {
     undoLast: "Ripristina l'ultima modifica",
     redo: "Ripeti",
     keys: { ctrl: "Ctrl", shift: "Maiusc", enter: "Invio", escape: "Esc" },
+    shortcuts: {
+      menu: "Scorciatoie da tastiera…",
+      title: "Scorciatoie da tastiera",
+      action: "Azione",
+      keys: "Tasti",
+      press: "Premi i nuovi tasti",
+      reset: "Ripristina",
+      resetAll: "Ripristina tutto",
+      taken: (keys, action) => `${keys} è già usato per ${action}`,
+      reserved: (keys) => `${keys} è una scorciatoia di sistema`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

@@ -3783,6 +3783,17 @@ export const fr: Strings = {
     undoLast: "Annuler la dernière modification",
     redo: "Rétablir",
     keys: { ctrl: "Ctrl", shift: "Maj", enter: "Entrée", escape: "Échap" },
+    shortcuts: {
+      menu: "Raccourcis clavier…",
+      title: "Raccourcis clavier",
+      action: "Action",
+      keys: "Touches",
+      press: "Appuyez sur les nouvelles touches",
+      reset: "Réinitialiser",
+      resetAll: "Tout réinitialiser",
+      taken: (keys, action) => `${keys} est déjà pris par ${action}`,
+      reserved: (keys) => `${keys} est un raccourci du système`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

@@ -65,9 +65,14 @@ export function AbilityTrend({ progress, onOpen }: { progress: PlayerProgress; o
 /**
  * What the current ability of each of the players `uids` was at the record they are compared with (see
  * `squad_progress`): by UID, read again whenever the players or the game data are. Empty until read, where the app
- * keeps no records of the career, and before its second one.
+ * keeps no records of the career, and before its second one. With `days`, the record compared with is the newest one at
+ * least that many days before the game's date and at most twice as many: none for the players where there is none.
  */
-export function useEarlierAbilities(uids: readonly number[], version: number): ReadonlyMap<number, EarlierAbility> {
+export function useEarlierAbilities(
+  uids: readonly number[],
+  version: number,
+  days?: number,
+): ReadonlyMap<number, EarlierAbility> {
   const [earlier, setEarlier] = useState<ReadonlyMap<number, EarlierAbility>>(new Map());
   const key = uids.join(",");
 
@@ -77,7 +82,7 @@ export function useEarlierAbilities(uids: readonly number[], version: number): R
       setEarlier(new Map());
       return;
     }
-    call<EarlierAbility[]>("squad_progress", { uids: key.split(",").map(Number) }).then(
+    call<EarlierAbility[]>("squad_progress", { uids: key.split(",").map(Number), days }).then(
       (rows) => {
         if (!cancelled) {
           setEarlier(new Map(rows.map((row) => [row.uid, row])));
@@ -89,7 +94,7 @@ export function useEarlierAbilities(uids: readonly number[], version: number): R
     return () => {
       cancelled = true;
     };
-  }, [key, version]);
+  }, [key, version, days]);
 
   return earlier;
 }

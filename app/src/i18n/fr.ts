@@ -3840,6 +3840,12 @@ export const fr: Strings = {
       tiredHint: (below: string) => `Joueurs dont l'énergie est inférieure à ${below}`,
       unrestHint: "Joueurs dont certains coéquipiers sont mécontents",
       contractsHint: (months: number) => `Joueurs dont le contrat se termine dans les ${months} mois`,
+      development: "Progression",
+      weakest: "Postes les plus faibles",
+      latest: "Dernières modifications",
+      developmentHint: "Niveau actuel face à il y a un mois, selon les relevés hebdomadaires de l'application",
+      weakestHint: "Les trois lignes de l'équipe première où le niveau est le plus faible",
+      latestHint: "Ce que l'éditeur a écrit en dernier pour cette équipe",
       more: (count: number) => `et ${format(count)} de plus`,
       listed: (title: string, count: number) =>
         `${title}\u00a0: ${count === 1 ? "1 joueur" : `${format(count)} joueurs`}`,

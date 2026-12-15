@@ -125,6 +125,53 @@ pub struct SquadReport {
     pub average_age: Option<f32>,
 }
 
+/// How many lines [`Session::weakest_lines`] names.
+pub const WEAKEST_LINES: usize = 3;
+
+/// One of the weakest lines of a squad (see [`Session::weakest_lines`]).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeakLine {
+    /// The line's key, as [`DepthLine::key`].
+    pub key: &'static str,
+    /// Its best player; none where nobody plays there.
+    pub best: Option<PlayerSummary>,
+    /// Nobody has his best position in the line.
+    pub missing: bool,
+}
+
+/// The `count` weakest of `lines`: a line nobody plays in first, then by the mean current ability of the line's best
+/// players, as many as a squad usually carries there (a place nobody fills counts as 0), the lowest first. Lines that
+/// tie keep their order.
+pub fn weakest(lines: &[DepthLine], count: usize) -> Vec<WeakLine> {
+    // The sum of the best players' abilities and how many places it is shared by, so that means compare exactly.
+    let strength = |line: &DepthLine| -> (u32, u32) {
+        let sum = line.players.iter().take(line.target).map(|d| u32::from(d.player.current_ability)).sum();
+        (sum, line.target.max(1) as u32)
+    };
+    let mut order: Vec<&DepthLine> = lines.iter().collect();
+    order.sort_by(|a, b| {
+        let ((sum_a, places_a), (sum_b, places_b)) = (strength(a), strength(b));
+        b.players.is_empty().cmp(&a.players.is_empty()).then((sum_a * places_b).cmp(&(sum_b * places_a)))
+    });
+    order
+        .into_iter()
+        .take(count)
+        .map(|line| WeakLine {
+            key: line.key,
+            best: line.players.first().map(|d| d.player.clone()),
+            missing: line.players.is_empty(),
+        })
+        .collect()
+}
+
+/// The senior squad's players and its lines, and the squad's level (see [`SquadReport::level`]).
+struct Depth<'a> {
+    members: Vec<Member<'a>>,
+    lines: Vec<DepthLine>,
+    level: u16,
+}
+
 /// How a player stands in the squad.
 struct Member<'a> {
     player: &'a PlayerSummary,
@@ -179,9 +226,27 @@ fn starters(target: usize) -> usize {
 impl Session {
     /// The senior squad of `club` line by line, and the players a scout would let go. Reads the players' contracts.
     pub fn squad_report(&self, club: &ClubSummary, players: &PlayerIndex) -> Result<SquadReport, ScoutError> {
+        let Some(Depth { members, lines, level }) = self.depth(club, players)? else {
+            return Ok(SquadReport { lines: Vec::new(), departures: Vec::new(), level: 0, size: 0, average_age: None });
+        };
+        let ages: Vec<u16> = members.iter().filter_map(|m| m.player.age).collect();
+        let average_age =
+            (!ages.is_empty()).then(|| ages.iter().map(|&a| f32::from(a)).sum::<f32>() / ages.len() as f32);
+        let departures = self.departures(&members, &lines, level);
+        Ok(SquadReport { lines, departures, level, size: members.len(), average_age })
+    }
+
+    /// The [`WEAKEST_LINES`] weakest lines of the senior squad of `club`, any club (see [`weakest`]); none where it has
+    /// no senior team. Reads no contracts.
+    pub fn weakest_lines(&self, club: &ClubSummary, players: &PlayerIndex) -> Result<Vec<WeakLine>, ScoutError> {
+        Ok(self.depth(club, players)?.map(|depth| weakest(&depth.lines, WEAKEST_LINES)).unwrap_or_default())
+    }
+
+    /// The senior squad of `club` line by line; none where the club has no senior team.
+    fn depth<'a>(&self, club: &ClubSummary, players: &'a PlayerIndex) -> Result<Option<Depth<'a>>, ScoutError> {
         let teams = self.club_teams(club, players)?;
         let Some(senior) = teams.iter().find(|team| team.index == 0) else {
-            return Ok(SquadReport { lines: Vec::new(), departures: Vec::new(), level: 0, size: 0, average_age: None });
+            return Ok(None);
         };
         let members: Vec<Member<'_>> = senior
             .players
@@ -202,9 +267,6 @@ impl Session {
         } else {
             (best.iter().map(|&a| u32::from(a)).sum::<u32>() / best.len() as u32) as u16
         };
-        let ages: Vec<u16> = members.iter().filter_map(|m| m.player.age).collect();
-        let average_age =
-            (!ages.is_empty()).then(|| ages.iter().map(|&a| f32::from(a)).sum::<f32>() / ages.len() as f32);
 
         let by_ability = |a: &DepthPlayer, b: &DepthPlayer| {
             b.player.current_ability.cmp(&a.player.current_ability).then(b.rating.cmp(&a.rating))
@@ -241,9 +303,7 @@ impl Session {
                 }
             })
             .collect();
-
-        let departures = self.departures(&members, &lines, level);
-        Ok(SquadReport { lines, departures, level, size: members.len(), average_age })
+        Ok(Some(Depth { members, lines, level }))
     }
 
     /// The players a scout would let go, most pressing first.
@@ -399,5 +459,71 @@ mod tests {
         }
         assert_eq!(starters(3), 2);
         assert_eq!(starters(2), 1);
+    }
+
+    /// A made-up line `at` of [`LINES`] whose players, best first, have the abilities `abilities`.
+    fn line(at: usize, abilities: &[u16]) -> DepthLine {
+        let (key, positions, target) = LINES[at];
+        let players = abilities
+            .iter()
+            .enumerate()
+            .map(|(i, &ability)| DepthPlayer {
+                player: PlayerSummary {
+                    current_ability: ability,
+                    ..PlayerSummary::test(at as u32 * 100 + i as u32, "P")
+                },
+                rating: 18,
+                on_loan: false,
+            })
+            .collect::<Vec<_>>();
+        DepthLine {
+            key,
+            positions,
+            target,
+            status: status(players.len(), 0, target),
+            players,
+            cover: Vec::new(),
+            weak: false,
+            ageing: false,
+        }
+    }
+
+    fn keys(lines: &[WeakLine]) -> Vec<&'static str> {
+        lines.iter().map(|line| line.key).collect()
+    }
+
+    #[test]
+    fn the_weakest_lines_come_lowest_first() {
+        // Goalkeepers 150 and 100 (mean 125), centre-backs 140 ×4 (140), right-backs 130 and nobody (65), strikers
+        // 160 ×3 (160), defensive midfielders 120 ×2 (120).
+        let squad = [
+            line(0, &[150, 100]),
+            line(1, &[140, 140, 140, 140]),
+            line(2, &[130]),
+            line(9, &[160, 160, 160]),
+            line(4, &[120, 120]),
+        ];
+        let weakest = weakest(&squad, WEAKEST_LINES);
+        assert_eq!(keys(&weakest), ["rightBack", "dm", "gk"]);
+        assert_eq!(weakest[0].best.as_ref().map(|p| p.current_ability), Some(130));
+        assert!(weakest.iter().all(|line| !line.missing));
+        // Players beyond what the line usually carries do not count: a third goalkeeper of 10 changes nothing.
+        let deeper = [line(0, &[150, 100, 10]), line(4, &[120, 120])];
+        assert_eq!(keys(&weakest_of(&deeper)), ["dm", "gk"]);
+    }
+
+    fn weakest_of(lines: &[DepthLine]) -> Vec<WeakLine> {
+        weakest(lines, WEAKEST_LINES)
+    }
+
+    #[test]
+    fn a_line_nobody_plays_in_comes_first() {
+        let squad = [line(0, &[40, 40]), line(3, &[]), line(1, &[60, 60, 60, 60]), line(9, &[200, 200, 200])];
+        let weakest = weakest_of(&squad);
+        assert_eq!(keys(&weakest), ["leftBack", "gk", "dc"]);
+        assert!(weakest[0].missing && weakest[0].best.is_none());
+        // Lines that tie keep the order they came in; fewer lines than asked for name them all.
+        assert_eq!(keys(&weakest_of(&[line(5, &[90, 90, 90]), line(4, &[90, 90])])), ["mc", "dm"]);
+        assert!(weakest_of(&[]).is_empty());
     }
 }

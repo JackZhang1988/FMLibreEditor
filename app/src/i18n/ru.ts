@@ -143,6 +143,9 @@ const STAFF_DEPARTMENTS: Partial<Record<string, string>> = {
 };
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "Игра не ведёт список травм этого игрока, поэтому нанести ему травму нельзя.",
+  "injury.full": () => "У игрока уже столько травм, сколько редактор может показать.",
+  "injury.unknownKind": () => `Этот вид травмы нельзя нанести в этой игре; ${reload}.`,
   "subs.notInLayout": () => "Правила замен недоступны.",
   "subs.notOffered": () => "Это правило замен недоступно для выбора.",
   "subs.noSettings": () => "У турнира нет начавшихся этапов с настройками замен.",
@@ -972,6 +975,17 @@ export const ru: Strings = {
     injuryBack: (dates) => `Ожидается возвращение ${dates}`,
     heal: "Вылечить",
     healTitle: "Вылечить все травмы этого игрока в игре",
+    giveInjury: "Нанести травму…",
+    giveInjuryTitle: "Нанести этому игроку травму одного из видов, которые есть в игре",
+    injuryDialog: {
+      title: "Нанести травму",
+      kind: "Вид",
+      days: "Дней вне игры",
+      back: (date: string) => `Вернётся около ${date}`,
+      give: "Нанести",
+      giving: "Выполняется…",
+      cancel: "Отмена",
+    },
     noBans: "Нет дисквалификаций",
     banMatches: (matches) => counted(matches, "матч", "матча", "матчей"),
     banStarted: (date) => `С ${date}`,
@@ -1973,6 +1987,7 @@ export const ru: Strings = {
     arrangedLoan: (day, until) => `Игра оформит аренду ${day}, до ${until}`,
     optionRemoved: (amount) => `Опция выкупа (${amount}) убрана`,
     healed: (count) => `Вылечено: ${counted(count, "травма", "травмы", "травм")}`,
+    gaveInjury: (kind: string, days: number) => `Травма: ${kind}, ${counted(days, "день", "дня", "дней")}`,
     lifted: (count) => `Снято: ${counted(count, "дисквалификация", "дисквалификации", "дисквалификаций")}`,
     keptPlaying: (date) => (date === null ? "Будет играть дальше" : `Завершение карьеры ${date} отменено`),
     count: (total, undone) => {

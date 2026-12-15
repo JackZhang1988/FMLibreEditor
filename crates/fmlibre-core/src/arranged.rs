@@ -106,7 +106,7 @@ const NEW_LIST_ROOM: u64 = 4;
 /// one, or, when the pool has none free, a block of the game's heap taken as the transfer is written, which the pool
 /// takes as its own once the game lets go of it.
 #[derive(Debug, Clone)]
-enum Placement {
+pub(crate) enum Placement {
     Slot { slot: u64, was: Vec<u8>, pool: Patch },
     Heap,
 }
@@ -957,7 +957,7 @@ impl Session {
 
     /// The writes that place `bytes` where `placement` says, and where that is: a block of the game's heap is taken
     /// now.
-    fn place(
+    pub(crate) fn place(
         &self,
         placement: &Placement,
         bytes: &[u8],
@@ -1012,7 +1012,7 @@ impl Session {
     /// Adds `element` (4 or 8 bytes) at the end of the list `(begin, end, capacity)` at `header`: in the room it has, or
     /// in a block of the game's heap half as large again, which the list then points at. The old block stays as it was,
     /// for the undo.
-    fn add_to_list(
+    pub(crate) fn add_to_list(
         &self,
         header: u64,
         element: &[u8],
@@ -1053,7 +1053,7 @@ impl Session {
     }
 
     /// Gives back blocks of the game's heap, as far as it can.
-    fn give_back(&self, blocks: &[u64]) {
+    pub(crate) fn give_back(&self, blocks: &[u64]) {
         for &block in blocks.iter().rev() {
             let _ = self.heap_free(block);
         }

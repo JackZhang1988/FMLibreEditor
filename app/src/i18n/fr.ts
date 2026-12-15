@@ -278,6 +278,10 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (fr.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "Le jeu ne tient aucune liste de blessures pour ce joueur\u00a0: impossible de lui en infliger une.",
+  "injury.full": () => "Le joueur a autant de blessures que l'éditeur peut en lister.",
+  "injury.unknownKind": () => `Ce type de blessure ne peut pas être infligé dans ce jeu\u00a0; ${reload}.`,
   "subs.notInLayout": () => "Les règles de remplacement sont indisponibles.",
   "subs.notOffered": () => "Cette règle de remplacement ne peut pas être sélectionnée.",
   "subs.noSettings": () => "Aucune phase commencée de cette compétition ne définit de règle de remplacement.",
@@ -1032,6 +1036,17 @@ export const fr: Strings = {
     injuryBack: (dates) => `Retour prévu\u00a0: ${dates}`,
     heal: "Soigner",
     healTitle: "Soigner toutes les blessures de ce joueur dans le jeu",
+    giveInjury: "Infliger une blessure…",
+    giveInjuryTitle: "Infliger à ce joueur une blessure d'un type que le jeu connaît",
+    injuryDialog: {
+      title: "Infliger une blessure",
+      kind: "Type",
+      days: "Jours d'absence",
+      back: (date: string) => `De retour vers le ${date}`,
+      give: "Infliger",
+      giving: "En cours…",
+      cancel: "Annuler",
+    },
     noBans: "Aucune suspension",
     banMatches: (matches) => counted(matches, "match", "matchs"),
     banStarted: (date) => `Depuis le ${date}`,
@@ -2074,6 +2089,8 @@ export const fr: Strings = {
     arrangedLoan: (day, until) => `Le jeu effectue le prêt le ${day}, jusqu’au ${until}`,
     optionRemoved: (amount) => `Option d'achat (${amount}) supprimée`,
     healed: (count) => counted(count, "blessure soignée", "blessures soignées"),
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Blessé\u00a0: ${kind}, 1 jour` : `Blessé\u00a0: ${kind}, ${format(days)} jours`),
     lifted: (count) => counted(count, "suspension levée", "suspensions levées"),
     keptPlaying: (date) => (date === null ? "Continuera à jouer" : `Retraite prévue le ${date} annulée`),
     count: (total, undone) => {

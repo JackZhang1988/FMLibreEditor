@@ -187,6 +187,19 @@ impl ObjectPool {
         Ok(found)
     }
 
+    /// Each of its slots, in use or free, with its bytes: one read per chunk. For objects with no vtable to tell the
+    /// slots in use by, such as the game's injuries (see `medical.rs`).
+    pub(crate) fn each_slot(&self, process: &Process, mut each: impl FnMut(u64, &[u8])) -> fmlibre_mem::Result<()> {
+        let size = self.slot_size as usize;
+        for (index, &chunk) in self.chunks.iter().enumerate() {
+            let bytes = process.read_bytes(chunk, self.slots_of(index) as usize * size)?;
+            for (slot, object) in bytes.chunks_exact(size).enumerate() {
+                each(chunk + (slot * size) as u64, object);
+            }
+        }
+        Ok(())
+    }
+
     /// Plans taking its first free slot as the game does (see the module's notes). Refused when none is free, or when
     /// the slot is not one of the pool's or does not point at another, or at nothing when it is the last.
     pub(crate) fn take(&self, process: &Process, layout: &PoolLayout) -> Result<TakenSlot, MoveError> {

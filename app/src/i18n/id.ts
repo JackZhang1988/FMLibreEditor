@@ -108,6 +108,9 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (id.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "Game tidak menyimpan daftar cedera untuk pemain ini, jadi ia tidak bisa diberi cedera.",
+  "injury.full": () => "Pemain sudah punya cedera sebanyak yang bisa didaftar editor.",
+  "injury.unknownKind": () => `Jenis cedera ini tidak bisa diberikan di game ini; ${reload}.`,
   "subs.notInLayout": () => "Aturan pergantian tidak tersedia.",
   "subs.notOffered": () => "Aturan pergantian ini tidak dapat dipilih.",
   "subs.noSettings": () => "Belum ada fase yang dimulai dengan pengaturan pergantian untuk kompetisi ini.",
@@ -904,6 +907,17 @@ export const id: Strings = {
     injuryBack: (dates: string) => `Perkiraan kembali ${dates}`,
     heal: "Sembuhkan",
     healTitle: "Sembuhkan setiap cedera pemain ini di game",
+    giveInjury: "Beri cedera…",
+    giveInjuryTitle: "Beri pemain ini cedera dari jenis yang ada di game",
+    injuryDialog: {
+      title: "Beri cedera",
+      kind: "Jenis",
+      days: "Hari absen",
+      back: (date: string) => `Kembali sekitar ${date}`,
+      give: "Beri",
+      giving: "Memberi…",
+      cancel: "Batal",
+    },
     noBans: "Tidak ada larangan bermain",
     banMatches: (matches: number) => `${format(matches)} pertandingan`,
     banStarted: (date: string) => `Sejak ${date}`,
@@ -1904,6 +1918,7 @@ export const id: Strings = {
     arrangedLoan: (day: string, until: string) => `Game melakukan peminjaman pada ${day}, sampai ${until}`,
     optionRemoved: (amount: string) => `Opsi beli (${amount}) dihapus`,
     healed: (count: number) => `${format(count)} cedera disembuhkan`,
+    gaveInjury: (kind: string, days: number) => `Cedera: ${kind}, ${format(days)} hari`,
     lifted: (count: number) => `${format(count)} larangan bermain dicabut`,
     keptPlaying: (date: string | null) => (date === null ? "Akan terus bermain" : `Pensiun pada ${date} dicegah`),
     count: (total: number, undone: number) => {

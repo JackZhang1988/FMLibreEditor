@@ -244,6 +244,10 @@ pub enum MoveError {
     NotInjured,
     /// Lifting bans asked for a player who has none.
     NotBanned,
+    /// Giving an injury asked for a player who has no injury record, the record the game lists his injuries in.
+    NoInjuryRecord,
+    /// Giving an injury asked for a player who has as many injuries as the editor reads.
+    InjuriesFull,
     /// The player has no tie at this place in his list of relations, or it is not one the editor changes.
     NoRelation {
         index: usize,
@@ -445,6 +449,10 @@ impl fmt::Display for MoveError {
             ),
             MoveError::NotInjured => f.write_str("the player has no injury to heal"),
             MoveError::NotBanned => f.write_str("the player has no ban to lift"),
+            MoveError::NoInjuryRecord => f.write_str(
+                "the game keeps no record of injuries for this player, so the editor cannot give him one",
+            ),
+            MoveError::InjuriesFull => f.write_str("the player has as many injuries as the editor can list"),
             MoveError::NoRelation { index } => {
                 write!(f, "the player has no nationality or homegrown tie number {index}")
             }
@@ -614,6 +622,8 @@ impl Coded for MoveError {
             MoveError::NoRoom { .. } => "move.noRoom",
             MoveError::NotInjured => "heal.notInjured",
             MoveError::NotBanned => "ban.notBanned",
+            MoveError::NoInjuryRecord => "injury.noRecord",
+            MoveError::InjuriesFull => "injury.full",
             MoveError::NoRelation { .. } => "relation.missing",
             MoveError::RelationsFull => "relation.noRoom",
             MoveError::WrongTarget => "relation.target",

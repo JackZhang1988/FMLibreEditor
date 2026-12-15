@@ -73,6 +73,7 @@ import type {
   Health,
   Ban,
   Injury,
+  InjuryKind,
   LoanDetails,
   Tie,
   Clause,
@@ -554,10 +555,29 @@ function addDays(date: FmDate, days: number): FmDate {
   return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
 }
 
-/** The current injuries of a fixture player: every seventh one is injured, some of them twice over, until healed. */
+/** The kinds of injury `injury_kinds` offers, sorted by name, as the game's own injuries of each keep a player out. */
+const INJURY_KINDS: InjuryKind[] = [
+  { index: 12, name: "Broken leg", days: 120 },
+  { index: 3, name: "Bruised ribs", days: 10 },
+  { index: 41, name: "Hamstring strain", days: 21 },
+  { index: 57, name: "Sprained ankle", days: 14 },
+  { index: 88, name: "Twisted knee", days: 9 },
+];
+
+/** The injuries given through the editor (`give_injury`), by UID, each with the change that gave it. */
+const givenInjuries = new Map<number, { change: number; injury: Injury }[]>();
+
+/** The injuries given that a heal took away, by UID, which its undo gives back. */
+const healedGiven = new Map<number, { change: number; injury: Injury }[]>();
+
+/**
+ * The current injuries of a fixture player: every seventh one is injured, some of them twice over, until healed; then
+ * those given through the editor.
+ */
 function injuriesOf(uid: number): Injury[] {
+  const given = (givenInjuries.get(uid) ?? []).map((each) => each.injury);
   if (uid % 7 !== 3 || healedPlayers.has(uid)) {
-    return [];
+    return given;
   }
   const injury = (name: string, daysAgo: number, soonest: number, latest: number): Injury => {
     const started = addDays(GAME_DATE, -daysAgo);
@@ -567,7 +587,7 @@ function injuriesOf(uid: number): Injury[] {
   if (uid % 2 === 0) {
     injuries.push(injury("Twisted ankle", 1, 7, 12));
   }
-  return injuries;
+  return [...injuries, ...given];
 }
 
 // Ties: secondary nationalities and homegrown status --------------------------------------------------------------
@@ -2555,6 +2575,11 @@ function undoChange(id: number): LoggedChange {
     entry.undoneAt = Date.now();
     return { ...entry };
   }
+  if (entry.field === "injuries" && entry.injury) {
+    ungiven(entry.uid, entry.id);
+    entry.undoneAt = Date.now();
+    return { ...entry };
+  }
   if (entry.field === "injuries") {
     unhealed(entry.uid);
     entry.undoneAt = Date.now();
@@ -3290,6 +3315,8 @@ function healPlayer(uid: number, batch: number | null = null): LoggedChange {
     throw failure("heal.notInjured", "the player has no injury to heal");
   }
   healedPlayers.add(uid);
+  healedGiven.set(uid, givenInjuries.get(uid) ?? []);
+  givenInjuries.delete(uid);
   const logged: LoggedChange = {
     id: changes.length + 1,
     at: Date.now(),
@@ -3311,6 +3338,61 @@ function healPlayer(uid: number, batch: number | null = null): LoggedChange {
 /** Lists the injuries of the player `uid` again. */
 function unhealed(uid: number): void {
   healedPlayers.delete(uid);
+  givenInjuries.set(uid, [...(healedGiven.get(uid) ?? []), ...(givenInjuries.get(uid) ?? [])]);
+  healedGiven.delete(uid);
+}
+
+/**
+ * `give_injury`: the fixture player gets an injury of the kind `kind` from the game's day, for `days` at the latest
+ * and three quarters of them at the soonest, logged as a change of his `injuries` to one more with its kind and days.
+ */
+function giveInjury(uid: number, kind: number, days: number): LoggedChange {
+  const player = players.find((p) => p.uid === uid);
+  if (!player) {
+    throw notFound("player", uid);
+  }
+  const model = INJURY_KINDS.find((each) => each.index === kind);
+  if (!model) {
+    throw failure("injury.unknownKind", "the editor cannot give that kind of injury in this game");
+  }
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    throw failure("move.outOfRange", `${days} is not a valid injury.days; it takes 1 to 365`, {
+      field: "injury.days",
+      value: String(days),
+      min: "1",
+      max: "365",
+    });
+  }
+  const before = injuriesOf(uid).length;
+  const injury: Injury = {
+    name: model.name,
+    started: GAME_DATE,
+    backSoonest: addDays(GAME_DATE, Math.max(1, Math.floor((days * 3) / 4))),
+    backLatest: addDays(GAME_DATE, days),
+  };
+  const logged: LoggedChange = {
+    id: changes.length + 1,
+    at: Date.now(),
+    name: player.name,
+    entity: "player",
+    uid,
+    field: "injuries",
+    old: before,
+    new: before + 1,
+    undoneAt: null,
+    earlier: false,
+    undoable: true,
+    batch: null,
+    injury: { kind: model.name, days },
+  };
+  givenInjuries.set(uid, [...(givenInjuries.get(uid) ?? []), { change: logged.id, injury }]);
+  changes.push(logged);
+  return { ...logged };
+}
+
+/** Takes the injury the change `change` gave the player `uid` back. */
+function ungiven(uid: number, change: number): void {
+  givenInjuries.set(uid, (givenInjuries.get(uid) ?? []).filter((each) => each.change !== change));
 }
 
 /** `lift_bans`: the fixture player's bans are lifted, logged as a change of his `bans` to none. */
@@ -6416,6 +6498,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return releasePlayer(Number(args?.uid)) as T;
     case "heal_player":
       return healPlayer(Number(args?.uid)) as T;
+    case "injury_kinds":
+      return INJURY_KINDS.map((kind) => ({ ...kind })) as T;
+    case "give_injury":
+      return giveInjury(Number(args?.uid), Number(args?.kind), Number(args?.days)) as T;
     case "lift_bans":
       return liftBans(Number(args?.uid)) as T;
     case "stadium_name":

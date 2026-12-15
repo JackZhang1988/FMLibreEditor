@@ -258,6 +258,10 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (de.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "Das Spiel führt für diesen Spieler keine Liste von Verletzungen, daher kann ihm keine zugefügt werden.",
+  "injury.full": () => "Der Spieler hat so viele Verletzungen, wie der Editor auflisten kann.",
+  "injury.unknownKind": () => `Diese Art von Verletzung kann in diesem Spiel nicht zugefügt werden; ${reload}.`,
   "subs.notInLayout": () => "Die Wechselregeln sind nicht verfügbar.",
   "subs.notOffered": () => "Diese Wechselregel kann nicht ausgewählt werden.",
   "subs.noSettings": () => "Für diesen Wettbewerb sind keine Wechselregeln laufender Phasen verfügbar.",
@@ -1007,6 +1011,17 @@ export const de: Strings = {
     injuryBack: (dates) => `Voraussichtliche Rückkehr: ${dates}`,
     heal: "Heilen",
     healTitle: "Heilt jede Verletzung dieses Spielers im Spiel",
+    giveInjury: "Verletzung zufügen…",
+    giveInjuryTitle: "Diesem Spieler eine Verletzung einer Art zufügen, die das Spiel kennt",
+    injuryDialog: {
+      title: "Verletzung zufügen",
+      kind: "Art",
+      days: "Ausfalltage",
+      back: (date: string) => `Zurück etwa am ${date}`,
+      give: "Zufügen",
+      giving: "Wird zugefügt…",
+      cancel: "Abbrechen",
+    },
     noBans: "Keine Sperren",
     banMatches: (matches) => (matches === 1 ? "1 Spiel" : `${format(matches)} Spiele`),
     banStarted: (date) => `Seit ${date}`,
@@ -2054,6 +2069,8 @@ export const de: Strings = {
     arrangedLoan: (day, until) => `Das Spiel führt die Leihe am ${day} aus, bis ${until}`,
     optionRemoved: (amount) => `Kaufoption (${amount}) entfernt`,
     healed: (count) => (count === 1 ? "1 Verletzung geheilt" : `${format(count)} Verletzungen geheilt`),
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Verletzt: ${kind}, 1 Tag` : `Verletzt: ${kind}, ${format(days)} Tage`),
     lifted: (count) => (count === 1 ? "1 Sperre aufgehoben" : `${format(count)} Sperren aufgehoben`),
     keptPlaying: (date) => (date === null ? "Spielt weiter" : `Karriereende am ${date} verhindert`),
     count: (total, undone) => {

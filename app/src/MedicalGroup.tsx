@@ -1,14 +1,16 @@
 // The Medical group of a player's profile: his energy, match sharpness and morale, the box that freezes his energy and
-// sharpness, his current injuries, and the button that heals them; then his bans, and the button that lifts them.
+// sharpness, his current injuries, the button that heals them and the one that gives him another; then his bans, and
+// the button that lifts them.
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { EditableValue } from "./EditControls";
-import { freezeFitness, frozenFitness, healPlayer, liftBans, wholePercent } from "./editing";
+import { freezeFitness, frozenFitness, healPlayer, injuryKinds, liftBans, wholePercent } from "./editing";
 import { describeError, formatDate, formatDateRange, formatNumber, formatPercent } from "./format";
 import { InfoTip } from "./InfoTip";
+import { InjuryDialog } from "./InjuryDialog";
 import { appText, fieldLabel, profileText } from "./labels";
 import { Fact } from "./ProfileParts";
-import type { Ban, Injury, PlayerDetails } from "./types";
+import type { Ban, Injury, InjuryKind, PlayerDetails } from "./types";
 import { EditorContext, useEditSession } from "./useProfileEditing";
 
 /** A stored percentage (0–10000) as the profile shows it: "87%". The squad table of a club shows them the same way. */
@@ -25,6 +27,20 @@ export function MedicalGroup({ details }: { details: PlayerDetails }) {
   const noBans = useRef<HTMLParagraphElement>(null);
   const wasInjured = useRef(injured);
   const wasBanned = useRef(banned);
+  // The kinds of injury the editor can give; none until the app has said, and none where it gives none.
+  const [kinds, setKinds] = useState<InjuryKind[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    injuryKinds()
+      .then((found) => current && setKinds(found))
+      .catch(() => current && setKinds([]));
+    return () => {
+      current = false;
+    };
+  }, [details.uid]);
+
+  const give = kinds.length > 0 && <GiveInjury uid={details.uid} name={details.name} kinds={kinds} />;
 
   // A heal takes the Heal button, which had focus, away with the list it healed: focus goes to the line that takes
   // their place, so that someone using the keyboard stays in the group. Lifting bans does the same with Lift.
@@ -61,11 +77,14 @@ export function MedicalGroup({ details }: { details: PlayerDetails }) {
       </dl>
       <FitnessFreeze details={details} />
       {injured ? (
-        <InjuryList uid={details.uid} injuries={details.injuries} />
+        <InjuryList uid={details.uid} injuries={details.injuries} give={give} />
       ) : (
-        <p ref={noInjuries} tabIndex={-1} className="injuries-none">
-          {profileText.noInjuries}
-        </p>
+        <div className="injuries-none-line">
+          <p ref={noInjuries} tabIndex={-1} className="injuries-none">
+            {profileText.noInjuries}
+          </p>
+          {give}
+        </div>
       )}
       {banned ? (
         <BanList uid={details.uid} bans={details.bans} />
@@ -214,6 +233,43 @@ function BanList({ uid, bans }: { uid: number; bans: Ban[] }) {
   );
 }
 
+/**
+ * The button that gives the player an injury, and the small dialog it opens (see `InjuryDialog`): only there while
+ * the app offers kinds to give. Like healing, it is logged like any change, and undone from the Changes view.
+ */
+function GiveInjury({ uid, name, kinds }: { uid: number; name: string; kinds: InjuryKind[] }) {
+  const { editable, readOnlyNote, onEdited } = useContext(EditorContext);
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="heal-toggle"
+        disabled={!editable}
+        data-tip={editable ? profileText.giveInjuryTitle : readOnlyNote}
+        onClick={() => setOpen(true)}
+      >
+        {profileText.giveInjury}
+      </button>
+      {open && (
+        <InjuryDialog
+          uid={uid}
+          name={name}
+          kinds={kinds}
+          onGiven={onEdited}
+          onClose={() => {
+            setOpen(false);
+            button.current?.focus();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 /** When an injury began and when he is expected back, as one line; nothing for an injury the game gave no dates for. */
 function injuryDates({ started, backSoonest, backLatest }: Injury): string {
   return [
@@ -229,7 +285,7 @@ function injuryDates({ started, backSoonest, backLatest }: Injury): string {
  * question: it is logged like any change, and undone from the Changes view. Only there while he has an injury, so the
  * state of a heal goes with the list that was healed.
  */
-function InjuryList({ uid, injuries }: { uid: number; injuries: Injury[] }) {
+function InjuryList({ uid, injuries, give }: { uid: number; injuries: Injury[]; give: ReactNode }) {
   const { editable, readOnlyNote, onEdited } = useContext(EditorContext);
   const [healing, setHealing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -271,17 +327,20 @@ function InjuryList({ uid, injuries }: { uid: number; injuries: Injury[] }) {
     <div className="injuries">
       <div className="injuries-head">
         <h4>{fieldLabel("player", "injuries")}</h4>
-        <button
-          type="button"
-          className="heal-toggle"
-          disabled={!editable}
-          aria-disabled={healing || undefined}
-          aria-busy={healing || undefined}
-          data-tip={editable ? profileText.healTitle : readOnlyNote}
-          onClick={() => void heal()}
-        >
-          {profileText.heal}
-        </button>
+        <span className="injuries-actions">
+          <button
+            type="button"
+            className="heal-toggle"
+            disabled={!editable}
+            aria-disabled={healing || undefined}
+            aria-busy={healing || undefined}
+            data-tip={editable ? profileText.healTitle : readOnlyNote}
+            onClick={() => void heal()}
+          >
+            {profileText.heal}
+          </button>
+          {give}
+        </span>
       </div>
       {error !== null && (
         <p className="heal-error" role="alert">

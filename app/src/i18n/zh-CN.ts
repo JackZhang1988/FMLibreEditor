@@ -136,6 +136,9 @@ const STAFF_DEPARTMENTS: Partial<Record<string, string>> = {
 
 /** 按错误代码显示中文提示；参数由命令返回。 */
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "游戏没有为该球员保留伤病列表，因此无法为他添加伤病。",
+  "injury.full": () => "该球员的伤病数已达到编辑器可列出的上限。",
+  "injury.unknownKind": () => `此类伤病无法在本游戏中添加；${reload}。`,
   "subs.notInLayout": () => "无法读取换人规则。",
   "subs.notOffered": () => "无法选择此换人规则。",
   "subs.noSettings": () => "该赛事没有已开始且设有换人规则的阶段。",
@@ -976,6 +979,17 @@ export const zhCN: Strings = {
     /** Heals every injury of the player at once. */
     heal: "治疗",
     healTitle: "在游戏中治愈该球员的所有伤病",
+    giveInjury: "添加伤病…",
+    giveInjuryTitle: "给该球员添加一种游戏中已有的伤病",
+    injuryDialog: {
+      title: "添加伤病",
+      kind: "类型",
+      days: "缺阵天数",
+      back: (date: string) => `约 ${date} 复出`,
+      give: "添加",
+      giving: "正在添加…",
+      cancel: "取消",
+    },
     noBans: "没有禁赛",
     /** A ban: how many matches the player still has to miss, and under it when it began. */
     banMatches: (matches: number) => `${format(matches)} 场比赛`,
@@ -2122,6 +2136,7 @@ export const zhCN: Strings = {
     optionRemoved: (amount: string) => `已移除买断选项（${amount}）`,
     /** What a heal changed, in the place of its values: `count` is how many injuries the player had. */
     healed: (count: number) => `已治愈 ${format(count)} 处伤病`,
+    gaveInjury: (kind: string, days: number) => `伤病：${kind}，${format(days)} 天`,
     /** The same for lifting bans: `count` is how many bans the player had. */
     lifted: (count: number) => `已解除 ${format(count)} 项禁赛`,
     /** What keeping a player from retiring changed: the date he was to retire on, or none when only his traits changed. */

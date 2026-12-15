@@ -120,6 +120,10 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (tr.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "Oyun bu oyuncunun sakatlıklarını tutacak bir liste ayırmamış, bu yüzden ona sakatlık verilemez.",
+  "injury.full": () => "Oyuncunun düzenleyicinin listeleyebileceği kadar sakatlığı var.",
+  "injury.unknownKind": () => `Bu sakatlık türü bu oyunda verilemiyor; ${reload}.`,
   "subs.notInLayout": () => "Yedek kuralları okunamıyor.",
   "subs.notOffered": () => "Bu yedek kuralı seçilemez.",
   "subs.noSettings": () => "Bu organizasyonun başlamış aşamalarında yedek ayarı bulunamadı.",
@@ -931,6 +935,17 @@ export const tr: Strings = {
     injuryBack: (dates) => `Beklenen dönüş: ${dates}`,
     heal: "İyileştir",
     healTitle: "Bu oyuncunun tüm sakatlıklarını oyunda iyileştir",
+    giveInjury: "Sakatlık ver…",
+    giveInjuryTitle: "Bu oyuncuya oyundaki türlerden bir sakatlık ver",
+    injuryDialog: {
+      title: "Sakatlık ver",
+      kind: "Tür",
+      days: "Kaç gün",
+      back: (date: string) => `${date} civarında döner`,
+      give: "Ver",
+      giving: "Veriliyor…",
+      cancel: "İptal",
+    },
     noBans: "Cezası yok",
     banMatches: (matches) => `${format(matches)} maç`,
     banStarted: (date) => `Başlangıç: ${date}`,
@@ -1944,6 +1959,7 @@ export const tr: Strings = {
     arrangedLoan: (day, until) => `Oyun kiralığı ${day} tarihinde yapar; ${until} tarihine kadar sürer`,
     optionRemoved: (amount) => `Satın alma opsiyonu (${amount}) kaldırıldı`,
     healed: (count) => `${format(count)} sakatlık iyileştirildi`,
+    gaveInjury: (kind: string, days: number) => `Sakatlık: ${kind}, ${format(days)} gün`,
     lifted: (count) => `${format(count)} ceza kaldırıldı`,
     keptPlaying: (date) => (date === null ? "Oynamaya devam edecek" : `${date} tarihli emeklilik engellendi`),
     count: (total, undone) => {

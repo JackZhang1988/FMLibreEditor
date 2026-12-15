@@ -1337,6 +1337,16 @@ export interface Injury {
   backLatest: FmDate | null;
 }
 
+/** A kind of injury the editor can give (`injury_kinds`), modelled on the game's own injuries of that kind. */
+export interface InjuryKind {
+  /** Its place in the game's array of kinds, which `give_injury` names it by. */
+  index: number;
+  /** The game's name for it, in the game's language; null when it has none. */
+  name: string | null;
+  /** The days the game's own injuries of that kind keep a player out at the latest, at the median. */
+  days: number;
+}
+
 /** One current ban of a player. */
 export interface Ban {
   started: FmDate | null;
@@ -1482,6 +1492,11 @@ export interface LoggedChange {
     /** How many other competitions are played under the same lists. */
     shared: number;
   };
+  /**
+   * Set for an injury given (`give_injury`), which is logged as a change of the player's field `injuries` from how many
+   * he had to one more: the game's name for its kind (null where it has none), and the days it keeps him out.
+   */
+  injury?: { kind: string | null; days: number };
   // Healing (`heal_player`) is logged as a change of the player's field "injuries" from how many he had to 0, and
   // lifting his bans (`lift_bans`) as a change of his field "bans", and keeping him from retiring (`keep_playing`) as
   // a change of his field "retirement" from the date he was to retire on (a number like 20270630; 0 for none) to 0.

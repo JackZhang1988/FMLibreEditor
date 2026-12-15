@@ -105,8 +105,9 @@ function notesOf(change: LoggedChange): string[] {
  * A move to another club is logged with the clubs' UIDs as its values: their names say more (a release has no new
  * club: he became a free agent), and so do the players' for a captaincy. A heal is logged as a change of his injuries
  * from how many he had to none, and lifting his bans as one of his bans: "Healed 2 injuries" says it better than
- * "2 → 0". Keeping him from retiring is logged with the date he was to retire on, which it names. No club is a free
- * agent's for a player, and unemployed for a member of staff.
+ * "2 → 0"; an injury given, logged as one of his injuries to one more, is said by its kind and days. Keeping him from
+ * retiring is logged with the date he was to retire on, which it names. No club is a free agent's for a player, and
+ * unemployed for a member of staff.
  */
 export function changeWords(change: LoggedChange, field: EditField | undefined): ChangeWords {
   const notes = notesOf(change);
@@ -168,8 +169,14 @@ export function changeWords(change: LoggedChange, field: EditField | undefined):
     return sides(change.objects.from ?? unknownObject, change.objects.to ?? unknownObject);
   }
   switch (change.field) {
-    case "injuries":
-      return { ...sides(formatNumber(change.old), formatNumber(change.new)), summary: text.healed(change.old) };
+    case "injuries": {
+      // An injury given is logged with its kind and days; a heal with none.
+      const given = change.injury;
+      const summary = given
+        ? text.gaveInjury(given.kind ?? profileText.unknownInjury, given.days)
+        : text.healed(change.old);
+      return { ...sides(formatNumber(change.old), formatNumber(change.new)), summary };
+    }
     case "bans":
       return { ...sides(formatNumber(change.old), formatNumber(change.new)), summary: text.lifted(change.old) };
     case "retirement": {

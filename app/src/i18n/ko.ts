@@ -256,6 +256,9 @@ const TRAIT_NAMES_KO: readonly (string | undefined)[] = [
 ];
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "게임이 이 선수의 부상 목록을 두지 않아 부상을 입힐 수 없습니다.",
+  "injury.full": () => "이 선수는 편집기가 나열할 수 있는 만큼의 부상을 이미 입었습니다.",
+  "injury.unknownKind": () => `이 종류의 부상은 이 게임에서 입힐 수 없습니다. ${reload}.`,
   "subs.notInLayout": () => "교체 규칙을 읽을 수 없습니다.",
   "subs.notOffered": () => "이 교체 규칙은 선택할 수 없습니다.",
   "subs.noSettings": () => "이 대회에는 교체 설정이 있는 시작된 단계가 없습니다.",
@@ -955,6 +958,17 @@ export const ko: Strings = {
     injuryBack: (dates) => `복귀 예정 ${dates}`,
     heal: "치료",
     healTitle: "게임에서 이 선수의 모든 부상을 치료합니다",
+    giveInjury: "부상 입히기…",
+    giveInjuryTitle: "게임에 있는 종류의 부상을 이 선수에게 입힙니다",
+    injuryDialog: {
+      title: "부상 입히기",
+      kind: "종류",
+      days: "결장 일수",
+      back: (date: string) => `${date}쯤 복귀`,
+      give: "입히기",
+      giving: "처리 중…",
+      cancel: "취소",
+    },
     noBans: "출장 정지 없음",
     banMatches: (matches) => `${format(matches)}경기`,
     banStarted: (date) => `${date}부터`,
@@ -1950,6 +1964,7 @@ export const ko: Strings = {
     arrangedLoan: (day, until) => `게임이 ${day}에 임대를 진행합니다 (${until}까지)`,
     optionRemoved: (amount) => `완전 영입 옵션(${amount}) 제거됨`,
     healed: (count) => `부상 ${format(count)}건 치료`,
+    gaveInjury: (kind: string, days: number) => `부상: ${kind}, ${format(days)}일`,
     lifted: (count) => `출장 정지 ${format(count)}건 해제`,
     keptPlaying: (date) => (date === null ? "계속 선수 생활을 합니다" : `${date} 은퇴를 막음`),
     count: (total, undone) => {

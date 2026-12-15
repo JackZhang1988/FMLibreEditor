@@ -37,7 +37,7 @@ use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
     substitution_rule,
 };
-use fmlibre_core::{NextSaleError, SaleShare};
+use fmlibre_core::{InjuryGiven, InjuryModel, NextSaleError, SaleShare};
 use fmlibre_mem::{Process, find_processes, is_current_process_elevated, is_user_pointer, list_modules};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
@@ -213,6 +213,9 @@ struct Connection {
     /// The squad rules of every competition the game is playing, read the first time the Competitions tab shows them
     /// (see `competition_rules`), and kept up to date as the editor changes them.
     rules: Option<Vec<CompetitionRules>>,
+    /// The kinds of injury the editor can give, read the first time they are asked for (see `injury_kinds`): none until
+    /// then, and empty where the build gives none or nobody was injured to model them on.
+    injury_kinds: Option<Vec<InjuryModel>>,
     /// The players whose boost the hold put back since the window last asked (see `boosts_over`), by name.
     boosts_over: Vec<String>,
     /// The game's matches, read the first time a team's match day is asked for on a day of the game (see `match_day`),
@@ -784,6 +787,8 @@ struct StoredChange {
     prize: Option<PrizeNote>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     rule: Option<RuleNote>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    injury: Option<InjuryNote>,
 }
 
 impl StoredChange {
@@ -813,6 +818,7 @@ impl StoredChange {
             objects: logged.objects.clone(),
             prize: logged.prize.clone(),
             rule: logged.rule.clone(),
+            injury: logged.injury.clone(),
         }
     }
 
@@ -840,6 +846,7 @@ impl StoredChange {
             objects: self.objects,
             prize: self.prize,
             rule: self.rule,
+            injury: self.injury,
             substitutes,
             note: None,
             redoable: false,
@@ -1185,6 +1192,7 @@ impl Connection {
             prizes: None,
             substitutes: None,
             rules: None,
+            injury_kinds: None,
             boosts_over: Vec::new(),
             fixtures: None,
             writes: 0,
@@ -2662,6 +2670,7 @@ impl Connection {
             objects: None,
             prize: None,
             rule: None,
+            injury: None,
             substitutes: None,
             note: None,
             redoable: false,
@@ -2763,6 +2772,30 @@ impl Connection {
         let entry = self.entry(change, self.player_name(done.player), batch);
         self.forget_medical();
         self.push_log(LoggedChange { undo: Some(Undo::Heal(done)), ..entry })
+    }
+
+    /// The kinds of injury the editor can give (see `injury_kinds`), read now if they have not been yet.
+    fn injury_kinds(&mut self) -> &[InjuryModel] {
+        if self.injury_kinds.is_none() {
+            self.injury_kinds = Some(self.session.injury_models(self.players.iter()).unwrap_or_default());
+        }
+        self.injury_kinds.as_deref().unwrap_or_default()
+    }
+
+    /// Logs an injury just given, as a change of the player's `injuries` from how many he had to one more, with its
+    /// kind and days.
+    fn log_injury(&mut self, done: InjuryGiven, before: usize) -> LoggedChange {
+        let change = Change {
+            entity: Entity::Player,
+            uid: done.player,
+            field: "injuries".to_owned(),
+            old: before as i64,
+            new: before as i64 + 1,
+        };
+        let entry = self.entry(change, self.player_name(done.player), None);
+        let injury = InjuryNote { kind: done.name.clone(), days: done.days };
+        self.forget_medical();
+        self.push_log(LoggedChange { injury: Some(injury), undo: Some(Undo::Injury(done)), ..entry })
     }
 
     /// Logs cohesion just set, as a change of the player's `cohesion` with his club from what it was to what it is.
@@ -3600,6 +3633,10 @@ impl Connection {
                 self.session.undo_heal(&healed)?;
                 self.forget_medical();
             }
+            Some(Undo::Injury(given)) => {
+                self.session.undo_injury(&given)?;
+                self.forget_medical();
+            }
             Some(Undo::Lift(lifted)) => {
                 self.session.undo_lift_bans(&lifted)?;
                 self.forget_medical();
@@ -4163,6 +4200,10 @@ struct LoggedChange {
     /// `rule.next.N` (see `rule_field`) from one count of players to the other: the rule.
     #[serde(skip_serializing_if = "Option::is_none")]
     rule: Option<RuleNote>,
+    /// For an injury given, logged as a change of the player's `injuries` from how many he had to one more: its kind
+    /// and how long it keeps him out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    injury: Option<InjuryNote>,
     #[serde(skip_serializing_if = "Option::is_none")]
     substitutes: Option<SubstitutionNote>,
     /// What the user wrote about the change: a name for it, or why it was made.
@@ -4187,6 +4228,15 @@ struct LoggedChange {
 struct RecallNote {
     /// The option to buy it took away, pounds.
     option_fee: i64,
+}
+
+/// An injury the editor gave a player: the game's name for its kind (none where it has none), and the days it keeps
+/// him out at the latest.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InjuryNote {
+    kind: Option<String>,
+    days: u16,
 }
 
 /// The league whose prize money a change set, for every club in it: its name and UID, and how many settings of its
@@ -4278,6 +4328,8 @@ enum Undo {
     /// A transfer arranged for the game to make: what arranging it wrote, which the undo takes back until the day.
     Arranged(Arranged),
     Heal(Healed),
+    /// An injury given: what giving it wrote, which the undo takes back, and the blocks it gives back.
+    Injury(InjuryGiven),
     Lift(Lifted),
     Cohesion(CohesionSet),
     Tactics(TacticsSet),
@@ -7943,6 +7995,33 @@ fn heal_player(state: State<'_, AppState>, uid: u32) -> Result<LoggedChange, Fai
     Ok(connection.log_heal(done, None))
 }
 
+/// The kinds of injury the editor can give, each with the days the game's own injuries of that kind keep a player out
+/// at the median, sorted by the game's names (see `Session::injury_models`): read the first time they are asked for,
+/// and kept by the connection, so read again after a reload. Empty where the build gives none, or nobody was injured.
+#[tauri::command(async)]
+fn injury_kinds(state: State<'_, AppState>) -> Result<Vec<InjuryModel>, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    Ok(connection.injury_kinds().to_vec())
+}
+
+/// Gives the player `uid` an injury of the kind `kind` (by its place in the game's array, as `injury_kinds` lists it)
+/// that keeps him out `days` at the latest, from the game's day, and logs it as one change of his `injuries` to one
+/// more, undone as healing is.
+#[tauri::command(async)]
+fn give_injury(state: State<'_, AppState>, uid: u32, kind: u32, days: u16) -> Result<LoggedChange, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let model = connection.injury_kinds().iter().find(|model| model.index == kind).cloned().ok_or_else(|| {
+        Failure::new("injury.unknownKind", "the editor cannot give that kind of injury in this game").with("kind", kind)
+    })?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    let before = connection.session.injuries(player).map_or(0, |injuries| injuries.len());
+    let plan = connection.session.plan_injury(player, &model, days)?;
+    let done = connection.session.apply_injury(&plan)?;
+    Ok(connection.log_injury(done, before))
+}
+
 /// Lifts every current ban of the player `uid`, as the game does once he has served them, and
 /// logs it as one change of his `bans` to none.
 #[tauri::command(async)]
@@ -9374,6 +9453,8 @@ pub fn run() {
             move_club_staff,
             staff_jobs,
             heal_player,
+            injury_kinds,
+            give_injury,
             lift_bans,
             keep_playing,
             keep_working,
@@ -9745,6 +9826,7 @@ mod tests {
             objects: None,
             prize: None,
             rule: None,
+            injury: None,
             substitutes: None,
             note: None,
             redoable: false,

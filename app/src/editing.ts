@@ -29,6 +29,7 @@ import type {
   FieldValues,
   FmDate,
   FreezeKind,
+  InjuryKind,
   LoggedChange,
   MarkInfo,
   MassFilters,
@@ -620,6 +621,19 @@ export const swapPlayers = (uid: number, other: number) => call<LoggedChange>("s
  * field `injuries` from how many he had to 0, and undone as one; fails when he has none.
  */
 export const healPlayer = (uid: number) => call<LoggedChange>("heal_player", { uid });
+
+/**
+ * The kinds of injury the editor can give, sorted by the game's names, each with the days the game's own injuries of
+ * that kind keep a player out; empty where the build gives none, or nobody in the game was injured to model them on.
+ */
+export const injuryKinds = () => call<InjuryKind[]>("injury_kinds");
+
+/**
+ * Gives the player an injury of the kind `kind` (its `index`) that keeps him out `days` (1–365) at the latest, from
+ * the game's day. Logged as one change of his field `injuries` to one more, and undone as one.
+ */
+export const giveInjury = (uid: number, kind: number, days: number) =>
+  call<LoggedChange>("give_injury", { uid, kind, days });
 
 /**
  * Lifts every current ban of the player, as the game does once he has served them; his other absences stay. Logged

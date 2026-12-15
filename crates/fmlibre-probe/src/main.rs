@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::{Args, Parser, Subcommand, ValueEnum};
+use fmlibre_core::InjuryModel;
 use fmlibre_core::{
     ATTRIBUTE_GROUPS, ArrayCandidate, ArrayRvas, ArraySource, AttributeBound, BuildProfile, Buyer, CaptainRole,
     ClubIndex, Entity, ExportFormat, ExportHeader, Exported, Field, FmDate, Found, GAME_EXE, GAME_PLUGIN, GameInfo,
@@ -594,17 +595,27 @@ enum Command {
         #[arg(long)]
         restore: bool,
     },
-    /// Show a player's current injuries, and with --heal heal them in the running game.
+    /// Show a player's current injuries, and with --heal heal them in the running game; with --kinds list the kinds of
+    /// injury the editor can give, and with --give give him one.
     Heal {
         /// The player's UID.
         uid: u32,
         /// Heal them: empty his list of current injuries.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["kinds", "give"])]
         heal: bool,
-        /// With --heal, list them again afterwards and check it.
+        /// List the kinds of injury that can be given: index, days at the median, name.
+        #[arg(long, conflicts_with = "give")]
+        kinds: bool,
+        /// Give him an injury of this kind: its index, or text one kind's name contains.
+        #[arg(long, value_name = "KIND", requires = "days")]
+        give: Option<String>,
+        /// With --give, the days it keeps him out at the latest, 1 to 365.
+        #[arg(long, requires = "give")]
+        days: Option<u16>,
+        /// With --heal or --give, undo it afterwards and check his list is as before.
         #[arg(long)]
         restore: bool,
-        /// With --restore, how many seconds to wait before listing them again, to look at the game.
+        /// With --restore, how many seconds to wait before undoing it, to look at the game.
         #[arg(long, default_value_t = 0)]
         hold: u64,
     },
@@ -1435,6 +1446,7 @@ fn run(cli: Cli) -> Result<()> {
                 | Command::StaffSign { .. }
                 | Command::Swap { .. }
                 | Command::Heal { heal: true, .. }
+                | Command::Heal { give: Some(_), .. }
                 | Command::Bans { lift: true, .. }
                 | Command::Retirements { keep: true, .. }
                 | Command::StaffRetirement { keep: true, .. }
@@ -1632,9 +1644,15 @@ fn run(cli: Cli) -> Result<()> {
         Command::StaffJob { id, job, team, restore } => {
             staff_change(&connect(process, ArraySource::ProfileFirst)?, id, StaffAction::Job(job, team), restore)
         }
-        Command::Heal { uid, heal, restore, hold } => {
+        Command::Heal { uid, heal, kinds, give, days, restore, hold } => {
             let restore_after = restore.then_some(hold);
-            heal_player(&connect(process, ArraySource::ProfileFirst)?, uid, heal, restore_after)
+            let action = match (give, days) {
+                (Some(kind), Some(days)) => HealAction::Give(kind, days),
+                _ if kinds => HealAction::Kinds,
+                _ if heal => HealAction::Heal,
+                _ => HealAction::Show,
+            };
+            heal_player(&connect(process, ArraySource::ProfileFirst)?, uid, action, restore_after)
         }
         Command::Bans { uid, lift, restore, hold } => {
             let restore_after = restore.then_some(hold);
@@ -6726,11 +6744,59 @@ fn staff_change(session: &Session, id: u32, action: StaffAction, restore: bool) 
     Ok(())
 }
 
-fn heal_player(session: &Session, uid: u32, heal: bool, restore_after: Option<u64>) -> Result<()> {
+/// What `heal` does besides showing a player's injuries.
+enum HealAction {
+    Show,
+    Heal,
+    /// List the kinds of injury that can be given.
+    Kinds,
+    /// Give one of this kind (an index, or text its name contains) for these days at the latest.
+    Give(String, u16),
+}
+
+/// The kind of injury `wanted` names among `models`: the one with that index, or the one whose name contains it
+/// (ignoring case), or is it where several contain it.
+fn injury_kind<'a>(models: &'a [InjuryModel], wanted: &str) -> Result<&'a InjuryModel> {
+    if let Ok(index) = wanted.parse::<u32>() {
+        return models.iter().find(|model| model.index == index).with_context(|| format!("no kind {index} to give"));
+    }
+    let wanted = wanted.to_lowercase();
+    let named = |model: &&InjuryModel| model.name.as_deref().map(str::to_lowercase);
+    let matching: Vec<&InjuryModel> =
+        models.iter().filter(|model| named(model).is_some_and(|name| name.contains(&wanted))).collect();
+    match matching[..] {
+        [model] => Ok(model),
+        [] => bail!("no kind of injury to give is called anything like \"{wanted}\""),
+        _ => {
+            matching.iter().copied().find(|model| named(model).as_deref() == Some(wanted.as_str())).with_context(|| {
+                let names: Vec<&str> = matching.iter().filter_map(|model| model.name.as_deref()).collect();
+                format!("\"{wanted}\" names {} kinds: {}", matching.len(), names.join(", "))
+            })
+        }
+    }
+}
+
+fn heal_player(session: &Session, uid: u32, action: HealAction, restore_after: Option<u64>) -> Result<()> {
     let players = PlayerIndex::new(session.players()?);
     let player = players.get(uid).with_context(|| format!("no player with UID {uid}"))?;
+    let models = || -> Result<Vec<InjuryModel>> {
+        ensure!(
+            session.gives_injuries(),
+            "this build's layout does not give injuries, or the editor cannot take memory"
+        );
+        session.injury_models(players.iter()).context("nobody is injured to model an injury on, or no pool holds one")
+    };
+    if let HealAction::Kinds = action {
+        let models = models()?;
+        println!("{} kinds of injury can be given (index, days at the median, name):", models.len());
+        for model in &models {
+            println!("  {:>4}  {:>3}  {}", model.index, model.days, model.name.as_deref().unwrap_or("?"));
+        }
+        return Ok(());
+    }
+    let read = || -> Result<Vec<fmlibre_core::Injury>> { Ok(session.injuries(player)?) };
     let show = |label: &str| -> Result<usize> {
-        let injuries = session.injuries(player)?;
+        let injuries = read()?;
         println!(
             "{} (UID {uid}) {label}: {} current injur{}",
             player.name,
@@ -6749,7 +6815,32 @@ fn heal_player(session: &Session, uid: u32, heal: bool, restore_after: Option<u6
         Ok(injuries.len())
     };
     let before = show("now")?;
-    if !heal {
+    if let HealAction::Give(wanted, days) = &action {
+        let models = models()?;
+        let model = injury_kind(&models, wanted)?;
+        let listed = read()?;
+        let plan = session.plan_injury(player, model, *days)?;
+        let done = session.apply_injury(&plan)?;
+        println!(
+            "  gave {} (kind {}) for {days} days, in {} {:#x}",
+            model.name.as_deref().unwrap_or("?"),
+            model.index,
+            if done.in_heap { "a block of the game's heap at" } else { "the pool's slot at" },
+            done.at
+        );
+        ensure!(show("given")? == before + 1, "he does not have one injury more");
+        if let Some(hold) = restore_after {
+            if hold > 0 {
+                println!("  taking it back in {hold} s");
+                std::thread::sleep(std::time::Duration::from_secs(hold));
+            }
+            session.undo_injury(&done)?;
+            show("restored")?;
+            ensure!(read()? == listed, "his injuries are not as they were");
+        }
+        return Ok(());
+    }
+    if !matches!(action, HealAction::Heal) {
         return Ok(());
     }
     let done = session.apply_heal(&session.plan_heal(player)?)?;

@@ -232,6 +232,10 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (es.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "El juego no lleva una lista de lesiones de este jugador, así que no se le puede añadir una.",
+  "injury.full": () => "El jugador tiene tantas lesiones como el editor puede listar.",
+  "injury.unknownKind": () => `Este tipo de lesión no se puede añadir en este juego; ${reload}.`,
   "subs.notInLayout": () => "Las reglas de sustitución no están disponibles.",
   "subs.notOffered": () => "No se puede seleccionar esta regla de sustitución.",
   "subs.noSettings": () => "Ninguna fase iniciada de esta competición tiene reglas de sustitución.",
@@ -938,6 +942,17 @@ export const es: Strings = {
     injuryBack: (dates) => `Regreso previsto: ${dates}`,
     heal: "Curar",
     healTitle: "Curar todas las lesiones de este jugador en el juego",
+    giveInjury: "Añadir lesión…",
+    giveInjuryTitle: "Añadir a este jugador una lesión de un tipo que tiene el juego",
+    injuryDialog: {
+      title: "Añadir una lesión",
+      kind: "Tipo",
+      days: "Días de baja",
+      back: (date: string) => `Vuelve hacia el ${date}`,
+      give: "Añadir",
+      giving: "Añadiendo…",
+      cancel: "Cancelar",
+    },
     noBans: "Sin sanciones",
     banMatches: (matches) => (matches === 1 ? "1 partido" : `${format(matches)} partidos`),
     banStarted: (date) => `Desde el ${date}`,
@@ -1978,6 +1993,8 @@ export const es: Strings = {
     arrangedLoan: (day, until) => `El juego hace la cesión el ${day}, hasta el ${until}`,
     optionRemoved: (amount) => `Opción de compra (${amount}) eliminada`,
     healed: (count) => (count === 1 ? "1 lesión curada" : `${format(count)} lesiones curadas`),
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Lesionado: ${kind}, 1 día` : `Lesionado: ${kind}, ${format(days)} días`),
     lifted: (count) => (count === 1 ? "1 sanción levantada" : `${format(count)} sanciones levantadas`),
     keptPlaying: (date) => (date === null ? "Seguirá jugando" : `Retirada del ${date} evitada`),
     count: (total, undone) => {

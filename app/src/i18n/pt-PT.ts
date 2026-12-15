@@ -114,6 +114,11 @@ const checkName = (key: string | undefined) => {
 
 /** Messages for the commands' failures, in Portuguese. */
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "O jogo não guarda uma lista de lesões para este jogador, por isso não é possível dar-lhe uma.",
+  "injury.full": () => "O jogador já tem tantas lesões quantas o editor consegue listar.",
+  "injury.unknownKind": () =>
+    "Este tipo de lesão não pode ser dado neste jogo; volte a ler os dados e tente outra vez.",
   "subs.notInLayout": () => "As regras de substituição não estão disponíveis.",
   "subs.notOffered": () => "Esta regra de substituição não pode ser escolhida.",
   "subs.noSettings": () => "Nenhuma fase iniciada desta competição tem regras de substituição.",
@@ -869,6 +874,17 @@ export const ptPT: Strings = {
     /** Heals every injury of the player at once. */
     heal: "Curar",
     healTitle: "Cura todas as lesões deste jogador no jogo",
+    giveInjury: "Adicionar lesão…",
+    giveInjuryTitle: "Dá a este jogador uma lesão de um tipo que o jogo tem",
+    injuryDialog: {
+      title: "Adicionar uma lesão",
+      kind: "Tipo",
+      days: "Dias de fora",
+      back: (date: string) => `Regressa por volta de ${date}`,
+      give: "Adicionar",
+      giving: "A adicionar…",
+      cancel: "Cancelar",
+    },
     noBans: "Sem suspensões",
     /** A ban: how many matches the player still has to miss, and under it when it began. */
     banMatches: (matches: number) => (matches === 1 ? "1 jogo" : `${format(matches)} jogos`),
@@ -2179,6 +2195,8 @@ export const ptPT: Strings = {
     optionRemoved: (amount: string) => `Opção de compra (${amount}) removida`,
     /** What a heal changed, in the place of its values: `count` is how many injuries the player had. */
     healed: (count: number) => (count === 1 ? "1 lesão curada" : `${format(count)} lesões curadas`),
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Lesionado: ${kind}, 1 dia` : `Lesionado: ${kind}, ${format(days)} dias`),
     /** The same for lifting bans: `count` is how many bans the player had. */
     lifted: (count: number) => (count === 1 ? "1 suspensão cancelada" : `${format(count)} suspensões canceladas`),
     /** What keeping a player from retiring changed: the date he was to retire on, or none when only his traits changed. */

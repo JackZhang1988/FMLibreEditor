@@ -111,6 +111,9 @@ const STAFF_DEPARTMENTS: Partial<Record<string, string>> = {
 };
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "ゲームがこの選手の負傷の一覧を持っていないため、負傷を与えられません。",
+  "injury.full": () => "この選手にはエディターが一覧にできる最大数の負傷があります。",
+  "injury.unknownKind": () => `この種類の負傷はこのゲームでは与えられません。${reload}。`,
   "subs.notInLayout": () => "交代ルールを読み込めません。",
   "subs.notOffered": () => "この交代ルールは選択できません。",
   "subs.noSettings": () => "この大会には交代設定のある開始済みステージがありません。",
@@ -925,6 +928,17 @@ export const ja: Strings = {
     injuryBack: (dates: string) => `復帰予定 ${dates}`,
     heal: "治療",
     healTitle: "ゲーム内でこの選手の負傷をすべて治します",
+    giveInjury: "負傷させる…",
+    giveInjuryTitle: "ゲームにある種類の負傷をこの選手に与えます",
+    injuryDialog: {
+      title: "負傷させる",
+      kind: "種類",
+      days: "離脱日数",
+      back: (date: string) => `${date}ごろ復帰`,
+      give: "与える",
+      giving: "処理中…",
+      cancel: "キャンセル",
+    },
     noBans: "出場停止なし",
     banMatches: (matches: number) => `${format(matches)}試合`,
     banStarted: (date: string) => `${date}から`,
@@ -1924,6 +1938,7 @@ export const ja: Strings = {
     arrangedLoan: (day: string, until: string) => `ゲームは${day}にレンタル移籍を行います（${until}まで）`,
     optionRemoved: (amount: string) => `買い取りオプション（${amount}）を削除`,
     healed: (count: number) => `負傷${format(count)}件を治療`,
+    gaveInjury: (kind: string, days: number) => `負傷: ${kind}、${format(days)}日`,
     lifted: (count: number) => `出場停止${format(count)}件を解除`,
     keptPlaying: (date: string | null) => (date === null ? "現役を続行" : `${date}の引退を阻止`),
     count: (total: number, undone: number) => {

@@ -826,6 +826,32 @@ pub struct InjuryLayout {
     pub shortest: u64,
     /// In the kind of injury: its name, an FM string.
     pub kind_name: u64,
+    /// Bytes of an injury, a slot of one of the game's pools; only in the layouts giving an injury has been checked in
+    /// (see `medical.rs`), as are the fields after it.
+    #[serde(default)]
+    pub size: Option<u64>,
+    /// `u32` `0xFFFFFFFF` in every injury in use.
+    #[serde(default)]
+    pub ended: Option<u64>,
+    /// Eight bytes of details whose meaning is not known: `00 00 03`, two that go with the kind, `00 00 FF`.
+    #[serde(default)]
+    pub details: Option<u64>,
+    /// In the kind of injury: `u32`, its place in the game's array of kinds.
+    #[serde(default)]
+    pub kind_index: Option<u64>,
+    /// Bytes of a kind of injury.
+    #[serde(default)]
+    pub kind_size: Option<u64>,
+}
+
+/// What giving an injury needs of [`InjuryLayout`]: the fields only some layouts place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InjuryGiving {
+    pub size: u64,
+    pub ended: u64,
+    pub details: u64,
+    pub kind_index: u64,
+    pub kind_size: u64,
 }
 
 impl InjuryLayout {
@@ -835,6 +861,21 @@ impl InjuryLayout {
             .into_iter()
             .max()
             .unwrap_or(0)
+    }
+
+    /// The fields giving an injury needs, when the layout places them all and they fit an injury and a kind.
+    pub fn giving(&self) -> Option<InjuryGiving> {
+        let giving = InjuryGiving {
+            size: self.size?,
+            ended: self.ended?,
+            details: self.details?,
+            kind_index: self.kind_index?,
+            kind_size: self.kind_size?,
+        };
+        let fits = self.end().max(giving.ended + 4).max(giving.details + 8) <= giving.size
+            && giving.kind_index + 4 <= giving.kind_size
+            && self.kind_name + 8 <= giving.kind_size;
+        fits.then_some(giving)
     }
 }
 

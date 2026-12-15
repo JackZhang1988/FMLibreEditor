@@ -302,6 +302,15 @@ started = 0x20            # date
 longest = 0x28            # u16 days from `started` until he is back at the latest
 shortest = 0x2A           # u16 days until he is back at the soonest
 kind_name = 0x18
+# Giving an injury (docs/recon/fm27-injuries.md). Read on Game Pass, FM 27.2.0: a current injury is a plain record of
+# 0x38 bytes, no vtable, in a slot of one of the game's pools (4,367 in use on the test save); +0x00 and +0x10 are 0,
+# the date has the flags 0x4200 in 3,275 of 4,252, and the kinds (db::INJURY, 136 of them) sit one after another in
+# one array.
+size = 0x38
+ended = 0x24              # u32 0xFFFFFFFF in every injury in use
+details = 0x2C            # 8 bytes: 00, 0..16, 3 (7 in 760), 1..3, a byte that goes with the kind, 00 00 FF
+kind_index = 0x08         # in the kind: u32, its place in the array of kinds
+kind_size = 0x78
 
 # A person's relations: the list of 16-byte entries the record of his `relations` starts with. Each points at a
 # nation, club, person or competition and says how he is tied to it. Read on the Mac Steam build; on the Windows

@@ -121,6 +121,9 @@ const checkName = (key: string | undefined) => {
 
 /** The commands' own English is kept where it names no field. */
 const errors: ErrorTexts = {
+  "injury.noRecord": () => "The game keeps no record of injuries for this player, so he cannot be given one.",
+  "injury.full": () => "The player has as many injuries as the editor can list.",
+  "injury.unknownKind": () => "This kind of injury cannot be given in this game; reload the data and try again.",
   "subs.notInLayout": () => "Substitution rules are unavailable.",
   "subs.notOffered": () => "This substitution rule cannot be selected.",
   "subs.noSettings": () => "This competition has no started stage with substitution settings.",
@@ -890,6 +893,19 @@ export const en = {
     /** Heals every injury of the player at once. */
     heal: "Heal",
     healTitle: "Heal every injury of this player in the game",
+    /** Opens the dialog that gives the player an injury of one of the game's kinds. */
+    giveInjury: "Give an injury…",
+    giveInjuryTitle: "Give this player an injury of a kind the game has",
+    /** That dialog: the select of the game's kinds, the days he is out, and the day he would be back. */
+    injuryDialog: {
+      title: "Give an injury",
+      kind: "Kind",
+      days: "Days out",
+      back: (date: string) => `Back around ${date}`,
+      give: "Give",
+      giving: "Giving…",
+      cancel: "Cancel",
+    },
     noBans: "No bans",
     /** A ban: how many matches the player still has to miss, and under it when it began. */
     banMatches: (matches: number) => (matches === 1 ? "1 match" : `${format(matches)} matches`),
@@ -2244,6 +2260,9 @@ export const en = {
     optionRemoved: (amount: string) => `Option to buy (${amount}) taken away`,
     /** What a heal changed, in the place of its values: `count` is how many injuries the player had. */
     healed: (count: number) => (count === 1 ? "Healed 1 injury" : `Healed ${format(count)} injuries`),
+    /** What giving an injury changed, in the place of its values: the game's name for its kind, and its days. */
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Injured: ${kind}, 1 day` : `Injured: ${kind}, ${format(days)} days`),
     /** The same for lifting bans: `count` is how many bans the player had. */
     lifted: (count: number) => (count === 1 ? "Lifted 1 ban" : `Lifted ${format(count)} bans`),
     /** What keeping a player from retiring changed: the date he was to retire on, or none when only his traits changed. */

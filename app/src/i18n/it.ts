@@ -256,6 +256,10 @@ const checkName = (key: string | undefined) => {
 const jobName = (code: string | undefined) => (it.jobs as Partial<Record<number, string>>)[Number(code)] ?? code;
 
 const errors: ErrorTexts = {
+  "injury.noRecord": () =>
+    "Il gioco non tiene un elenco di infortuni per questo giocatore, quindi non gliene si può dare uno.",
+  "injury.full": () => "Il giocatore ha tanti infortuni quanti l'editor ne può elencare.",
+  "injury.unknownKind": () => `Questo tipo di infortunio non si può dare in questo gioco; ${reload}.`,
   "subs.notInLayout": () => "Le regole sulle sostituzioni non sono disponibili.",
   "subs.notOffered": () => "Questa regola sulle sostituzioni non è selezionabile.",
   "subs.noSettings": () => "Nessuna fase iniziata della competizione prevede regole sulle sostituzioni.",
@@ -983,6 +987,17 @@ export const it: Strings = {
     injuryBack: (dates) => `Rientro previsto: ${dates}`,
     heal: "Guarisci",
     healTitle: "Guarisce ogni infortunio di questo giocatore nel gioco",
+    giveInjury: "Aggiungi infortunio…",
+    giveInjuryTitle: "Dà a questo giocatore un infortunio di un tipo che il gioco conosce",
+    injuryDialog: {
+      title: "Aggiungi un infortunio",
+      kind: "Tipo",
+      days: "Giorni di stop",
+      back: (date: string) => `Rientro verso il ${date}`,
+      give: "Aggiungi",
+      giving: "Aggiunta…",
+      cancel: "Annulla",
+    },
     noBans: "Nessuna squalifica",
     banMatches: (matches) => (matches === 1 ? "1 giornata" : `${format(matches)} giornate`),
     banStarted: (date) => `Dal ${date}`,
@@ -2018,6 +2033,8 @@ export const it: Strings = {
     arrangedLoan: (day, until) => `Il gioco fa il prestito il ${day}, fino al ${until}`,
     optionRemoved: (amount) => `Diritto di riscatto (${amount}) tolto`,
     healed: (count) => (count === 1 ? "1 infortunio guarito" : `${format(count)} infortuni guariti`),
+    gaveInjury: (kind: string, days: number) =>
+      (days === 1 ? `Infortunato: ${kind}, 1 giorno` : `Infortunato: ${kind}, ${format(days)} giorni`),
     lifted: (count) => (count === 1 ? "1 squalifica revocata" : `${format(count)} squalifiche revocate`),
     keptPlaying: (date) => (date === null ? "Continuerà a giocare" : `Ritiro del ${date} evitato`),
     count: (total, undone) => {

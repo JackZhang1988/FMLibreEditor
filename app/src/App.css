@@ -5720,6 +5720,39 @@ button.destroy[aria-disabled="true"]:hover {
   margin: 0;
 }
 
+/* Heal and Give an injury, side by side at the end of the heading; with no injury, Give an injury at the end of the
+   line that says so. */
+.injuries-actions,
+.injuries-none-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.injuries-none-line {
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-right: 6px;
+}
+
+.injuries-none-line .injuries-none {
+  margin: 0 6px;
+}
+
+/* The small dialog that gives an injury: the select of the game's kinds takes the room the days leave it. */
+.injury-dialog {
+  width: min(460px, 100%);
+}
+
+.injury-dialog .injury-kind {
+  flex: 1 1 14rem;
+}
+
+.injury-dialog .move-input[type="number"] {
+  width: 6rem;
+}
+
 /* The buttons of a loan: Recall (or the status that takes its place) and Make permanent, side by side. */
 .loan-actions {
   display: flex;

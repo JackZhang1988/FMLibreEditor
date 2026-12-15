@@ -353,7 +353,9 @@ hold `0x26`; "Have experienced leaders in squad" on the two that hold `0x25`.
 **Why it is not editable yet.**
 - The game works a person's tendencies out once and keeps them while it runs: writing other values, or other ids, into
   the list of a manager whose profile had been open changed nothing on his profile, not after leaving it and finding
-  him again. A change can only be seen on somebody whose profile was not opened yet, so each try needs a new person.
+  him again. Whether a change shows on somebody whose profile was not opened yet, I did not try; if the list is what
+  the profile reads, each try needs a new person. The counts and the three profiles above are all that ties the list
+  to what the profile shows.
 - The names are not one to an id, and the order on the profile is not the list's.
 - The map from `(id, value)` to a name needs a few dozen profiles read against their lists; three are not enough.
 

@@ -5212,10 +5212,52 @@ function bySearchRank(a: PlayerSummary, b: PlayerSummary): number {
 }
 
 /**
+ * The value the real search gives a player for the added column `id` (see columns.rs): a rating, his height, wage or
+ * listings, from his profile; null where there is none, and for the full name, a text the row has.
+ */
+function playerColumnValue(p: PlayerSummary, id: string): number | null {
+  const d = details(p);
+  switch (id) {
+    case "height":
+      return d.heightCm > 0 ? d.heightCm : null;
+    case "wage":
+      return d.contract?.wage ?? null;
+    case "transferListed":
+      return d.contract ? Number(d.contract.transferListed) : null;
+    case "loanListed":
+      return d.contract ? Number(d.contract.loanListed) : null;
+  }
+  const [group, key = ""] = id.split(".");
+  const rating = group === "attribute" ? d.attributes[key]?.value : group === "position" ? d.positionRatings[key] : 0;
+  return rating ? rating : null;
+}
+
+/** The same for a member of staff: an attribute, or the end of the contract as the number 20270630. */
+function staffColumnValue(s: StaffSummary, id: string): number | null {
+  const d = staffDetails(s);
+  if (id === "contractExpires") {
+    const end = d.contract?.expires;
+    return end ? end.year * 10_000 + end.month * 100 + end.day : null;
+  }
+  const key = id.startsWith("attribute.") ? id.slice("attribute.".length) : "";
+  return STAFF_ATTRIBUTES.includes(key) ? (d.attributes[key]?.value ?? null) : null;
+}
+
+/** Each row's values of the added columns `ids` the search was asked for, as `extra`; none when it asked for none. */
+function extraOf<Row>(rows: Row[], ids: unknown, value: (row: Row, id: string) => number | null) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return {};
+  }
+  return { extra: rows.map((row) => ids.map((id) => value(row, String(id)))) };
+}
+
+/**
  * The sort of the real command: unknown values (no age, no club, no contract) go last either way and text
  * compares without accents or case. Like the real one it is stable, so equals keep the search's order.
  */
 function playerComparator({ by, ascending }: PlayerOrder): (a: PlayerSummary, b: PlayerSummary) => number {
+  // An added column's value is read from the profile, once a player.
+  const added = new Map<number, number | null>();
   const value = (p: PlayerSummary): string | number | null => {
     switch (by) {
       case "currentAbility":
@@ -5234,6 +5276,13 @@ function playerComparator({ by, ascending }: PlayerOrder): (a: PlayerSummary, b:
         return p.contractExpires && dayNumber(p.contractExpires);
       case "value":
         return p.value;
+      case "fullName":
+        return p.fullName && fold(p.fullName);
+      default:
+        if (!added.has(p.uid)) {
+          added.set(p.uid, playerColumnValue(p, by));
+        }
+        return added.get(p.uid) ?? null;
     }
   };
   return (a, b) => {
@@ -5248,6 +5297,7 @@ function playerComparator({ by, ascending }: PlayerOrder): (a: PlayerSummary, b:
 
 /** The sort of the real staff command, like `playerComparator`: unknowns last, text without accents or case. */
 function staffComparator({ by, ascending }: StaffOrder): (a: StaffSummary, b: StaffSummary) => number {
+  const added = new Map<number, number | null>();
   const value = (s: StaffSummary): string | number | null => {
     switch (by) {
       case "currentAbility":
@@ -5262,6 +5312,13 @@ function staffComparator({ by, ascending }: StaffOrder): (a: StaffSummary, b: St
         return s.nation && fold(s.nation);
       case "club":
         return s.club && fold(s.club);
+      case "fullName":
+        return s.fullName && fold(s.fullName);
+      default:
+        if (!added.has(s.uid)) {
+          added.set(s.uid, staffColumnValue(s, by));
+        }
+        return added.get(s.uid) ?? null;
     }
   };
   return (a, b) => {
@@ -5891,7 +5948,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         .filter((p) => matchesPlayerFilter(p, filter))
         .sort(bySearchRank)
         .sort(playerComparator(order));
-      const page: PlayerPage = { total: hits.length, rows: pageOf(hits, offset, limit, args) };
+      const rows = pageOf(hits, offset, limit, args);
+      const page: PlayerPage = { total: hits.length, rows, ...extraOf(rows, args?.columns, playerColumnValue) };
       return page as T;
     }
     case "search_clubs": {
@@ -5968,7 +6026,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       if (order) {
         hits.sort(staffComparator(order));
       }
-      const page: StaffPage = { total: hits.length, rows: pageOf(hits, offset, limit, args) };
+      const rows = pageOf(hits, offset, limit, args);
+      const page: StaffPage = { total: hits.length, rows, ...extraOf(rows, args?.columns, staffColumnValue) };
       return page as T;
     }
     case "staff_details": {

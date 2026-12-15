@@ -4006,5 +4006,12 @@ export const it: Strings = {
     allSpeedsNormal: "Tutti i ritmi a normale",
   },
 
+  tableColumns: {
+    menu: "Colonne",
+    general: "Generale",
+    reset: "Ripristina colonne",
+    resize: (name: string) => `Ridimensiona ${name}`,
+  },
+
   errors,
 };

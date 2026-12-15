@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { call } from "./api";
+import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type TableLayout } from "./columns";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
 import { SkeletonRows } from "./Skeleton";
@@ -54,15 +55,18 @@ function readList(value: unknown): { query: string; selected: number | null } {
 interface Page<Row> {
   total: number;
   rows: Row[];
+  /** The values of the added columns asked for, one line per row (see `PlayerPage.extra`). */
+  extra?: (number | null)[][];
 }
 
 /** The rows of one search that the list has loaded, by page (see `PAGE_ROWS`), and what they were asked for. */
 interface Loaded<Row> {
   /** Which search they are of: a page that comes for an earlier one is dropped. */
   search: number;
-  /** The search text and arguments they were asked for. */
+  /** The search text and arguments they were asked for, and the arguments without the added columns asked for. */
   query: string;
   argsKey: string;
+  baseKey: string;
   /** How many rows the search and the filters select. */
   total: number;
   /** The pages loaded, by their number: page `n` holds the rows from `n * PAGE_ROWS` on. */
@@ -90,6 +94,14 @@ export interface ListState {
 export interface ListRequest<Row> {
   row?: Row;
   query?: string;
+}
+
+/** The columns of a list drawn from its columns as data (see columns.tsx), and how it is sorted. */
+export interface ListColumns<Row> {
+  layout: TableLayout<Row>;
+  /** How the list is sorted now, and what sorts it by a column's `sort`. */
+  order: { by: string; ascending: boolean };
+  onSort: (by: string) => void;
 }
 
 interface ListBrowserProps<Row extends { uid: number }> {
@@ -132,13 +144,18 @@ interface ListBrowserProps<Row extends { uid: number }> {
   footer?: ReactNode;
   /** An extra class of the table, for column rules of that list. */
   tableClass?: string;
+  /**
+   * The columns as data, which the user arranges: the head and the rows are drawn from them, and the search is asked
+   * for the values of the added columns shown. The lists without them give `header` and `cells` instead.
+   */
+  columns?: ListColumns<Row>;
   /** The header cells. */
-  header: ReactNode;
+  header?: ReactNode;
   /**
    * The cells of one row, from the row alone: the rows are drawn again only when the list has other rows, is scrolled
    * or another one is selected, not whenever the list is. They must keep to one line (see `.list-grid`).
    */
-  cells: (row: Row) => ReactNode;
+  cells?: (row: Row) => ReactNode;
   /** The profile panel of the selected row. */
   profile: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
 }
@@ -155,7 +172,7 @@ function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined 
  */
 export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps<Row>) {
   const { command, requestArgs, version, active, placeholder, summary, empty, filterBar, toolbarActions } = props;
-  const { name, request, scope, footer, tableClass, header, cells, profile } = props;
+  const { name, request, scope, footer, tableClass, header, cells, columns, profile } = props;
   // What the list held before the language was switched, if it was: the search text, and the UID of the row to select
   // as soon as the rows are there again.
   const [start] = useState(() => restored(name, readList));
@@ -188,8 +205,28 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   // The row to focus once it is drawn, after a key moved the focus to it.
   const focusWanted = useRef<number | null>(null);
 
-  // The arguments as JSON, which is how they reach the command: the effect below depends on their value.
-  const argsKey = JSON.stringify(requestArgs ?? {});
+  // The arguments as JSON, which is how they reach the command: the effect below depends on their value. With them,
+  // the ids of the added columns shown, whose values the search answers with: a change of them alone asks for the rows
+  // in view again and keeps the place.
+  const baseKey = JSON.stringify(requestArgs ?? {});
+  const layout = columns?.layout;
+  const extraIds = useMemo(
+    () => (layout?.shown ?? []).filter((column) => column.extra).map((column) => column.id),
+    [layout?.shown],
+  );
+  const argsKey = extraIds.length === 0 ? baseKey : JSON.stringify({ ...requestArgs, columns: extraIds });
+  // The values of the added columns of each row loaded, by the row.
+  const extras = useRef(new WeakMap<Row, ExtraValues>());
+  /** Keeps the values of the added columns `asked` that `page` came with, row by row. */
+  const remember = useCallback((page: Page<Row>, asked: unknown) => {
+    if (!page.extra || !Array.isArray(asked)) {
+      return;
+    }
+    page.rows.forEach((row, at) => {
+      const line = page.extra?.[at] ?? [];
+      extras.current.set(row, Object.fromEntries(asked.map((id: string, index) => [id, line[index] ?? null])));
+    });
+  }, []);
 
   const closeProfile = useCallback(() => {
     // The panel unmounts with the focused control inside it; keep keyboard focus in the table.
@@ -255,6 +292,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   // whenever its tab is shown or hidden, or a filter box opens. `cells` is the one of the last draw.
   const selectedUid = selected?.uid;
   const latestCells = useRef(cells);
+  const shownColumns = layout?.shown;
   useLayoutEffect(() => {
     latestCells.current = cells;
   });
@@ -285,12 +323,21 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
           tabIndex={0}
           onClick={() => pick(row)}
         >
-          {latestCells.current(row)}
+          {shownColumns ? (
+            <>
+              {shownColumns.map((column) => (
+                <Fragment key={column.id}>{column.cell(row, extras.current.get(row) ?? NO_EXTRA)}</Fragment>
+              ))}
+              <td className="col-menu" />
+            </>
+          ) : (
+            latestCells.current?.(row)
+          )}
         </tr>,
       );
     }
     return { drawn, pick };
-  }, [loaded, selectedUid, first, last, heights.columns]);
+  }, [loaded, selectedUid, first, last, heights.columns, shownColumns]);
 
   // A new search, filter or sort asks for its first page and starts at the top; the data read again asks for the
   // pages in view again and keeps the place. The rows on show stay until the new ones come.
@@ -304,7 +351,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       async () => {
         const search = ++searches.current;
         const shown = loadedNow.current;
-        const again = shown !== null && shown.query === query && shown.argsKey === argsKey;
+        const again = shown !== null && shown.query === query && shown.baseKey === baseKey;
         // The pages of the rows in view, when the same list is read again; else the first.
         let wantedPages = [0];
         if (again) {
@@ -327,8 +374,11 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             return;
           }
           const pages = new Map<number, readonly Row[]>();
-          wantedPages.forEach((page, at) => pages.set(page, answers[at].rows));
-          setLoaded({ search, query, argsKey, total: answers[answers.length - 1].total, pages });
+          wantedPages.forEach((page, at) => {
+            pages.set(page, answers[at].rows);
+            remember(answers[at], args.columns);
+          });
+          setLoaded({ search, query, argsKey, baseKey, total: answers[answers.length - 1].total, pages });
           setError(null);
           if (!again) {
             tableWrap.current?.scrollTo({ top: 0 });
@@ -356,7 +406,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [command, query, argsKey, version]);
+  }, [command, query, argsKey, baseKey, version, remember]);
   // The pages of the rows drawn that are not loaded yet are asked for once the scroll has stopped for a moment.
   useEffect(() => {
     if (loaded === null || first >= last) {
@@ -379,19 +429,21 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         asking.current.add(key);
         call<Page<Row>>(command, { ...args, query: asked, limit: PAGE_ROWS, offset: page * PAGE_ROWS })
           .then(
-            (answer) =>
+            (answer) => {
+              remember(answer, args.columns);
               setLoaded((now) =>
                 now === null || now.search !== search
                   ? now
                   : { ...now, total: answer.total, pages: new Map(now.pages).set(page, answer.rows) },
-              ),
+              );
+            },
             (e) => setError(describeError(e)),
           )
           .finally(() => asking.current.delete(key));
       }
     }, SCROLL_PAUSE);
     return () => clearTimeout(timer);
-  }, [command, loaded, first, last]);
+  }, [command, loaded, first, last, remember]);
 
   // A row a key moved the focus to is focused once it is drawn, and again once its page is loaded, which draws the
   // row anew; not when the focus has gone somewhere else meanwhile.
@@ -484,7 +536,8 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   // A hidden list has no profile open: its window-wide Escape handler must not fire.
   const showProfile = active && selected !== null;
   const className = ["workspace", showProfile && "with-profile", !active && "inactive"].filter(Boolean).join(" ");
-  const gridClass = ["grid list-grid", tableClass].filter(Boolean).join(" ");
+  const arranged = layout?.arranged ?? false;
+  const gridClass = ["grid list-grid", tableClass, arranged && "arranged"].filter(Boolean).join(" ");
 
   return (
     <div className={className}>
@@ -516,9 +569,14 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             className="list-rows"
             style={{ paddingTop: first * heights.row, paddingBottom: (total - last) * heights.row }}
           >
-            <table ref={table} className={gridClass}>
+            <table ref={table} className={gridClass} style={arranged ? { width: layout?.tableWidth } : undefined}>
+              {layout?.arranged && <ColumnWidths layout={layout} />}
               <thead>
-                <tr>{header}</tr>
+                {columns ? (
+                  <HeadRow layout={columns.layout} order={columns.order} onSort={columns.onSort} />
+                ) : (
+                  <tr>{header}</tr>
+                )}
               </thead>
               <tbody onKeyDown={onRowKey}>{body.drawn}</tbody>
             </table>

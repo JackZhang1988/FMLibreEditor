@@ -3837,5 +3837,12 @@ export const ja: Strings = {
     allSpeedsNormal: "成長速度をすべて通常に",
   },
 
+  tableColumns: {
+    menu: "列",
+    general: "一般",
+    reset: "列をリセット",
+    resize: (name: string) => `${name}の幅を変更`,
+  },
+
   errors,
 };

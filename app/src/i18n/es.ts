@@ -3982,5 +3982,12 @@ export const es: Strings = {
     allSpeedsNormal: "Todos los ritmos a normal",
   },
 
+  tableColumns: {
+    menu: "Columnas",
+    general: "General",
+    reset: "Restablecer columnas",
+    resize: (name: string) => `Cambiar el ancho de ${name}`,
+  },
+
   errors,
 };

@@ -12,6 +12,7 @@ mod clauses;
 mod clubs;
 mod coded;
 mod cohesion;
+mod columns;
 mod concerns;
 mod date;
 mod details;
@@ -80,6 +81,7 @@ pub use clubs::{
 };
 pub use coded::Coded;
 pub use cohesion::{COHESION_RANGE, CohesionPlan, CohesionSet};
+pub use columns::{ColumnValue, PlayerColumn, StaffColumn, player_extra, staff_extra};
 pub use concerns::{ABOUT_A_TEAMMATE, People};
 pub use date::FmDate;
 pub use details::{

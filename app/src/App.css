@@ -1927,6 +1927,121 @@ input::placeholder {
   cursor: default;
 }
 
+/*
+ * The columns of the player and staff lists, which the user arranges (see columns.tsx). The name stays in view while
+ * the table scrolls sideways, on the row's own background so that nothing shows through; so does the head's last cell,
+ * with the columns menu. A head is dragged to move its column, so its words are not selected.
+ */
+.list-grid th {
+  z-index: 2;
+  user-select: none;
+}
+
+.list-grid .col-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.list-grid th:is(.col-name, .col-menu) {
+  z-index: 3;
+}
+
+.list-grid td.col-name {
+  background: var(--bg);
+}
+
+.list-grid tbody tr.even td.col-name {
+  background: linear-gradient(var(--zebra), var(--zebra)), var(--bg);
+}
+
+.list-grid tbody tr:hover td.col-name {
+  background: var(--hover);
+}
+
+.list-grid tbody tr.selected td.col-name {
+  background: var(--accent);
+}
+
+/* The head's last cell, at the right end of the row whatever the scroll: the columns button; under it, nothing. In a
+   list the user has arranged it takes the room the columns leave. */
+.list-grid .col-menu {
+  padding: 0 4px;
+}
+
+.list-grid:not(.arranged) .col-menu {
+  width: 1%;
+}
+
+.list-grid th.col-menu {
+  position: sticky;
+  right: 0;
+}
+
+.column-menu-button {
+  margin-left: auto;
+}
+
+/* Once the user has arranged the columns, each is as wide as the user made it: a long head is cut short. */
+.list-grid.arranged {
+  min-width: 100%;
+  table-layout: fixed;
+}
+
+.list-grid.arranged th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The handle on a head's right edge that resizes its column. */
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.col-resize:hover {
+  background: var(--border-strong);
+}
+
+/* Where a column dragged by its head goes: a thin line before the head it goes before, or after the last. */
+.list-grid th.drop-before {
+  box-shadow: inset 2px 0 0 var(--text);
+}
+
+.list-grid th.drop-after {
+  box-shadow: inset -2px 0 0 var(--text);
+}
+
+/* The columns menu: as tall as the window allows, scrolling the rest; a check box before each column's name. */
+.column-menu {
+  overflow-y: auto;
+}
+
+.column-menu > * {
+  flex: none;
+}
+
+.column-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.column-menu input {
+  margin: 0;
+  accent-color: var(--accent);
+  pointer-events: none;
+}
+
+.column-menu button[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
 .grid tbody tr {
   cursor: pointer;
 }
@@ -1996,13 +2111,13 @@ input::placeholder {
 
 /* With a profile open the table is narrow: drop Born and UID, then Nation, once they no longer fit. */
 @container (max-width: 780px) {
-  .with-profile .grid :is(.col-born, .col-uid) {
+  .with-profile .grid:not(.arranged) :is(.col-born, .col-uid) {
     display: none;
   }
 }
 
 @container (max-width: 580px) {
-  .with-profile .grid .col-nation {
+  .with-profile .grid:not(.arranged) .col-nation {
     display: none;
   }
 }
@@ -2014,19 +2129,19 @@ input::placeholder {
  * default window (a table about 1000px wide with no profile open) keeps Positions and Contract: tune by eye.
  */
 @container (max-width: 1200px) {
-  .player-grid :is(.col-born, .col-uid) {
+  .player-grid:not(.arranged) :is(.col-born, .col-uid) {
     display: none;
   }
 }
 
 @container (max-width: 960px) {
-  .player-grid .col-contract {
+  .player-grid:not(.arranged) .col-contract {
     display: none;
   }
 }
 
 @container (max-width: 880px) {
-  .player-grid .col-positions {
+  .player-grid:not(.arranged) .col-positions {
     display: none;
   }
 }
@@ -2051,11 +2166,11 @@ input::placeholder {
   }
 
   /* Beside an open profile the list is for picking the next player: name, positions and CA, the name with the room. */
-  .with-profile .player-grid :is(.col-age, .col-club, .col-pa, .col-value) {
+  .with-profile .player-grid:not(.arranged) :is(.col-age, .col-club, .col-pa, .col-value) {
     display: none;
   }
 
-  .with-profile .player-grid .col-positions {
+  .with-profile .player-grid:not(.arranged) .col-positions {
     display: table-cell;
     color: var(--muted);
   }
@@ -2067,7 +2182,7 @@ input::placeholder {
 
 /* The narrowest list, beside a profile in the smallest window: name and CA. */
 @container (max-width: 320px) {
-  .with-profile .player-grid .col-positions {
+  .with-profile .player-grid:not(.arranged) .col-positions {
     display: none;
   }
 
@@ -2212,19 +2327,19 @@ input::placeholder {
 }
 
 @container (max-width: 960px) {
-  .staff-grid :is(.col-born, .col-uid) {
+  .staff-grid:not(.arranged) :is(.col-born, .col-uid) {
     display: none;
   }
 }
 
 @container (max-width: 780px) {
-  .staff-grid .col-nation {
+  .staff-grid:not(.arranged) .col-nation {
     display: none;
   }
 }
 
 @container (max-width: 680px) {
-  .staff-grid :is(.col-age, .col-pa) {
+  .staff-grid:not(.arranged) :is(.col-age, .col-pa) {
     display: none;
   }
 }
@@ -2860,7 +2975,8 @@ input::placeholder {
 
 /* A 1–20 rating as FM shows it: the number itself in its band's colour, bold, the digits in line. */
 .stat .value,
-.compare-grid .value {
+.compare-grid .value,
+.list-grid .value {
   flex: none;
   min-width: 24px;
   color: var(--muted);

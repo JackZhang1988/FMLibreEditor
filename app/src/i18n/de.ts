@@ -4058,5 +4058,12 @@ export const de: Strings = {
     allSpeedsNormal: "Alle Tempos auf Normal",
   },
 
+  tableColumns: {
+    menu: "Spalten",
+    general: "Allgemein",
+    reset: "Spalten zurücksetzen",
+    resize: (name: string) => `Breite von ${name} ändern`,
+  },
+
   errors,
 };

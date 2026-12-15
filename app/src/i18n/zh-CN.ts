@@ -4231,6 +4231,13 @@ export const zhCN: Strings = {
     allSpeedsNormal: "全部成长速度恢复正常",
   },
 
+  tableColumns: {
+    menu: "列",
+    general: "常规",
+    reset: "重置列",
+    resize: (name: string) => `调整${name}的宽度`,
+  },
+
   errors,
 };
 

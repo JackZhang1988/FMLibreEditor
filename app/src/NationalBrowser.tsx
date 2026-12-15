@@ -65,6 +65,7 @@ import type {
   NationalTeamSummary,
   SquadPlayer,
 } from "./types";
+import { useShownVersion } from "./shownVersion";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
 
 /** Which teams the list shows. */
@@ -88,7 +89,9 @@ function NationalBrowserView({ version, active, request = null, scope }: Nationa
   const [kind, setKind] = useState<Kind>(() => restored("nationalKind", readKind));
   useSnapshot("nationalKind", () => kind);
 
-  // Asked again whenever the game is read again: another save, or another build, may have them.
+  // Asked again whenever the game is read again: another save, or another build, may have them. Not while the list is
+  // not on show, but when it is shown again, as its rows are (see `useShownVersion`).
+  const shownVersion = useShownVersion(version, active);
   useEffect(() => {
     let current = true;
     nationalStatus().then(
@@ -98,7 +101,7 @@ function NationalBrowserView({ version, active, request = null, scope }: Nationa
     return () => {
       current = false;
     };
-  }, [version]);
+  }, [shownVersion]);
 
   if (status?.available === false) {
     return (

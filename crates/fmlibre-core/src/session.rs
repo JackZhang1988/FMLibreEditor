@@ -262,6 +262,9 @@ pub struct Session {
     unknown_build_allowed: AtomicBool,
     /// Whether the places the profile names are passed over, as for a build without one ([`ArraySource::ScanOnly`]).
     search_all: bool,
+    /// The fields of each kind of object, worked out from `layout` the first time they are needed (see
+    /// [`Session::fields`]).
+    pub(crate) field_tables: crate::edit::FieldTables,
 }
 
 impl Session {
@@ -326,6 +329,7 @@ impl Session {
             health: Mutex::new(None),
             unknown_build_allowed: AtomicBool::new(false),
             search_all: source == ArraySource::ScanOnly,
+            field_tables: Default::default(),
         };
         session.mark_read();
         Ok(session)
@@ -788,6 +792,7 @@ impl Session {
             health: Mutex::new(None),
             unknown_build_allowed: AtomicBool::new(false),
             search_all: false,
+            field_tables: Default::default(),
         }
     }
 

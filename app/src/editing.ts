@@ -14,6 +14,10 @@ import type {
   ScoutRequest,
   ClubName,
   ClubStaffRow,
+  ClubSummary,
+  KeptLists,
+  PlayerSummary,
+  StaffSummary,
   ClubTeam,
   CompetitionRulesRead,
   CompetitionRulesSet,
@@ -53,6 +57,21 @@ import type {
   TemplatePlan,
   TieKind,
 } from "./types";
+
+/** The career's favourites and the profiles it opened last; empty lists for a save with no human manager. */
+export const keptLists = () => call<KeptLists>("kept_lists");
+
+/** Makes a player, member of staff or club a favourite of the career (`on`), or takes it out; the lists now. */
+export const setFavourite = (kind: Entity, uid: number, on: boolean) =>
+  call<KeptLists>("set_favourite", { kind, uid, on });
+
+/** Notes a profile as the one of its kind opened last; the lists now. */
+export const noteOpenedProfile = (kind: Entity, uid: number) => call<KeptLists>("note_opened", { kind, uid });
+
+/** The list rows of the players, staff or clubs with these UIDs, in that order; any the game no longer has left out. */
+export const playersByUid = (uids: number[]) => call<PlayerSummary[]>("players_by_uid", { uids });
+export const staffByUid = (uids: number[]) => call<StaffSummary[]>("staff_by_uid", { uids });
+export const clubsByUid = (uids: number[]) => call<ClubSummary[]>("clubs_by_uid", { uids });
 
 /** The fields of players or of staff the editor can change, in display order. */
 export const editFields = (entity: EditEntity) => call<EditField[]>("edit_fields", { entity });

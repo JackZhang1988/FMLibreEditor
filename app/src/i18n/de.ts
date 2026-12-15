@@ -810,6 +810,8 @@ export const de: Strings = {
 
   profile: {
     close: "Profil schließen",
+    addFavourite: "Zu Favoriten hinzufügen",
+    removeFavourite: "Aus Favoriten entfernen",
     loading: "Profil wird geladen…",
     resize: "Breite des Profilbereichs ändern",
     resizeHint: "Ziehen, um den Bereich breiter oder schmaler zu machen; Doppelklick setzt ihn zurück",
@@ -1115,6 +1117,10 @@ export const de: Strings = {
       clear: "Zurücksetzen",
       any: "Alle",
       position: "Position",
+      show: "Anzeigen",
+      everyone: "Alle",
+      favourites: "Favoriten",
+      recent: "Zuletzt geöffnet",
       gender: "Geschlecht",
       men: "Männer",
       women: "Frauen",
@@ -3728,6 +3734,8 @@ export const de: Strings = {
     placeholder: "Spieler, Mitarbeiter, Vereine und Befehle suchen",
     placeholderCommands: "Befehle suchen",
     commands: "Befehle",
+    recent: "Zuletzt geöffnet",
+    favourites: "Favoriten",
     goTo: (list: string) => `Zu „${list}“ wechseln`,
     searchList: "In dieser Liste suchen",
     editProfile: "Dieses Profil bearbeiten",

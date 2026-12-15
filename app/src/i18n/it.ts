@@ -788,6 +788,8 @@ export const it: Strings = {
 
   profile: {
     close: "Chiudi profilo",
+    addFavourite: "Aggiungi ai preferiti",
+    removeFavourite: "Rimuovi dai preferiti",
     loading: "Caricamento del profilo…",
     resize: "Ridimensiona il pannello del profilo",
     resizeHint: "Trascina per allargare o restringere il pannello; fai doppio clic per riportarlo com'era",
@@ -1092,6 +1094,10 @@ export const it: Strings = {
       clear: "Azzera",
       any: "Qualsiasi",
       position: "Ruolo",
+      show: "Mostra",
+      everyone: "Tutti",
+      favourites: "Preferiti",
+      recent: "Aperti di recente",
       gender: "Sesso",
       men: "Uomini",
       women: "Donne",
@@ -3678,6 +3684,8 @@ export const it: Strings = {
     placeholder: "Cerca giocatori, staff, società e comandi",
     placeholderCommands: "Cerca comandi",
     commands: "Comandi",
+    recent: "Aperti di recente",
+    favourites: "Preferiti",
     goTo: (list: string) => `Vai a ${list}`,
     searchList: "Cerca in questo elenco",
     editProfile: "Modifica questo profilo",

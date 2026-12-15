@@ -1496,6 +1496,8 @@ impl Connection {
             let career = known.careers.entry(key.clone()).or_default();
             career.name = old.name;
             career.test = old.test;
+            career.favourites = old.favourites;
+            career.recent = old.recent;
             self.career = known.seen(&key, self.file.as_ref(), now_ms());
             known.write(careers).map_err(moved)?;
         }
@@ -5085,6 +5087,100 @@ fn set_career(
         }
     })?;
     Ok(connection.career_info(file.0.as_deref(), &folders))
+}
+
+/// The career's favourites and the profiles it opened last (see `Career`).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct KeptLists {
+    favourites: careers::Kept,
+    recent: careers::Kept,
+}
+
+impl KeptLists {
+    /// What the career the connection opened holds: empty lists for a save with no career key.
+    fn of(connection: &Connection) -> Self {
+        if connection.save.is_none() {
+            return Self { favourites: careers::Kept::default(), recent: careers::Kept::default() };
+        }
+        Self { favourites: connection.career.favourites.clone(), recent: connection.career.recent.clone() }
+    }
+}
+
+/// The list of a career's kept lists a profile of `kind` goes in: players, staff and clubs have one each.
+fn kept_kind(kind: Entity) -> Result<careers::KeptKind, Failure> {
+    match kind {
+        Entity::Player => Ok(careers::KeptKind::Player),
+        Entity::Staff => Ok(careers::KeptKind::Staff),
+        Entity::Club => Ok(careers::KeptKind::Club),
+        other => Err(Failure::new("app.internal", format!("A {other} cannot be a favourite or opened as a profile."))),
+    }
+}
+
+/// The career's favourites and the profiles it opened last, for the command palette and the lists' filters.
+#[tauri::command(async)]
+fn kept_lists(state: State<'_, AppState>) -> Result<KeptLists, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(KeptLists::of(connection))
+}
+
+/// Makes the player, member of staff or club `uid` a favourite of the career (`on`), or takes it out.
+#[tauri::command(async)]
+fn set_favourite(
+    state: State<'_, AppState>,
+    folders: State<'_, DataFolders>,
+    kind: Entity,
+    uid: u32,
+    on: bool,
+) -> Result<KeptLists, Failure> {
+    let kind = kept_kind(kind)?;
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.change_career(&folders, |career| career.favourites.mark(kind, uid, on))?;
+    Ok(KeptLists::of(connection))
+}
+
+/// Notes the profile of the player, member of staff or club `uid` as the one of its kind opened last. A save with no
+/// career key keeps nothing, and answers with empty lists.
+#[tauri::command(async)]
+fn note_opened(
+    state: State<'_, AppState>,
+    folders: State<'_, DataFolders>,
+    kind: Entity,
+    uid: u32,
+) -> Result<KeptLists, Failure> {
+    let kind = kept_kind(kind)?;
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    if connection.save.is_some() && folders.careers.is_some() {
+        connection.change_career(&folders, |career| career.recent.opened(kind, uid))?;
+    }
+    Ok(KeptLists::of(connection))
+}
+
+/// The player list's rows of the players `uids`, in the order asked; one the game no longer has is left out.
+#[tauri::command(async)]
+fn players_by_uid(state: State<'_, AppState>, uids: Vec<u32>) -> Result<Vec<PlayerSummary>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(uids.into_iter().filter_map(|uid| connection.players.get(uid).cloned()).collect())
+}
+
+/// The staff list's rows of the members of staff `uids`, as `players_by_uid` gives players'.
+#[tauri::command(async)]
+fn staff_by_uid(state: State<'_, AppState>, uids: Vec<u32>) -> Result<Vec<StaffSummary>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(uids.into_iter().filter_map(|uid| connection.staff.get(uid).cloned()).collect())
+}
+
+/// The club list's rows of the clubs `uids`, as `players_by_uid` gives players'.
+#[tauri::command(async)]
+fn clubs_by_uid(state: State<'_, AppState>, uids: Vec<u32>) -> Result<Vec<ClubSummary>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(uids.into_iter().filter_map(|uid| connection.clubs.get(uid).cloned()).collect())
 }
 
 /// What clearing a career of what the app does in it by itself took away.
@@ -8900,6 +8996,12 @@ pub fn run() {
             continue_career,
             turn_on_career,
             set_career,
+            kept_lists,
+            set_favourite,
+            note_opened,
+            players_by_uid,
+            staff_by_uid,
+            clubs_by_uid,
             unfreeze_all,
             normal_development,
             diagnostics,

@@ -222,6 +222,22 @@ export interface CareerInfo {
   earlier: EarlierCareer[];
 }
 
+/** Players, staff and clubs by UID, each kind in a list of its own (see `KeptLists`). */
+export interface Kept {
+  players: number[];
+  staff: number[];
+  clubs: number[];
+}
+
+/**
+ * The career's favourites, in the order they were marked, and the profiles it opened last, newest first (see
+ * `kept_lists`). Both are empty for a save with no human manager.
+ */
+export interface KeptLists {
+  favourites: Kept;
+  recent: Kept;
+}
+
 /** A career the app knows, which a save it has not seen may be (see `CareerInfo.earlier`). */
 export interface EarlierCareer {
   key: string;
@@ -948,6 +964,8 @@ export interface PersonFilter {
   contractExpiresBy?: FmDate;
   /** Bounds on attributes, every one of which must hold. */
   attributes?: AttributeBound[];
+  /** Only the people with these UIDs, e.g. the user's favourites; an empty list matches no one. */
+  uids?: number[];
 }
 
 /** Filters for `search_players`; omitted fields match everyone. */

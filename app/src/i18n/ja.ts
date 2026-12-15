@@ -738,6 +738,8 @@ export const ja: Strings = {
 
   profile: {
     close: "プロフィールを閉じる",
+    addFavourite: "お気に入りに追加",
+    removeFavourite: "お気に入りから削除",
     loading: "プロフィールを読み込み中…",
     resize: "プロフィールパネルの幅を変更",
     resizeHint: "ドラッグでパネルの幅を変更、ダブルクリックで元に戻します",
@@ -1028,6 +1030,10 @@ export const ja: Strings = {
       clear: "クリア",
       any: "すべて",
       position: "ポジション",
+      show: "表示",
+      everyone: "すべて",
+      favourites: "お気に入り",
+      recent: "最近開いた項目",
       gender: "性別",
       men: "男子",
       women: "女子",
@@ -3515,6 +3521,8 @@ export const ja: Strings = {
     placeholder: "選手、スタッフ、クラブ、コマンドを検索",
     placeholderCommands: "コマンドを検索",
     commands: "コマンド",
+    recent: "最近開いた項目",
+    favourites: "お気に入り",
     goTo: (list: string) => `${list}へ移動`,
     searchList: "このリストを検索",
     editProfile: "このプロフィールを編集",

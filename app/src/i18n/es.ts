@@ -746,6 +746,8 @@ export const es: Strings = {
 
   profile: {
     close: "Cerrar perfil",
+    addFavourite: "Añadir a favoritos",
+    removeFavourite: "Quitar de favoritos",
     loading: "Cargando perfil…",
     resize: "Cambiar el ancho del panel del perfil",
     resizeHint: "Arrastra para ensanchar o estrechar el panel; haz doble clic para devolverle su ancho",
@@ -1051,6 +1053,10 @@ export const es: Strings = {
       clear: "Borrar",
       any: "Cualquiera",
       position: "Posición",
+      show: "Mostrar",
+      everyone: "Todos",
+      favourites: "Favoritos",
+      recent: "Abiertos recientemente",
       gender: "Género",
       men: "Masculino",
       women: "Femenino",
@@ -3660,6 +3666,8 @@ export const es: Strings = {
     placeholder: "Buscar jugadores, personal, clubes y comandos",
     placeholderCommands: "Buscar comandos",
     commands: "Comandos",
+    recent: "Abiertos recientemente",
+    favourites: "Favoritos",
     goTo: (list: string) => `Ir a ${list}`,
     searchList: "Buscar en esta lista",
     editProfile: "Editar este perfil",

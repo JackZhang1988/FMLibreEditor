@@ -60,6 +60,71 @@ pub struct Career {
     pub test: bool,
     /// When the app last connected to it, in milliseconds since 1970.
     pub seen: u64,
+    /// The players, staff and clubs the user marked as favourites, in the order they were marked.
+    #[serde(skip_serializing_if = "Kept::is_empty")]
+    pub favourites: Kept,
+    /// Those whose profiles were opened last, newest first: at most `MOST_RECENT` of a kind.
+    #[serde(skip_serializing_if = "Kept::is_empty")]
+    pub recent: Kept,
+}
+
+/// The most favourites a career keeps of a kind: past it, the one marked first goes.
+pub const MOST_FAVOURITES: usize = 200;
+
+/// The most profiles of a kind a career remembers as opened.
+pub const MOST_RECENT: usize = 20;
+
+/// Which of a career's kept lists a person or a club goes in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeptKind {
+    Player,
+    Staff,
+    Club,
+}
+
+/// Players, staff and clubs by UID, each kind in a list of its own: a career's favourites, or the profiles it opened.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Kept {
+    pub players: Vec<u32>,
+    pub staff: Vec<u32>,
+    pub clubs: Vec<u32>,
+}
+
+impl Kept {
+    /// Whether it holds no one.
+    pub fn is_empty(&self) -> bool {
+        self.players.is_empty() && self.staff.is_empty() && self.clubs.is_empty()
+    }
+
+    fn list(&mut self, kind: KeptKind) -> &mut Vec<u32> {
+        match kind {
+            KeptKind::Player => &mut self.players,
+            KeptKind::Staff => &mut self.staff,
+            KeptKind::Club => &mut self.clubs,
+        }
+    }
+
+    /// Marks `uid` as a favourite (`on`) at the end of its kind's list, or takes it out. One marked already keeps its
+    /// place; past `MOST_FAVOURITES` the oldest goes.
+    pub fn mark(&mut self, kind: KeptKind, uid: u32, on: bool) {
+        let list = self.list(kind);
+        if !on {
+            list.retain(|&kept| kept != uid);
+        } else if !list.contains(&uid) {
+            list.push(uid);
+            let over = list.len().saturating_sub(MOST_FAVOURITES);
+            list.drain(..over);
+        }
+    }
+
+    /// Notes `uid` as the profile of its kind opened last: first in the list, which keeps `MOST_RECENT`.
+    pub fn opened(&mut self, kind: KeptKind, uid: u32) {
+        let list = self.list(kind);
+        list.retain(|&kept| kept != uid);
+        list.insert(0, uid);
+        list.truncate(MOST_RECENT);
+    }
 }
 
 impl Career {
@@ -171,6 +236,53 @@ mod tests {
         assert_eq!(clean_name("  Test save \n"), Some("Test save".to_owned()));
         assert_eq!(clean_name(" \t "), None);
         assert_eq!(clean_name(&"x".repeat(200)).map(|name| name.len()), Some(LONGEST_NAME));
+    }
+
+    #[test]
+    fn favourites_keep_the_order_they_were_marked_in_without_doubles() {
+        let mut kept = Kept::default();
+        kept.mark(KeptKind::Player, 7, true);
+        kept.mark(KeptKind::Player, 3, true);
+        kept.mark(KeptKind::Player, 7, true);
+        kept.mark(KeptKind::Club, 7, true);
+        assert_eq!((kept.players.as_slice(), kept.clubs.as_slice()), (&[7, 3][..], &[7][..]));
+        kept.mark(KeptKind::Player, 7, false);
+        kept.mark(KeptKind::Staff, 5, false);
+        assert_eq!(kept.players, [3]);
+        assert!(kept.staff.is_empty());
+        // Past the most a kind keeps, the one marked first goes.
+        for uid in 100..100 + MOST_FAVOURITES as u32 {
+            kept.mark(KeptKind::Player, uid, true);
+        }
+        assert_eq!(kept.players.len(), MOST_FAVOURITES);
+        assert_eq!(kept.players.first(), Some(&100));
+        assert!(!kept.players.contains(&3));
+    }
+
+    #[test]
+    fn the_profile_opened_last_comes_first() {
+        let mut kept = Kept::default();
+        kept.opened(KeptKind::Staff, 1);
+        kept.opened(KeptKind::Staff, 2);
+        kept.opened(KeptKind::Staff, 1);
+        kept.opened(KeptKind::Club, 2);
+        assert_eq!((kept.staff.as_slice(), kept.clubs.as_slice()), (&[1, 2][..], &[2][..]));
+        for uid in 10..10 + MOST_RECENT as u32 {
+            kept.opened(KeptKind::Staff, uid);
+        }
+        assert_eq!(kept.staff.len(), MOST_RECENT);
+        assert_eq!(kept.staff.first(), Some(&(9 + MOST_RECENT as u32)));
+        assert!(!kept.staff.contains(&1));
+    }
+
+    #[test]
+    fn empty_lists_are_left_out_of_the_file_and_missing_ones_are_empty() {
+        let career = Career { seen: 1, ..Career::default() };
+        let written = serde_json::to_string(&career).expect("written");
+        assert!(!written.contains("favourites") && !written.contains("recent"), "{written}");
+        let read: Career = serde_json::from_str(r#"{"test":true,"favourites":{"players":[4]}}"#).expect("read");
+        assert_eq!(read.favourites.players, [4]);
+        assert!(read.favourites.clubs.is_empty() && read.recent.is_empty());
     }
 
     #[test]

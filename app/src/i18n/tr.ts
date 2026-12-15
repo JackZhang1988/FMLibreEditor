@@ -741,6 +741,8 @@ export const tr: Strings = {
 
   profile: {
     close: "Profili kapat",
+    addFavourite: "Favorilere ekle",
+    removeFavourite: "Favorilerden çıkar",
     loading: "Profil yükleniyor…",
     resize: "Profil panelini boyutlandır",
     resizeHint: "Paneli genişletmek ya da daraltmak için sürükle; eski genişliğine döndürmek için çift tıkla",
@@ -1034,6 +1036,10 @@ export const tr: Strings = {
       clear: "Temizle",
       any: "Tümü",
       position: "Pozisyon",
+      show: "Göster",
+      everyone: "Herkes",
+      favourites: "Favoriler",
+      recent: "Son açılanlar",
       gender: "Cinsiyet",
       men: "Erkek",
       women: "Kadın",
@@ -3581,6 +3587,8 @@ export const tr: Strings = {
     placeholder: "Oyuncu, personel, kulüp veya komut ara",
     placeholderCommands: "Komut ara",
     commands: "Komutlar",
+    recent: "Son açılanlar",
+    favourites: "Favoriler",
     goTo: (list: string) => `${list} sekmesine git`,
     searchList: "Bu listede ara",
     editProfile: "Bu profili düzenle",

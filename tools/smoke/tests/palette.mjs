@@ -41,7 +41,9 @@ export async function run({ app, report }) {
   report.check("with nothing typed it lists the commands",
     ["Go to Players", "Go to Changes", "Search this list", "Reload data"].every((command) => commands.includes(command)),
     commands.join(", "));
-  const keys = await app.js(`${OPTIONS}[0].querySelector(".keys")?.textContent ?? ""`);
+  // The profiles opened last and the favourites come first, where there are any: the first command is a tab's.
+  const keys = await app.js(`${OPTIONS}.find((option) => option.querySelector(".palette-name").textContent === "Go to My club")
+    ?.querySelector(".keys")?.textContent ?? ""`);
   report.check("a command shows its shortcut", keys === "Ctrl1", keys);
   const activeLine = `document.querySelector(".palette-option.active .palette-name")?.textContent ?? ""`;
   await app.press("ArrowDown");

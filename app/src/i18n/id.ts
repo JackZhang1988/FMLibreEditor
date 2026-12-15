@@ -719,6 +719,8 @@ export const id: Strings = {
 
   profile: {
     close: "Tutup profil",
+    addFavourite: "Tambahkan ke favorit",
+    removeFavourite: "Hapus dari favorit",
     loading: "Memuat profil…",
     resize: "Ubah ukuran panel profil",
     resizeHint: "Seret untuk melebarkan atau menyempitkan panel; klik dua kali untuk mengembalikannya",
@@ -1008,6 +1010,10 @@ export const id: Strings = {
       clear: "Hapus",
       any: "Apa pun",
       position: "Posisi",
+      show: "Tampilkan",
+      everyone: "Semua",
+      favourites: "Favorit",
+      recent: "Baru dibuka",
       gender: "Jenis kelamin",
       men: "Pria",
       women: "Wanita",
@@ -3497,6 +3503,8 @@ export const id: Strings = {
     placeholder: "Cari pemain, staf, klub, dan perintah",
     placeholderCommands: "Cari perintah",
     commands: "Perintah",
+    recent: "Baru dibuka",
+    favourites: "Favorit",
     goTo: (list: string) => `Buka ${list}`,
     searchList: "Cari di daftar ini",
     editProfile: "Edit profil ini",

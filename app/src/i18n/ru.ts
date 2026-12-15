@@ -782,6 +782,8 @@ export const ru: Strings = {
 
   profile: {
     close: "Закрыть профиль",
+    addFavourite: "Добавить в избранное",
+    removeFavourite: "Убрать из избранного",
     loading: "Загрузка профиля…",
     resize: "Изменить ширину панели профиля",
     resizeHint: "Перетащите, чтобы сделать панель шире или уже; двойной щелчок — сбросить",
@@ -1075,6 +1077,10 @@ export const ru: Strings = {
       clear: "Сбросить",
       any: "Любая",
       position: "Позиция",
+      show: "Показать",
+      everyone: "Все",
+      favourites: "Избранное",
+      recent: "Недавно открытые",
       gender: "Пол",
       men: "Мужчины",
       women: "Женщины",
@@ -3545,6 +3551,8 @@ export const ru: Strings = {
     placeholder: "Поиск игроков, персонала, клубов и действий",
     placeholderCommands: "Поиск действий",
     commands: "Действия",
+    recent: "Недавно открытые",
+    favourites: "Избранное",
     goTo: (list: string) => `Перейти: ${list}`,
     searchList: "Искать в этом списке",
     editProfile: "Редактировать этот профиль",

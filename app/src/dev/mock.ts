@@ -82,6 +82,8 @@ import type {
   CareerCleared,
   CareerInfo,
   CareerOpened,
+  Kept,
+  KeptLists,
   StaffDetails,
   StaffFilter,
   StaffOrder,
@@ -5079,6 +5081,7 @@ function matchesPlayerFilter(p: PlayerSummary, f: PlayerFilter): boolean {
   const leftFoot = d?.attributes.left_foot?.value ?? 0;
   const rightFoot = d?.attributes.right_foot?.value ?? 0;
   return (
+    (f.uids === undefined || f.uids.includes(p.uid)) &&
     (f.position === undefined || p.positions.includes(f.position)) &&
     (f.minAge === undefined || (p.age !== null && p.age >= f.minAge)) &&
     (f.maxAge === undefined || (p.age !== null && p.age <= f.maxAge)) &&
@@ -5192,6 +5195,7 @@ function matchesStaffFilter(s: StaffSummary, f: StaffFilter): boolean {
   const d = f.contractExpiresBy !== undefined || (f.attributes?.length ?? 0) > 0 ? staffDetails(s) : null;
   const expires = d?.contract?.expires ?? null;
   return (
+    (f.uids === undefined || f.uids.includes(s.uid)) &&
     (f.job === undefined || (s.job !== null && (s.job === f.job || s.job === f.job + 1))) &&
     (f.minAge === undefined || (s.age !== null && s.age >= f.minAge)) &&
     (f.maxAge === undefined || (s.age !== null && s.age <= f.maxAge)) &&
@@ -5363,6 +5367,33 @@ function careerNow(): CareerInfo {
     }
   }
   return mockCareer;
+}
+
+/**
+ * The career's favourites and the profiles it opened last, as `kept_lists` gives them: two favourite players and one
+ * club opened to start with, then what this page marks and opens.
+ */
+const mockKept: KeptLists = {
+  favourites: { players: players.slice(0, 2).map((p) => p.uid), staff: [], clubs: [] },
+  recent: { players: [], staff: [], clubs: clubs.slice(0, 1).map((c) => c.uid) },
+};
+
+/** The most favourites, and the most profiles opened, the career keeps of a kind, as careers.rs keeps them. */
+const MOST_FAVOURITES = 200;
+const MOST_RECENT = 20;
+
+/** The list of a kind in `kept`: `set_favourite` and `note_opened` take players, staff and clubs only. */
+function keptList(kept: Kept, kind: unknown): number[] {
+  if (kind === "player" || kind === "staff" || kind === "club") {
+    return kind === "player" ? kept.players : kind === "staff" ? kept.staff : kept.clubs;
+  }
+  throw failure("app.internal", `A ${String(kind)} cannot be a favourite or opened as a profile.`);
+}
+
+/** The lists now, copied, so that what the window keeps is not changed under it. */
+function keptNow(): KeptLists {
+  const copy = (kept: Kept): Kept => ({ players: [...kept.players], staff: [...kept.staff], clubs: [...kept.clubs] });
+  return { favourites: copy(mockKept.favourites), recent: copy(mockKept.recent) };
 }
 
 /** What `continue_career` and `turn_on_career` freeze again in the fixtures. */
@@ -5686,6 +5717,43 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       }
       mockCareer = next;
       return mockCareer as T;
+    }
+    case "kept_lists":
+      return keptNow() as T;
+    case "set_favourite": {
+      const list = keptList(mockKept.favourites, args?.kind);
+      const uid = Number(args?.uid);
+      const at = list.indexOf(uid);
+      if (args?.on !== true && at >= 0) {
+        list.splice(at, 1);
+      } else if (args?.on === true && at < 0) {
+        list.push(uid);
+        list.splice(0, Math.max(0, list.length - MOST_FAVOURITES));
+      }
+      return keptNow() as T;
+    }
+    case "note_opened": {
+      const list = keptList(mockKept.recent, args?.kind);
+      const uid = Number(args?.uid);
+      const at = list.indexOf(uid);
+      if (at >= 0) {
+        list.splice(at, 1);
+      }
+      list.unshift(uid);
+      list.splice(MOST_RECENT);
+      return keptNow() as T;
+    }
+    case "players_by_uid": {
+      const uids = (args?.uids ?? []) as number[];
+      return uids.flatMap((uid) => players.filter((p) => p.uid === uid)) as T;
+    }
+    case "staff_by_uid": {
+      const uids = (args?.uids ?? []) as number[];
+      return uids.flatMap((uid) => staff.filter((s) => s.uid === uid)) as T;
+    }
+    case "clubs_by_uid": {
+      const uids = (args?.uids ?? []) as number[];
+      return uids.flatMap((uid) => clubs.filter((c) => c.uid === uid)) as T;
     }
     case "unfreeze_all": {
       const now = careerNow();

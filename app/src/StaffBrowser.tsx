@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { Ability } from "./Ability";
 import { ExportButton } from "./ExportDialog";
 import { formatDate } from "./format";
+import { useKept } from "./kept";
 import { jobLabel, profileText, staffListText } from "./labels";
 import { ListBrowser, type ListRequest } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
@@ -42,7 +43,9 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
   useSnapshot("staffOrder", () => order);
   // Where the layout cannot tell women from men, the bar offers no such choice, and a saved filter that made one is
   // taken without it.
-  const filter = toStaffFilter(genderKnown ? fields : { ...fields, gender: "" });
+  // Show keeps to the career's favourites or to the profiles it opened last: the list asks again when they change.
+  const kept = useKept();
+  const filter = toStaffFilter(genderKnown ? fields : { ...fields, gender: "" }, kept);
   const filterCount = countStaffFilters(filter);
   const sorted = order ?? DEFAULT_ORDER;
   const sortBy = (by: StaffSort) =>

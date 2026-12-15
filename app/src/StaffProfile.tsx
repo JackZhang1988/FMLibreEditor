@@ -4,6 +4,7 @@ import { AttributeActions } from "./AttributeActions";
 import { EditableValue } from "./EditControls";
 import { changeStaffJob, offeredStaffJobs, youthStaffJob } from "./editing";
 import { describeError } from "./format";
+import { useKeptProfile } from "./kept";
 import {
   editText,
   fieldLabel,
@@ -128,6 +129,7 @@ export function StaffDialog({ member, version, onClose }: Omit<StaffProfileProps
 export function StaffProfile({ member, version, onClose, modal }: StaffProfileProps) {
   const loaded = useProfileDetails<StaffDetails>("staff_details", member.uid, version);
   const editing = useProfileEditing("staff", member.uid);
+  const favourite = useKeptProfile("staff", member.uid);
   const details = loaded?.details;
   const info: StaffSummary = details ?? member;
   const vitals = [
@@ -160,6 +162,7 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
       onClose={onClose}
       editing={editing}
       modal={modal}
+      favourite={favourite}
       actions={
         // Only while the profile is read, not edited. Someone who is not you is signed (with no club) or moved, and
         // released (with a club); anyone, you too, is renamed.

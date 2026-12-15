@@ -763,6 +763,8 @@ export const zhCN: Strings = {
 
   profile: {
     close: "关闭档案",
+    addFavourite: "加入收藏",
+    removeFavourite: "取消收藏",
     loading: "正在载入档案…",
     /** The handle on the left edge of the panel. */
     resize: "调整档案面板大小",
@@ -1102,6 +1104,10 @@ export const zhCN: Strings = {
       any: "不限",
       position: "位置",
       /** Whom the list shows: the select's name, and its choices after `any`. */
+      show: "显示",
+      everyone: "全部",
+      favourites: "收藏",
+      recent: "最近打开",
       gender: "性别",
       men: "男子",
       women: "女子",
@@ -3912,6 +3918,8 @@ export const zhCN: Strings = {
     placeholder: "搜索球员、职员、俱乐部和命令",
     placeholderCommands: "搜索命令",
     commands: "命令",
+    recent: "最近打开",
+    favourites: "收藏",
     goTo: (list: string) => `前往${list}`,
     searchList: "在此列表中搜索",
     editProfile: "编辑此档案",

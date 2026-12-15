@@ -12,6 +12,7 @@ import {
   NO_PERSON_FILTERS,
   personChips,
   readPersonFields,
+  ShowInput,
   TextInput,
   toPersonFilter,
   type FilterChip,
@@ -19,7 +20,7 @@ import {
 } from "./FilterBar";
 import { JOB_FILTER_OPTIONS, playerListText, staffListText } from "./labels";
 import { isRecord } from "./restore";
-import type { StaffFilter } from "./types";
+import type { KeptLists, StaffFilter } from "./types";
 
 const text = playerListText.filters;
 const staffText = staffListText.filters;
@@ -33,10 +34,10 @@ export interface StaffFilterFields extends PersonFilterFields {
 
 export const NO_STAFF_FILTERS: StaffFilterFields = { ...NO_PERSON_FILTERS, job: "", unemployed: false };
 
-/** The filter the inputs ask for, or `undefined` while none is in effect. */
-export function toStaffFilter(fields: StaffFilterFields): StaffFilter | undefined {
+/** The filter the inputs ask for, or `undefined` while none is in effect. `kept` holds the lists `only` picks from. */
+export function toStaffFilter(fields: StaffFilterFields, kept: KeptLists): StaffFilter | undefined {
   const filter: StaffFilter = {
-    ...toPersonFilter(fields),
+    ...toPersonFilter(fields, kept, "staff"),
     job: fields.job === "" ? undefined : Number(fields.job),
     unemployed: fields.unemployed || undefined,
   };
@@ -146,6 +147,7 @@ export function StaffFilterBar({ fields, onChange, active, genderKnown, actions 
         <TextInput label={text.nation} suggest="nations" {...input("nation")} />
         <TextInput label={text.club} suggest="clubs" {...input("club")} />
         <ContractEndInput {...input("contractExpiresBy")} />
+        <ShowInput {...input("only")} />
       </div>
     </FilterBar>
   );

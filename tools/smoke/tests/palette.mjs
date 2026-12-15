@@ -146,4 +146,56 @@ export async function run({ app, report }) {
 
   const log = await app.must("change_log");
   report.check("nothing was written", log.length === 0, `${log.length} changes`);
+
+  // The shortcuts take other keys from the Keyboard shortcuts dialog of the settings menu, and Reset all gives them
+  // back. What the window kept of the user's shortcuts is put back as it was at the end.
+  const STORAGE = `"fmlibre.shortcuts"`;
+  const storedBefore = await app.js(`localStorage.getItem(${STORAGE})`);
+  const DIALOG = `document.querySelector(".modal .shortcuts-grid")`;
+  const FIND_KEYS = `[...document.querySelectorAll(".shortcuts-grid tbody tr")]
+    .find((row) => row.cells[0].textContent === "Search this list")?.querySelector(".shortcuts-button")`;
+  const footButton = (label) => `[...document.querySelectorAll(".modal .modal-foot button")]
+    .find((button) => button.textContent === ${JSON.stringify(label)})`;
+  const openShortcuts = async () => {
+    await app.click(`document.querySelector(".settings-toggle")`, "the settings button");
+    await app.waitFor(`!!document.querySelector(".settings-menu")`, "the settings menu");
+    await app.click(`[...document.querySelectorAll(".settings-menu [role=menuitem]")]
+      .find((item) => item.textContent === "Keyboard shortcuts…")`, "Keyboard shortcuts…");
+    await app.waitFor(`!!${DIALOG}`, "the Keyboard shortcuts dialog");
+  };
+  const closeShortcuts = async () => {
+    await app.click(footButton("Close"), "Close");
+    await app.waitFor(`!${DIALOG}`, "the Keyboard shortcuts dialog to close");
+  };
+  // Whether the shortcut `key` puts the caret in the list's search, from nowhere in particular.
+  const findsWith = async (key) => {
+    await app.js(`document.activeElement?.blur()`);
+    await app.chord(key);
+    return app.js(`document.activeElement === ${LIST_SEARCH}`);
+  };
+
+  try {
+    await app.openTab("Players");
+    await openShortcuts();
+    await app.click(FIND_KEYS, "the keys of Search this list");
+    await app.waitFor(`${FIND_KEYS}?.getAttribute("aria-pressed") === "true"`, "the row to wait for keys");
+    await app.chord("j");
+    const shown = await app.js(`${FIND_KEYS}?.textContent ?? ""`);
+    report.check("the dialog takes Ctrl+J for Search this list", shown === "CtrlJ", shown);
+    await closeShortcuts();
+    const withJ = await findsWith("j");
+    const withF = await findsWith("f");
+    report.check("Ctrl+J now goes to the list's search, and Ctrl+F no longer does",
+      withJ && !withF, `${withJ}, ${withF}`);
+
+    await openShortcuts();
+    await app.click(footButton("Reset all"), "Reset all");
+    await app.waitFor(`${footButton("Reset all")}?.disabled === true`, "the shortcuts to be reset");
+    await closeShortcuts();
+    report.check("after Reset all Ctrl+F goes to the list's search again", await findsWith("f"));
+  } finally {
+    await app.js(storedBefore === null
+      ? `localStorage.removeItem(${STORAGE})`
+      : `localStorage.setItem(${STORAGE}, ${JSON.stringify(storedBefore)})`);
+  }
 }

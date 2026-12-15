@@ -3744,6 +3744,17 @@ export const de: Strings = {
     undoLast: "Letzte Änderung rückgängig machen",
     redo: "Wiederholen",
     keys: { ctrl: "Strg", shift: "Umschalt", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Tastenkürzel…",
+      title: "Tastenkürzel",
+      action: "Aktion",
+      keys: "Tasten",
+      press: "Drücken Sie die neuen Tasten",
+      reset: "Zurücksetzen",
+      resetAll: "Alle zurücksetzen",
+      taken: (keys, action) => `${keys} ist schon für ${action} vergeben`,
+      reserved: (keys) => `${keys} gehört dem System`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

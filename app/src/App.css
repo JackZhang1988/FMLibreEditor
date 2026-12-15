@@ -8009,6 +8009,46 @@ kbd {
   gap: 3px;
 }
 
+/* The Keyboard shortcuts dialog: each action's keys in a button, and Reset beside it once they differ. */
+.shortcuts-grid td:last-child {
+  width: 1%;
+}
+
+.shortcuts-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fourteen rows fit a small window: the rows stand close, and the buttons are no taller than their key caps need. */
+.shortcuts-grid td {
+  padding-block: 3px;
+}
+
+.shortcuts-button {
+  min-width: 9rem;
+  min-height: 28px;
+  padding-block: 2px;
+  text-align: left;
+}
+
+.shortcuts-refusal {
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.shortcuts-button[aria-pressed="true"] {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.shortcuts-reset {
+  font-size: 12px;
+}
+
 /* The masthead's Search button: a quiet search field on the strip, with the keys that open the palette at its end. */
 .masthead .palette-open {
   display: inline-flex;

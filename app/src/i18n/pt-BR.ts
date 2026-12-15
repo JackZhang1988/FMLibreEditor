@@ -3958,6 +3958,17 @@ export const ptBR: Strings = {
     undoLast: "Desfazer a última alteração",
     redo: "Refazer",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Atalhos de teclado…",
+      title: "Atalhos de teclado",
+      action: "Ação",
+      keys: "Teclas",
+      press: "Pressione as novas teclas",
+      reset: "Redefinir",
+      resetAll: "Redefinir tudo",
+      taken: (keys, action) => `${keys} já é usado por ${action}`,
+      reserved: (keys) => `${keys} é um atalho do sistema`,
+    },
   },
 
   /**

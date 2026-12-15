@@ -3531,6 +3531,17 @@ export const ja: Strings = {
     undoLast: "最後の変更を元に戻す",
     redo: "やり直す",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "キーボードショートカット…",
+      title: "キーボードショートカット",
+      action: "操作",
+      keys: "キー",
+      press: "新しいキーを押してください",
+      reset: "リセット",
+      resetAll: "すべてリセット",
+      taken: (keys, action) => `${keys} は「${action}」で使われています`,
+      reserved: (keys) => `${keys} はシステムのショートカットです`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

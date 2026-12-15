@@ -4281,6 +4281,23 @@ export const en = {
     undoLast: "Undo the last change",
     redo: "Redo",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    /** The Keyboard shortcuts dialog, opened from the settings menu: the keys of each action, which can be changed. */
+    shortcuts: {
+      /** The settings menu's item that opens it. */
+      menu: "Keyboard shortcuts…",
+      title: "Keyboard shortcuts",
+      /** The names of the table's two columns. */
+      action: "Action",
+      keys: "Keys",
+      /** In the button of a row that waits for the new keys. */
+      press: "Press the new keys",
+      /** Gives one action, or all, the keys the app comes with. */
+      reset: "Reset",
+      resetAll: "Reset all",
+      /** Why new keys were refused; `keys` as they are shown ("Ctrl+K"), `action` the name of what has them. */
+      taken: (keys: string, action: string) => `${keys} is taken by ${action}`,
+      reserved: (keys: string) => `${keys} belongs to the system`,
+    },
   },
 
   /**

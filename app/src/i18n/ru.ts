@@ -3561,6 +3561,17 @@ export const ru: Strings = {
     undoLast: "Отменить последнее изменение",
     redo: "Повторить",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "Сочетания клавиш…",
+      title: "Сочетания клавиш",
+      action: "Действие",
+      keys: "Клавиши",
+      press: "Нажмите новые клавиши",
+      reset: "Сбросить",
+      resetAll: "Сбросить все",
+      taken: (keys, action) => `${keys} уже занято: ${action}`,
+      reserved: (keys) => `${keys} — системное сочетание`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

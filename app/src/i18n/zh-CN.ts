@@ -3928,6 +3928,17 @@ export const zhCN: Strings = {
     undoLast: "撤销上一项改动",
     redo: "重做",
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
+    shortcuts: {
+      menu: "键盘快捷键…",
+      title: "键盘快捷键",
+      action: "操作",
+      keys: "按键",
+      press: "请按新的按键",
+      reset: "重置",
+      resetAll: "全部重置",
+      taken: (keys, action) => `${keys} 已用于“${action}”`,
+      reserved: (keys) => `${keys} 是系统快捷键`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

@@ -3676,6 +3676,17 @@ export const es: Strings = {
     undoLast: "Deshacer el último cambio",
     redo: "Rehacer",
     keys: { ctrl: "Ctrl", shift: "Mayús", enter: "Intro", escape: "Esc" },
+    shortcuts: {
+      menu: "Atajos de teclado…",
+      title: "Atajos de teclado",
+      action: "Acción",
+      keys: "Teclas",
+      press: "Pulsa las nuevas teclas",
+      reset: "Restablecer",
+      resetAll: "Restablecer todo",
+      taken: (keys, action) => `${keys} ya se usa para ${action}`,
+      reserved: (keys) => `${keys} es un atajo del sistema`,
+    },
   },
 
   /** "My club", the page the app opens on (see en.ts). */

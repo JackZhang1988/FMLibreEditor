@@ -1585,8 +1585,10 @@ export const en = {
       team: "Team",
       staffNote: "Read from the game; not edited here. The job is the one each has with the federation, not the one at a club.",
     },
-    /** Beside Heal all, Inspire all and Refresh all, which the senior team has: whom they cover, and where undoing is. */
-    actionsHint: "The actions cover every player the senior team lists. Undo is in the Changes view as well.",
+    /** Beside the actions on a national team's squad: whom they cover, and where undoing is. */
+    actionsHint: "The actions cover every player this team lists. Undo is in the Changes view as well.",
+    /** Hover text of Team at its best in a national team's squad, whose cohesion and tactics are not steps. */
+    atItsBestTitle: "Heal all, Inspire all and Refresh all in one press; one Undo takes it back",
     /** For a nation the game keeps no team for. */
     noTeams: "The game keeps no teams for this one, so there is no squad or reputation to show.",
     reading: "Reading the squad…",

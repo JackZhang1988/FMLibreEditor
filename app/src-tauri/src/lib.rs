@@ -4455,6 +4455,9 @@ enum TeamAction {
 const AT_ITS_BEST: [TeamAction; 5] =
     [TeamAction::Heal, TeamAction::Inspire, TeamAction::Refresh, TeamAction::MaxCohesion, TeamAction::MaxTactics];
 
+/// What Team at its best does for a national team, in order: cohesion and tactics are a club's.
+const NATIONAL_AT_ITS_BEST: [TeamAction; 3] = [TeamAction::Heal, TeamAction::Inspire, TeamAction::Refresh];
+
 /// What Destroy does, in order.
 const DESTROY: [TeamAction; 4] =
     [TeamAction::Demoralize, TeamAction::Exhaust, TeamAction::MinCohesion, TeamAction::MinTactics];
@@ -8451,19 +8454,60 @@ fn set_captain(
     Ok(connection.log_captain(done))
 }
 
-/// Heals, inspires or refreshes every player the senior team of the national team `uid` lists, read now, as Heal all,
-/// Inspire all and Refresh all do for a club's team. The changes are logged as one batch, which `undo_batch` undoes.
+/// Does `action` to every player the team of kind `kind` (the senior team when none is asked for) of the national team
+/// `uid` lists, read now, as `team_action` does for a club's team: Heal all, Lift all bans, Inspire all, Refresh all,
+/// Max attributes, or Team at its best, which for a national team is `NATIONAL_AT_ITS_BEST` (cohesion and tactics are
+/// a club's). Every other action is refused. The changes are logged as one batch, which `undo_batch` undoes.
 #[tauri::command(async)]
-fn national_team_action(state: State<'_, AppState>, uid: u32, action: TeamAction) -> Result<MassReport, Failure> {
-    if !matches!(action, TeamAction::Heal | TeamAction::Inspire | TeamAction::Refresh) {
-        return Err(Failure::new("national.action", "A national team has Heal all, Inspire all and Refresh all only."));
+fn national_team_action(
+    state: State<'_, AppState>,
+    uid: u32,
+    action: TeamAction,
+    kind: Option<u8>,
+) -> Result<TeamReport, Failure> {
+    if !matches!(
+        action,
+        TeamAction::Heal
+            | TeamAction::LiftBans
+            | TeamAction::Inspire
+            | TeamAction::Refresh
+            | TeamAction::MaxAttributes
+            | TeamAction::AtItsBest
+    ) {
+        return Err(Failure::new("national.action", "A national team has no such action."));
     }
     let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let team = national_teams_of(connection)?.get(uid).ok_or_else(|| not_found(Entity::NationalTeam, uid))?;
-    let members = connection.session.national_squad(team, SENIOR_KIND, &connection.players)?.players;
+    let members = national_members(connection, uid, kind)?;
     let batch = connection.fresh_id();
-    act_on_players(connection, &members, action, batch)
+    match action {
+        TeamAction::AtItsBest => Ok(run_steps(connection, None, &members, batch, &NATIONAL_AT_ITS_BEST)),
+        _ => act_on_players(connection, &members, action, batch).map(TeamReport::from),
+    }
+}
+
+/// The players the team of kind `kind` (the senior team when none is asked for) of the national team `uid` lists now.
+fn national_members(connection: &Connection, uid: u32, kind: Option<u8>) -> Result<Vec<SquadMember>, Failure> {
+    let team = national_teams_of(connection)?.get(uid).ok_or_else(|| not_found(Entity::NationalTeam, uid))?;
+    Ok(connection.session.national_squad(team, kind.unwrap_or(SENIOR_KIND), &connection.players)?.players)
+}
+
+/// Freezes what `freeze` names for every player the team of kind `kind` (the senior team when none is asked for) of
+/// the national team `uid` lists now, or unfreezes it, as `freeze_team` does for a club's team. The app remembers it
+/// for this save.
+#[tauri::command(async)]
+fn freeze_national_team(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    uid: u32,
+    kind: Option<u8>,
+    freeze: FreezeKind,
+    frozen: bool,
+) -> Result<TeamFreeze, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let members: Vec<u32> = national_members(connection, uid, kind)?.iter().map(|member| member.uid).collect();
+    connection.set_frozen(file.0.as_deref(), freeze, &members, frozen)
 }
 
 /// Does `action` to every player of the team `team` of the club `club`, read now: those out
@@ -8490,30 +8534,30 @@ fn team_action(state: State<'_, AppState>, club: u32, team: usize, action: TeamA
             let report = set_tactics(connection, &summary, team, batch, action == TeamAction::MaxTactics)?;
             Ok(report.unwrap_or(MassReport { batch, applied: 0, failed: Vec::new() }).into())
         }
-        TeamAction::AtItsBest => Ok(run_steps(connection, &summary, team, &members, batch, &AT_ITS_BEST)),
-        TeamAction::Destroy => Ok(run_steps(connection, &summary, team, &members, batch, &DESTROY)),
+        TeamAction::AtItsBest => Ok(run_steps(connection, Some((&summary, team)), &members, batch, &AT_ITS_BEST)),
+        TeamAction::Destroy => Ok(run_steps(connection, Some((&summary, team)), &members, batch, &DESTROY)),
         _ => act_on_players(connection, &members, action, batch).map(TeamReport::from),
     }
 }
 
 /// Team at its best or Destroy: every one of `steps` under the one batch `batch`, so one Undo takes them all back. A
 /// step that cannot run (nobody injured, a lock, a part of the game this version has not been checked for, a team whose
-/// tactic no human picks) is left out and named, and the others still run.
+/// tactic no human picks) is left out and named, and the others still run. `club` is the club and the index of its team
+/// that cohesion and tactics need; none for a national team, which has neither.
 fn run_steps(
     connection: &mut Connection,
-    summary: &ClubSummary,
-    team: usize,
+    club: Option<(&ClubSummary, usize)>,
     members: &[SquadMember],
     batch: u32,
     steps: &[TeamAction],
 ) -> TeamReport {
     let mut done = TeamReport::from(MassReport { batch, applied: 0, failed: Vec::new() });
     for &action in steps {
-        let ran = match action {
-            TeamAction::Heal if !members.iter().any(|member| member.injuries > 0) => {
+        let ran = match (action, club) {
+            (TeamAction::Heal, _) if !members.iter().any(|member| member.injuries > 0) => {
                 Err(Failure::new("team.nobodyInjured", "nobody in the team is injured"))
             }
-            TeamAction::MaxCohesion | TeamAction::MinCohesion => {
+            (TeamAction::MaxCohesion | TeamAction::MinCohesion, Some((summary, _))) => {
                 match set_cohesion(connection, summary, members, batch, action == TeamAction::MaxCohesion) {
                     (report, true) => Ok(report),
                     (_, false) => Err(Failure::new(
@@ -8522,7 +8566,7 @@ fn run_steps(
                     )),
                 }
             }
-            TeamAction::MaxTactics | TeamAction::MinTactics => {
+            (TeamAction::MaxTactics | TeamAction::MinTactics, Some((summary, team))) => {
                 set_tactics(connection, summary, team, batch, action == TeamAction::MaxTactics).and_then(|report| {
                     report.ok_or_else(|| {
                         Failure::new("team.noTactics", "the editor cannot read how well the team knows its tactic")
@@ -9319,6 +9363,7 @@ pub fn run() {
             team_action,
             set_team_tactics,
             national_team_action,
+            freeze_national_team,
             batch_traits_team,
             max_attributes,
             graphics_info,

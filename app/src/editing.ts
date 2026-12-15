@@ -667,9 +667,19 @@ export const teamAction = (club: number, team: number, action: TeamAction) =>
 export const setTeamTactics = (club: number, team: number, percent: number) =>
   call<TeamReport>("set_team_tactics", { club, team, percent });
 
-/** Heal all, Inspire all or Refresh all for the players the senior team of the national team `uid` lists. */
-export const nationalTeamAction = (uid: number, action: NationalTeamAction) =>
-  call<MassReport>("national_team_action", { uid, action });
+/**
+ * Does `action` to every player the team of kind `kind` (the senior team for null) of the national team `uid` lists, as
+ * `teamAction` does for a club's team; Team at its best names the steps it left out.
+ */
+export const nationalTeamAction = (uid: number, action: NationalTeamAction, kind: number | null) =>
+  call<TeamReport>("national_team_action", { uid, action, kind });
+
+/**
+ * Freezes what `freeze` names for every player the team of kind `kind` (the senior team for null) of the national team
+ * `uid` lists, or unfreezes it, as `freezeTeam` does for a club's team.
+ */
+export const freezeNationalTeam = (uid: number, kind: number | null, freeze: FreezeKind, frozen: boolean) =>
+  call<TeamFreeze>("freeze_national_team", { uid, kind, freeze, frozen });
 
 /**
  * Adds or removes traits for every player of the club's team `team`.

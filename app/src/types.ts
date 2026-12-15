@@ -1664,8 +1664,14 @@ export type TeamAction =
   | "minTactics"
   | "destroy";
 
-/** The actions a national team's senior team has: Heal all, Inspire all and Refresh all. */
-export type NationalTeamAction = Extract<TeamAction, "heal" | "inspire" | "refresh">;
+/**
+ * The actions a national team's squad has: Heal all, Lift bans, Inspire all, Refresh all, Max attributes, and Team at
+ * its best, which for it is Heal all, Inspire all and Refresh all (cohesion and tactics are a club's).
+ */
+export type NationalTeamAction = Extract<
+  TeamAction,
+  "heal" | "liftBans" | "inspire" | "refresh" | "maxAttributes" | "atItsBest"
+>;
 
 /** The columns that sort a squad table. */
 export type SquadSort =

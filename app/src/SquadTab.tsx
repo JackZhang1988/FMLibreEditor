@@ -212,6 +212,18 @@ export function refusalLines(failed: MassReport["failed"]): string[] {
   return failed.length > PROBLEMS_SHOWN ? [...lines, massEditText.more(failed.length - PROBLEMS_SHOWN)] : lines;
 }
 
+/** What freezing or unfreezing `kind` for a whole team came to, by how many players it froze or unfroze now. */
+export function freezeMessage(kind: FreezeKind, on: boolean): (count: number) => string {
+  switch (kind) {
+    case "attributes":
+      return on ? text.frozeAttributes : text.unfrozeAttributes;
+    case "fitness":
+      return on ? text.frozeFitness : text.unfrozeFitness;
+    case "positions":
+      return on ? text.frozePositions : text.unfrozePositions;
+  }
+}
+
 /** What a captaincy came to: who took the role and, when the two captains swapped, what became of the other. */
 function captainMessage(role: CaptainRole, player: string, captaincy: LoggedChange["captaincy"]): string {
   const taken = (role === "captain" ? text.nowCaptain : text.nowViceCaptain)(captaincy?.to ?? player);
@@ -431,21 +443,9 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
   const freeze = (target: ClubTeam, kind: FreezeKind, on: boolean) =>
     write(slot, async () => {
       const done = await freezeTeam(target.clubUid, target.index, kind, on);
-      const said =
-        kind === "attributes"
-          ? on
-            ? text.frozeAttributes
-            : text.unfrozeAttributes
-          : kind === "fitness"
-            ? on
-              ? text.frozeFitness
-              : text.unfrozeFitness
-            : on
-              ? text.frozePositions
-              : text.unfrozePositions;
       return {
         team: slot,
-        message: said(done.changed),
+        message: freezeMessage(kind, on)(done.changed),
         failed: false,
         problems: refusalLines(done.failed),
         undo: null,
@@ -763,7 +763,7 @@ function TeamSummary({ teams, team, onTeam }: TeamSummaryProps) {
 }
 
 /** The name of a step of Team at its best or Destroy, for one it left out: its button's, or Destroy's for it. */
-function stepName(action: TeamAction): string {
+export function stepName(action: TeamAction): string {
   switch (action) {
     case "heal":
       return text.healAll(0);
@@ -942,10 +942,10 @@ interface TeamFreezesProps {
   /** Whether a write is under way. */
   busy: boolean;
   onFreeze: (kind: FreezeKind, on: boolean) => void;
-  /** Boosts the team for the match of the day, or puts its boosted players back now. */
-  onBoost: (on: boolean) => void;
-  /** Gives every player of the team a development pace, 0 for the game's own. */
-  onDevelopment: (pace: number) => void;
+  /** Boosts the team for the match of the day, or puts its boosted players back now; none for no box that boosts. */
+  onBoost?: (on: boolean) => void;
+  /** Gives every player of the team a development pace, 0 for the game's own; none for no pace to pick. */
+  onDevelopment?: (pace: number) => void;
   /** Read again when it changes: after a write, or once the game was read again. */
   version: number;
 }
@@ -994,13 +994,14 @@ function useMatchDay(clubUid: number, index: number, version: number, ask: boole
  * the game cannot be written to, and say why; the one that boosts also waits for a day the team plays a match, and says
  * when it plays next, while none of its players is boosted. An (i) after it says that a boost lasts one match day.
  * Last, the development speed of its players (see `DevelopmentSpeed`): theirs when they share one, Mixed when not.
+ * A national team's squad has the three boxes that freeze alone (no `onBoost`, no `onDevelopment`).
  */
-function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelopment, version }: TeamFreezesProps) {
+export function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelopment, version }: TeamFreezesProps) {
   const { readOnlyNote } = useContext(EditorContext);
   const total = team.players.length;
   const boosted = team.players.filter((player) => player.boosted).length;
   // A boost is given only on a day the team plays a match; one that holds can always be put back.
-  const match = useMatchDay(team.clubUid, team.index, version, editable && total > 0);
+  const match = useMatchDay(team.clubUid, team.index, version, onBoost !== undefined && editable && total > 0);
   const matchToday = match.asked && "day" in match && match.day.today;
   const boostTitle =
     boosted > 0 || matchToday
@@ -1046,23 +1047,29 @@ function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelopment, v
         />
       ))}
       <InfoTip label={appText.freezeInfo.label} note={appText.freezeInfo.note} />
-      <FreezeBox
-        label={text.boost}
-        title={!editable ? readOnlyNote : total === 0 ? text.empty : boostTitle}
-        frozen={boosted}
-        total={total}
-        waiting={!editable || total === 0 || (boosted === 0 && !matchToday)}
-        busy={busy}
-        onChange={onBoost}
-      />
-      <InfoTip label={appText.boostInfo.label} note={appText.boostInfo.note} />
-      <DevelopmentSpeedSelect
-        value={teamSpeed(team)}
-        title={!editable ? readOnlyNote : total === 0 ? text.empty : developmentText.title}
-        waiting={!editable || total === 0}
-        busy={busy}
-        onChange={onDevelopment}
-      />
+      {onBoost && (
+        <>
+          <FreezeBox
+            label={text.boost}
+            title={!editable ? readOnlyNote : total === 0 ? text.empty : boostTitle}
+            frozen={boosted}
+            total={total}
+            waiting={!editable || total === 0 || (boosted === 0 && !matchToday)}
+            busy={busy}
+            onChange={onBoost}
+          />
+          <InfoTip label={appText.boostInfo.label} note={appText.boostInfo.note} />
+        </>
+      )}
+      {onDevelopment && (
+        <DevelopmentSpeedSelect
+          value={teamSpeed(team)}
+          title={!editable ? readOnlyNote : total === 0 ? text.empty : developmentText.title}
+          waiting={!editable || total === 0}
+          busy={busy}
+          onChange={onDevelopment}
+        />
+      )}
     </div>
   );
 }

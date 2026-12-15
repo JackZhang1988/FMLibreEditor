@@ -19,14 +19,15 @@ import {
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { RecipeMenu } from "./RecipeMenu";
 import {
+  CopyUid,
   Fact,
+  type PanelIds,
   ProfileFrame,
   RatingGroup,
   RatingList,
+  type RatingRow,
   ReputationMeter,
   useProfileDetails,
-  type PanelIds,
-  type RatingRow,
 } from "./ProfileParts";
 import { ClubStaffTab } from "./ClubStaffTab";
 import { SellOnClauses } from "./SellOnClauses";
@@ -79,7 +80,10 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
   const base = useId();
   const details = loaded?.details;
   const info: ClubSummary = details ?? club;
-  const vitals = [info.founded !== null && text.founded(info.founded), `${profileText.uid} ${info.uid}`];
+  const vitals = [
+    info.founded !== null && text.founded(info.founded),
+    <CopyUid label={profileText.uid} uid={info.uid} />,
+  ];
 
   // The club is edited on the Overview and the Stadium tab, which have its inputs: editing starts on the Overview
   // unless the Stadium tab is open, and the Squad and Staff tabs are not offered until it is done.

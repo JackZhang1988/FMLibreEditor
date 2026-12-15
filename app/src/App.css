@@ -2431,6 +2431,24 @@ input::placeholder {
   white-space: nowrap;
 }
 
+/* The UID, which a click copies: words like the rest of the line, underlined while the pointer is on them. */
+.profile-vitals .uid-copy {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.profile-vitals .uid-copy:hover {
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* A profile with no line of its own under the names (a club) still wants air above its small print. */
 .profile-id :is(h2, .profile-fullname) + .profile-vitals {
   margin-top: 6px;

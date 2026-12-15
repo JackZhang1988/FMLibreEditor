@@ -25,17 +25,18 @@ import {
   attributeRow,
   Born,
   ContractDates,
+  CopyUid,
   Fact,
   LOWER_IS_BETTER,
-  PersonalityTypeNote,
+  type PanelIds,
   personalityRows,
+  PersonalityTypeNote,
   ProfileFrame,
   RatingGroup,
+  type RatingRow,
   ReputationBars,
   useProfileDetails,
   WageFact,
-  type PanelIds,
-  type RatingRow,
 } from "./ProfileParts";
 import type {
   ApplyReport,
@@ -126,7 +127,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
   const vitals = [
     info.dateOfBirth && <Born dateOfBirth={info.dateOfBirth} age={info.age} />,
     details && details.heightCm > 0 && <Height cm={details.heightCm} />,
-    `${profileText.uid} ${info.uid}`,
+    <CopyUid label={profileText.uid} uid={info.uid} />,
   ];
 
   return (

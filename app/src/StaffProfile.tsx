@@ -22,14 +22,15 @@ import {
   attributeRow,
   Born,
   ContractDates,
+  CopyUid,
   Fact,
   personalityRows,
   ProfileFrame,
   RatingGroup,
+  type RatingRow,
   ReputationBars,
   useProfileDetails,
   WageFact,
-  type RatingRow,
 } from "./ProfileParts";
 import type { FmDate, StaffContract, StaffDetails, StaffSummary, StaffTeam } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
@@ -129,7 +130,10 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
   const editing = useProfileEditing("staff", member.uid);
   const details = loaded?.details;
   const info: StaffSummary = details ?? member;
-  const vitals = [info.dateOfBirth && <Born dateOfBirth={info.dateOfBirth} age={info.age} />, `${profileText.id} ${info.uid}`];
+  const vitals = [
+    info.dateOfBirth && <Born dateOfBirth={info.dateOfBirth} age={info.age} />,
+    <CopyUid label={profileText.id} uid={info.uid} />,
+  ];
 
   return (
     <ProfileFrame

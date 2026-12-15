@@ -8850,6 +8850,22 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* A field's name after a change's name: it gives way when the card is narrow, as the name does. */
+.home-card-value.long {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The line of the squad a weakest position is, quiet at the left; its best player and his ability at the right. */
+.home-card-line {
+  flex: none;
+  margin-right: auto;
+  color: var(--muted);
+}
+
 .home-card-more {
   color: var(--muted);
 }

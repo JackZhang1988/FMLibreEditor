@@ -491,6 +491,25 @@ impl Timeline {
             })
             .collect()
     }
+
+    /// Like [`Timeline::earlier`], with another record to compare with: the newest one at least `days` days before
+    /// `today` and at most twice `days` before it. None where there is no such record.
+    pub fn earlier_by(&self, uids: &[u32], today: FmDate, days: i64) -> Vec<Earlier> {
+        let days = days.max(1);
+        let end = self.records.partition_point(|&record| record <= today.plus_days(-days));
+        let Some(record) = end.checked_sub(1).filter(|&at| self.records[at] >= today.plus_days(-2 * days)) else {
+            return Vec::new();
+        };
+        let field = self.fields.iter().position(|field| field == CURRENT_ABILITY).unwrap_or(0);
+        uids.iter()
+            .filter_map(|&uid| {
+                let points = self.players.get(&uid)?;
+                (usize::from(points.first()?.record) <= record).then_some(())?;
+                let current_ability = Self::value_at(points, field, record)?;
+                Some(Earlier { uid, date: self.records[record], current_ability })
+            })
+            .collect()
+    }
 }
 
 /// The bytes `line` takes in a file: its JSON, compressed on its own (see the module's notes) at `level`.
@@ -669,6 +688,33 @@ mod tests {
         // A record of today is not one to compare with.
         assert_eq!(timeline.earlier(&[7], date(2026, 6, 1), 365)[0].date, date(2026, 3, 1));
         assert!(timeline.earlier(&[7], date(2025, 1, 1), 365).is_empty());
+    }
+
+    #[test]
+    fn compares_with_the_newest_record_some_days_back() {
+        let mut timeline = Timeline::new();
+        timeline.record(date(2026, 5, 1), 0, [(7, values(90, 160, 0, 10, 10))]);
+        timeline.record(date(2026, 5, 25), 0, [(7, values(95, 160, 0, 10, 10))]);
+        timeline.record(date(2026, 6, 8), 0, [(7, values(100, 160, 0, 10, 10)), (9, values(50, 60, 0, 1, 1))]);
+        timeline.record(date(2026, 6, 22), 0, [(7, values(105, 160, 0, 10, 10)), (9, values(55, 60, 0, 1, 1))]);
+        // A month before 10 July is 9 June: the newest record on or before it is the one of 8 June. Player 11 is in
+        // none.
+        let earlier = timeline.earlier_by(&[7, 9, 11], date(2026, 7, 10), 31);
+        assert_eq!(
+            earlier,
+            [
+                Earlier { uid: 7, date: date(2026, 6, 8), current_ability: 100 },
+                Earlier { uid: 9, date: date(2026, 6, 8), current_ability: 50 },
+            ]
+        );
+        // On 26 June it is the one of 25 May, which player 9 is not in yet.
+        let earlier = timeline.earlier_by(&[7, 9], date(2026, 6, 26), 31);
+        assert_eq!(earlier, [Earlier { uid: 7, date: date(2026, 5, 25), current_ability: 95 }]);
+        // No record a month back, or only one more than two months back: none.
+        assert!(timeline.earlier_by(&[7], date(2026, 5, 20), 31).is_empty());
+        assert!(timeline.earlier_by(&[7], date(2026, 10, 1), 31).is_empty());
+        // Within two months: the last record.
+        assert_eq!(timeline.earlier_by(&[7], date(2026, 8, 20), 31)[0].date, date(2026, 6, 22));
     }
 
     #[test]

@@ -4,7 +4,14 @@
 import { dateFromNumber, numberFromDate, plusYears, shownValue, storedValue, youthStaffJob } from "../editing";
 import { GOALKEEPING, MENTAL, PHYSICAL, TECHNICAL } from "../playerAttributes";
 import { fold } from "../format";
-import { scoutingOpportunities, scoutingOverview, scoutingSimilar, scoutingSuggest, youthIntakes } from "./mockScouting";
+import {
+  clubWeakest,
+  scoutingOpportunities,
+  scoutingOverview,
+  scoutingSimilar,
+  scoutingSuggest,
+  youthIntakes,
+} from "./mockScouting";
 import type {
   ApplyReport,
   ArrayRef,
@@ -5570,16 +5577,27 @@ function playerProgress(player: PlayerSummary): PlayerProgress {
   return { dates, series, recording: RECORDS !== "off" };
 }
 
-/** What the current ability of each of the players `uids` was at the oldest record of the last year. */
-function squadProgress(uids: number[]): EarlierAbility[] {
+/**
+ * What the current ability of each of the players `uids` was at the oldest record of the last year; with `days`, at the
+ * newest record at least that many days back and at most twice as many.
+ */
+function squadProgress(uids: number[], days?: number): EarlierAbility[] {
   const day = (date: FmDate) => Date.UTC(date.year, date.month - 1, date.day) / 86_400_000;
+  const today = day(GAME_DATE);
   return uids.flatMap((uid) => {
     const player = players.find((p) => p.uid === uid);
     const progress = player && playerProgress(player);
     if (!progress || progress.dates.length < 2) {
       return [];
     }
-    const at = progress.dates.findIndex((date) => day(date) >= day(GAME_DATE) - 365);
+    // The last date is the game's own: what he is now.
+    const records = progress.dates.slice(0, -1);
+    const within = records.map((date) => day(date) <= today - (days ?? 0) && day(date) >= today - 2 * (days ?? 0));
+    const at =
+      days === undefined ? progress.dates.findIndex((date) => day(date) >= today - 365) : within.lastIndexOf(true);
+    if (at < 0) {
+      return [];
+    }
     const currentAbility = progress.series.current_ability[at];
     return currentAbility === null ? [] : [{ uid, date: progress.dates[at], currentAbility }];
   });
@@ -5922,7 +5940,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return playerProgress(player) as T;
     }
     case "squad_progress":
-      return squadProgress((args?.uids as number[] | undefined) ?? []) as T;
+      return squadProgress((args?.uids as number[] | undefined) ?? [], args?.days as number | undefined) as T;
     case "edit_fields":
       return fieldTable(args?.entity as EditEntity) as T;
     case "freeze_money": {
@@ -6299,6 +6317,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return [...HOMEGROWN_RULES] as T;
     case "scouting_overview":
       return scoutingOverview({ players, clubs, ratings, women }) as T;
+    case "club_weakest":
+      return clubWeakest({ players, clubs, ratings, women }, Number(args?.club)) as T;
     case "scouting_suggest":
       return scoutingSuggest({ players, clubs, ratings, women }, (args?.request ?? {}) as ScoutRequest) as T;
     case "scouting_opportunities":

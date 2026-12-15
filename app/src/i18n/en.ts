@@ -4109,6 +4109,13 @@ export const en = {
       tiredHint: (below: string) => `Players whose energy is below ${below}`,
       unrestHint: "Players some of their teammates are unhappy about",
       contractsHint: (months: number) => `Players whose contracts end within ${months} months`,
+      /** The cards after those about players: development, the weakest lines, the editor's changes. */
+      development: "Development",
+      weakest: "Weakest positions",
+      latest: "Latest changes",
+      developmentHint: "Current ability against a month ago, from the app's weekly records",
+      weakestHint: "The three lines of the first team with the least ability in them",
+      latestHint: "What the editor last wrote for this team",
       /** After the first few names. */
       more: (count: number) => `and ${format(count)} more`,
       /** Over the table while it lists only a card's players: the card's title, how many, and the button. */

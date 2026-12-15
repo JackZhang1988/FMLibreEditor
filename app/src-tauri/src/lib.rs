@@ -29,8 +29,8 @@ use fmlibre_core::{
     ScoutPosition, ScoutRequest, Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship,
     SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
     StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
-    Target, Tie, TieTarget, Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, nations,
-    secondary_nation_names, sort_players, sort_staff, timeline_values, trained_names,
+    Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
+    nations, secondary_nation_names, sort_players, sort_staff, timeline_values, trained_names,
 };
 use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
@@ -6500,17 +6500,21 @@ async fn player_progress(app: tauri::AppHandle, uid: u32) -> Result<PlayerProgre
 }
 
 /// For each of the players `uids` the records hold, his current ability at the record to compare him with: the oldest
-/// of the last year of the game's time, or the last one where all are older (see `Timeline::earlier`). None for a
-/// player no record before the game's date holds. Reads no memory. Off the window's thread, as in `player_progress`.
+/// of the last year of the game's time, or the last one where all are older (see `Timeline::earlier`). With `days`, the
+/// newest record at least that many days before the game's date and at most twice as many (see
+/// `Timeline::earlier_by`): My club's development card asks for a month. None for a player no such record holds.
+/// Reads no memory. Off the window's thread, as in `player_progress`.
 #[tauri::command]
-async fn squad_progress(app: tauri::AppHandle, uids: Vec<u32>) -> Result<Vec<Earlier>, Failure> {
+async fn squad_progress(app: tauri::AppHandle, uids: Vec<u32>, days: Option<u32>) -> Result<Vec<Earlier>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Earlier>, Failure> {
         let state = app.state::<AppState>();
         let guard = state.lock()?;
         let connection = guard.as_ref().ok_or_else(not_connected)?;
-        Ok(match connection.session.game_date() {
-            Some(today) => connection.records.timeline.earlier(&uids, today, PROGRESS_DAYS),
-            None => Vec::new(),
+        let timeline = &connection.records.timeline;
+        Ok(match (connection.session.game_date(), days) {
+            (Some(today), Some(days)) => timeline.earlier_by(&uids, today, i64::from(days)),
+            (Some(today), None) => timeline.earlier(&uids, today, PROGRESS_DAYS),
+            (None, _) => Vec::new(),
         })
     })
     .await?
@@ -8103,6 +8107,21 @@ fn scouting_overview(state: State<'_, AppState>) -> Result<ScoutingOverview, Fai
     })
 }
 
+/// The three weakest lines of the senior squad of the club `club`, any club, not only the user's (see
+/// `Session::weakest_lines`): My club's card of the weakest positions. Only reads memory. Off the window's thread, as
+/// in `club_details`.
+#[tauri::command]
+async fn club_weakest(app: tauri::AppHandle, club: u32) -> Result<Vec<WeakLine>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<WeakLine>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+        Ok(connection.session.weakest_lines(summary, &connection.players)?)
+    })
+    .await?
+}
+
 /// Players a scout would recommend for the position `request` describes, for the human manager's club. Only reads
 /// memory.
 #[tauri::command(async)]
@@ -9104,6 +9123,7 @@ pub fn run() {
             player_details,
             player_progress,
             squad_progress,
+            club_weakest,
             staff_details,
             club_details,
             list_nations,

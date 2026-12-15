@@ -27,6 +27,7 @@ import type {
   SimilarRequest,
   Starter,
   Suggestion,
+  WeakLine,
   Why,
   YouthIntakes,
 } from "../types";
@@ -172,9 +173,9 @@ const wageOf = (p: PlayerSummary) => Math.round(250 + p.currentAbility ** 2.4 / 
 /** A made-up but steady transfer value for a fixture player. */
 const valueOf = (p: PlayerSummary) => Math.round(p.currentAbility ** 3 * 9);
 
-export function scoutingOverview(f: ScoutingFixtures): ScoutingOverview {
-  const club = humanClub(f);
-  const squad = f.players.filter((p) => p.clubUid === club.uid);
+/** The squad of the club `clubUid` line by line, and its level, as `squad_report` works them out. */
+function depthOf(f: ScoutingFixtures, clubUid: number): { squad: PlayerSummary[]; lines: DepthLine[]; level: number } {
+  const squad = f.players.filter((p) => p.clubUid === clubUid);
   const byAbility = (a: DepthPlayer, b: DepthPlayer) => b.player.currentAbility - a.player.currentAbility;
   const abilities = squad.map((p) => p.currentAbility).sort((a, b) => b - a).slice(0, 11);
   const level = abilities.length ? Math.round(abilities.reduce((s, a) => s + a, 0) / abilities.length) : 0;
@@ -198,6 +199,26 @@ export function scoutingOverview(f: ScoutingFixtures): ScoutingOverview {
       ageing: players.length > 0 && players.every((d) => (d.player.age ?? 0) >= 31),
     };
   });
+  return { squad, lines, level };
+}
+
+/**
+ * The three weakest lines of any club's squad, as `club_weakest` gives them: a line nobody plays in first, then by the
+ * mean current ability of its best players, as many as a squad carries there, the lowest first.
+ */
+export function clubWeakest(f: ScoutingFixtures, clubUid: number): WeakLine[] {
+  const { lines } = depthOf(f, clubUid);
+  const mean = (line: DepthLine) =>
+    line.players.slice(0, line.target).reduce((sum, d) => sum + d.player.currentAbility, 0) / line.target;
+  return [...lines]
+    .sort((a, b) => Number(b.players.length === 0) - Number(a.players.length === 0) || mean(a) - mean(b))
+    .slice(0, 3)
+    .map((line) => ({ key: line.key, best: line.players[0]?.player ?? null, missing: line.players.length === 0 }));
+}
+
+export function scoutingOverview(f: ScoutingFixtures): ScoutingOverview {
+  const club = humanClub(f);
+  const { squad, lines, level } = depthOf(f, club.uid);
   const departures: Departure[] = [];
   for (const line of lines) {
     line.players.forEach((d, i) => {

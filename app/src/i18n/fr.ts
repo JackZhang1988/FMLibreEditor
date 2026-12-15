@@ -2861,6 +2861,8 @@ export const fr: Strings = {
     // Au-dessus du tableau
     players: (count) => playerCount(count),
     averageAge: (age) => `âge moyen ${age}`,
+    averageEnergy: (value: string) => `énergie moyenne ${value}`,
+    averageMorale: (value: string) => `moral moyen ${value}`,
     captains: (captain, viceCaptain) => `Capitaine\u00a0: ${captain} · Vice-capitaine\u00a0: ${viceCaptain}`,
 
     // Les actions sur toute l'équipe
@@ -3811,6 +3813,12 @@ export const fr: Strings = {
     failed: (reason: string) => `Impossible de rechercher votre club\u00a0: ${reason}`,
     manager: (name: string) => `Entraîneur\u00a0: ${name}`,
     following: "Un club que vous suivez",
+    nextMatch: (date: string) => `Prochain match\u00a0: ${date}`,
+    atHome: "D",
+    away: "E",
+    atHomeTitle: "À domicile",
+    awayTitle: "À l'extérieur",
+    opponentTitle: "Ouvrir le profil de ce club",
     clubsLabel: "Vos clubs",
     openProfile: "Profil du club",
     openProfileTitle: "Ouvrir ce club dans l'onglet Clubs\u00a0: installations, finances, stade et plus",
@@ -3832,8 +3840,10 @@ export const fr: Strings = {
       tiredHint: (below: string) => `Joueurs dont l'énergie est inférieure à ${below}`,
       unrestHint: "Joueurs dont certains coéquipiers sont mécontents",
       contractsHint: (months: number) => `Joueurs dont le contrat se termine dans les ${months} mois`,
-      none: "Aucun",
       more: (count: number) => `et ${format(count)} de plus`,
+      listed: (title: string, count: number) =>
+        `${title}\u00a0: ${count === 1 ? "1 joueur" : `${format(count)} joueurs`}`,
+      showAll: "Tout afficher",
     },
   },
 

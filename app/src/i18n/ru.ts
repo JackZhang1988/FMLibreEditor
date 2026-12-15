@@ -2695,6 +2695,8 @@ export const ru: Strings = {
 
     players: (count) => playerCount(count),
     averageAge: (age) => `средний возраст ${age}`,
+    averageEnergy: (value: string) => `средняя энергия ${value}`,
+    averageMorale: (value: string) => `средняя мораль ${value}`,
     captains: (captain, viceCaptain) => `Капитан: ${captain} · Вице-капитан: ${viceCaptain}`,
 
     actionsLabel: "Действия для всей команды",
@@ -3589,6 +3591,12 @@ export const ru: Strings = {
     failed: (reason: string) => `Не удалось найти ваш клуб: ${reason}`,
     manager: (name: string) => `Менеджер: ${name}`,
     following: "Клуб, за которым вы следите",
+    nextMatch: (date: string) => `Следующий матч: ${date}`,
+    atHome: "Д",
+    away: "Г",
+    atHomeTitle: "Дома",
+    awayTitle: "В гостях",
+    opponentTitle: "Открыть профиль этого клуба",
     clubsLabel: "Ваши клубы",
     openProfile: "Профиль клуба",
     openProfileTitle: "Открыть этот клуб на вкладке «Клубы»: инфраструктура, финансы, стадион и другое",
@@ -3609,8 +3617,9 @@ export const ru: Strings = {
       tiredHint: (below: string) => `Игроки с энергией ниже ${below}`,
       unrestHint: "Игроки, которыми недовольны некоторые партнёры по команде",
       contractsHint: (months: number) => `Игроки, чьи контракты истекают в течение ${months} мес.`,
-      none: "Нет",
       more: (count: number) => `и ещё ${format(count)}`,
+      listed: (title: string, count: number) => `${title} — игроков: ${format(count)}`,
+      showAll: "Показать всех",
     },
   },
 

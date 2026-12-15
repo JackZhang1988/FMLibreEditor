@@ -29,6 +29,7 @@ import type {
   SquadPlayer,
   TeamAction,
   MatchDay,
+  NextMatch,
   TeamFreeze,
   TeamReport,
   Template,
@@ -3495,6 +3496,31 @@ function matchDay(clubUid: number, index: number): MatchDay {
   return { today: days.includes(daysOn), next: next === undefined ? null : dayAfter(next) };
 }
 
+/** How many days after the fixture's date the first team's next match is played: away at FC Lindenau. */
+const NEXT_MATCH_DAYS = 9;
+
+/**
+ * `next_match`: the first team of the fixture club plays FC Lindenau away nine days after the fixture's date (another
+ * club when it is FC Lindenau itself); its other teams have no match. Refused without the game's date, as `match_day`.
+ */
+function nextMatch(clubUid: number, index: number): NextMatch | null {
+  fixtureTeam(clubUid, index);
+  if (gameDate === null || failedChecks) {
+    throw failure("boost.noDate", "the editor cannot read the game's date, so it cannot tell the day is over");
+  }
+  const other =
+    clubs.find((c) => c.name === "FC Lindenau" && c.uid !== clubUid) ?? clubs.find((c) => c.uid !== clubUid);
+  if (index !== 0 || NEXT_MATCH_DAYS < daysOn || !other) {
+    return null;
+  }
+  const date = new Date(Date.UTC(gameDate.year, gameDate.month - 1, gameDate.day + NEXT_MATCH_DAYS));
+  return {
+    day: { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() },
+    home: false,
+    opponent: { uid: other.uid, name: other.name, club: true },
+  };
+}
+
 /**
  * `boost_team`: every player of the fixture team boosted, or put back. Under `?failedchecks` the attributes do not
  * check out, so it is refused at once, as the real command refuses it; so it is without the game's date, and to boost,
@@ -5960,6 +5986,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return boostTeam(Number(args?.club), Number(args?.team), Boolean(args?.on)) as T;
     case "match_day":
       return matchDay(Number(args?.club), Number(args?.team)) as T;
+    case "next_match":
+      return nextMatch(Number(args?.club), Number(args?.team)) as T;
     case "development_speeds": {
       const uids = (args?.uids as number[] | undefined) ?? [];
       return Object.fromEntries(

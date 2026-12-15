@@ -3228,6 +3228,9 @@ export const en = {
     players: (count: number) => (count === 1 ? "1 player" : `${format(count)} players`),
     /** `age` is written out already, with one decimal. */
     averageAge: (age: string) => `average age ${age}`,
+    /** For the players who play for the team. `value` is written out already: a percentage, a morale. */
+    averageEnergy: (value: string) => `average energy ${value}`,
+    averageMorale: (value: string) => `average morale ${value}`,
     /** `captain` and `viceCaptain` are names, or `profile.none` for nobody. */
     captains: (captain: string, viceCaptain: string) => `Captain: ${captain} · Vice-captain: ${viceCaptain}`,
 
@@ -4071,6 +4074,15 @@ export const en = {
     /** Under the club's name: who manages it, or that it is a club picked to follow. */
     manager: (name: string) => `Manager: ${name}`,
     following: "A club you follow",
+    /** Under the manager's line: the senior team's next match. `date` is written out already. */
+    nextMatch: (date: string) => `Next match: ${date}`,
+    /** After the opponent's name: at home or away, and their hover texts. */
+    atHome: "H",
+    away: "A",
+    atHomeTitle: "Home",
+    awayTitle: "Away",
+    /** The hover text of the opponent's name, which opens its club's profile. */
+    opponentTitle: "Open this club's profile",
     /** The name of the switch between the clubs, in a save with several managers of the user's. */
     clubsLabel: "Your clubs",
     /** The button that opens the club in the Clubs tab, and its hover text. */
@@ -4097,10 +4109,11 @@ export const en = {
       tiredHint: (below: string) => `Players whose energy is below ${below}`,
       unrestHint: "Players some of their teammates are unhappy about",
       contractsHint: (months: number) => `Players whose contracts end within ${months} months`,
-      /** In a card that counts nobody. */
-      none: "None",
       /** After the first few names. */
       more: (count: number) => `and ${format(count)} more`,
+      /** Over the table while it lists only a card's players: the card's title, how many, and the button. */
+      listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 player" : `${format(count)} players`}`,
+      showAll: "Show all",
     },
   },
 

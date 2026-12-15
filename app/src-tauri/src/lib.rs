@@ -37,7 +37,7 @@ use fmlibre_core::{
     substitution_rule,
 };
 use fmlibre_core::{NextSaleError, SaleShare};
-use fmlibre_mem::{Process, find_processes, is_current_process_elevated, list_modules};
+use fmlibre_mem::{Process, find_processes, is_current_process_elevated, is_user_pointer, list_modules};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
@@ -2061,9 +2061,6 @@ impl Connection {
         Ok(TeamFreeze { changed, failed })
     }
 
-    /// Whether the team `team` of the club `club` plays a match on the game's day, and its next match day after it,
-    /// from the game's matches: read the first time a day of the game asks, which takes a second or two. Refused when
-    /// the game's date or its matches cannot be read.
     /// The game's day, when its matches are not read for it yet (see `match_day`); none when they are, or when the
     /// game's date cannot be read.
     fn fixtures_due(&self) -> Option<FmDate> {
@@ -2071,10 +2068,49 @@ impl Connection {
         self.fixtures.as_ref().is_none_or(|(day, _)| *day != today).then_some(today)
     }
 
+    /// Whether the team `team` of the club `club` plays a match on the game's day, and its next match day after it,
+    /// from the game's matches: read the first time a day of the game asks, which takes a second or two. Refused when
+    /// the game's date or its matches cannot be read.
     fn match_day(&mut self, club: u32, team: usize) -> Result<MatchDay, Failure> {
-        let today = self.session.game_date().ok_or_else(no_game_date)?;
         let summary = self.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
         let address = self.session.team_object(summary, team)?;
+        let (today, fixtures) = self.todays_fixtures()?;
+        Ok(MatchDay { today: fixtures.plays_on(address, today), next: fixtures.next_after(address, today) })
+    }
+
+    /// The next match of the team `team` of the club `club`, on the game's day or after it, with its opponent (see
+    /// `match_day`); none when the game has arranged it none. Refused when the game's date or its matches cannot be
+    /// read.
+    fn next_match(&mut self, club: u32, team: usize) -> Result<Option<NextMatch>, Failure> {
+        let summary = self.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
+        let address = self.session.team_object(summary, team)?;
+        let (today, fixtures) = self.todays_fixtures()?;
+        let Some(&found) = fixtures.next_match(address, today) else {
+            return Ok(None);
+        };
+        let home = found.home == address;
+        let other = if home { found.away } else { found.home };
+        Ok(Some(NextMatch { day: found.day, home, opponent: self.opponent(other) }))
+    }
+
+    /// Whose team the team at `team` is: a club the lists have, by its object and its UID, or a nation's (its national
+    /// team, found among the few hundred the lists keep). None when it is neither or does not read.
+    fn opponent(&self, team: u64) -> Option<Opponent> {
+        let (process, layout) = (&self.session.process, &self.session.layout);
+        let owner = process.read_u64(team + layout.team.club).ok().filter(|&owner| is_user_pointer(owner))?;
+        let club = process.read_u32(owner + layout.club.uid).ok().and_then(|uid| self.clubs.get(uid));
+        if let Some(club) = club.filter(|club| club.address == owner) {
+            return Some(Opponent { uid: club.uid, name: club.name.clone(), club: true });
+        }
+        // A national team points at its nation's container, as the lists keep it.
+        let nation = self.nationals.as_ref().ok()?.iter().find(|nation| nation.address == owner)?;
+        Some(Opponent { uid: nation.uid, name: nation.name.clone(), club: false })
+    }
+
+    /// The game's day and its matches, read now the first time a day of the game asks, which takes a second or two.
+    /// Refused when the game's date or its matches cannot be read.
+    fn todays_fixtures(&mut self) -> Result<(FmDate, &Fixtures), Failure> {
+        let today = self.session.game_date().ok_or_else(no_game_date)?;
         if self.fixtures.as_ref().is_none_or(|(day, _)| *day != today) {
             let read = match self.session.fixtures() {
                 Ok(fixtures) => Some(fixtures),
@@ -2089,7 +2125,7 @@ impl Connection {
                 "the editor cannot read the game's matches, so it cannot tell a match day",
             ));
         };
-        Ok(MatchDay { today: fixtures.plays_on(address, today), next: fixtures.next_after(address, today) })
+        Ok((today, fixtures))
     }
 
     /// Gives each squad rule the editor holds its count again where the game has made the rule's list anew with its
@@ -6785,6 +6821,26 @@ struct MatchDay {
     next: Option<FmDate>,
 }
 
+/// A team's next match: its day, whether the team plays it at home, and whom against (see `next_match`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NextMatch {
+    day: FmDate,
+    home: bool,
+    /// None where the other team is neither a club's the lists have nor a nation's.
+    opponent: Option<Opponent>,
+}
+
+/// The other team of a match, by whose team it is: a club's (its UID and name, as the club lists have them) or a
+/// nation's (`club` false: its national team's UID and the nation's name).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opponent {
+    uid: u32,
+    name: String,
+    club: bool,
+}
+
 /// The game's date cannot be read: nothing could tell when a day of the game is over.
 fn no_game_date() -> Failure {
     Failure::new("boost.noDate", "the editor cannot read the game's date, so it cannot tell the day is over")
@@ -6875,23 +6931,42 @@ async fn boost_team(app: tauri::AppHandle, club: u32, team: usize, on: bool) -> 
 async fn match_day(app: tauri::AppHandle, club: u32, team: usize) -> Result<MatchDay, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<MatchDay, Failure> {
         let state = app.state::<AppState>();
-        // The first question on a day of the game reads its matches, beside the connection: `match_day` then finds
-        // them read.
-        state.read_beside(
-            |connection| connection.fixtures_due(),
-            |session, today| match session.fixtures() {
-                Ok(fixtures) => Some((today, Some(fixtures))),
-                Err(FixtureError::Unknown | FixtureError::Unread) => Some((today, None)),
-                // Read again with the connection, which says what went wrong.
-                Err(FixtureError::Memory(_)) => None,
-            },
-            |connection, read| connection.fixtures = Some(read),
-        );
+        read_fixtures_beside(&state);
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         connection.match_day(club, team)
     })
     .await?
+}
+
+/// The next match of the team `team` of the club `club`, on the game's day or after it, and its opponent: the head of
+/// "My club" names it. None when the game has arranged it none; refused when the game's date or its matches cannot be
+/// read. Off the window's thread, as `match_day`. Only reads.
+#[tauri::command]
+async fn next_match(app: tauri::AppHandle, club: u32, team: usize) -> Result<Option<NextMatch>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Option<NextMatch>, Failure> {
+        let state = app.state::<AppState>();
+        read_fixtures_beside(&state);
+        let mut guard = state.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
+        connection.next_match(club, team)
+    })
+    .await?
+}
+
+/// Reads the game's matches beside the connection, the first time a day of the game asks for them, so the connection
+/// is not held for the second or two that takes: the connection then finds them read (see `Connection::fixtures_due`).
+fn read_fixtures_beside(state: &AppState) {
+    state.read_beside(
+        |connection| connection.fixtures_due(),
+        |session, today| match session.fixtures() {
+            Ok(fixtures) => Some((today, Some(fixtures))),
+            Err(FixtureError::Unknown | FixtureError::Unread) => Some((today, None)),
+            // Read again with the connection, which says what went wrong.
+            Err(FixtureError::Memory(_)) => None,
+        },
+        |connection, read| connection.fixtures = Some(read),
+    );
 }
 
 /// The players whose boost the app put back as the game moved on from its day, since the window last asked, by name.
@@ -9051,6 +9126,7 @@ pub fn run() {
             freeze_team,
             boost_team,
             match_day,
+            next_match,
             boosts_over,
             edit_fields,
             read_values,

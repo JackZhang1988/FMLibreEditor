@@ -2659,6 +2659,8 @@ export const ja: Strings = {
     // Above the table
     players: (count: number) => `選手${format(count)}人`,
     averageAge: (age: string) => `平均年齢 ${age}`,
+    averageEnergy: (value: string) => `平均コンディション ${value}`,
+    averageMorale: (value: string) => `平均士気 ${value}`,
     captains: (captain: string, viceCaptain: string) => `キャプテン：${captain} · 副キャプテン：${viceCaptain}`,
 
     // The actions on the whole team
@@ -3559,6 +3561,12 @@ export const ja: Strings = {
     failed: (reason: string) => `クラブを検索できませんでした：${reason}`,
     manager: (name: string) => `監督：${name}`,
     following: "フォロー中のクラブ",
+    nextMatch: (date: string) => `次の試合：${date}`,
+    atHome: "H",
+    away: "A",
+    atHomeTitle: "ホーム",
+    awayTitle: "アウェイ",
+    opponentTitle: "このクラブのプロフィールを開く",
     clubsLabel: "あなたのクラブ",
     openProfile: "クラブのプロフィール",
     openProfileTitle: "このクラブを「クラブ」タブで開く：施設、財務、スタジアムなど",
@@ -3579,8 +3587,9 @@ export const ja: Strings = {
       tiredHint: (below: string) => `コンディションが${below}未満の選手`,
       unrestHint: "チームメイトの一部が不満を持っている選手",
       contractsHint: (months: number) => `契約が${months}か月以内に満了する選手`,
-      none: "なし",
       more: (count: number) => `ほか${format(count)}人`,
+      listed: (title: string, count: number) => `${title}：${format(count)}人`,
+      showAll: "すべて表示",
     },
   },
 

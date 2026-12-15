@@ -5859,6 +5859,29 @@ button.destroy[aria-disabled="true"]:hover {
   color: var(--danger);
 }
 
+/* Over the table while it lists only a card's players (see `MyClub`): which card and how many, and the button that
+   shows everyone. A live region that is always there, and takes no room while it is empty. */
+.squad-listed {
+  flex: none;
+  font-size: 13px;
+}
+
+.squad-listed:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.squad-listed p {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* The table takes the room the controls leave, and scrolls inside its box with its head in view. */
 .squad-table-wrap {
   flex: 1;
@@ -8689,26 +8712,20 @@ kbd {
   overflow: visible;
 }
 
-/* The cards: who in the shown team needs a look. One row of them, each as wide as the others; three to a row where
-   the window is narrow. */
+/* The cards: who in the shown team needs a look. A row of them that wraps where they do not fit: the cards with players
+   share the width, at least 140px each (six fit the 924px of a 960px window), and a card with nobody is as narrow as
+   its head. */
 .home-cards {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  flex-wrap: wrap;
   gap: 10px;
-}
-
-@media (max-width: 900px) {
-  .home-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-flow: row;
-  }
 }
 
 .home-card {
   --tone: var(--border-strong);
 
+  flex: 1 1 140px;
   min-width: 0;
   padding: 9px 12px 10px;
   border: 1px solid var(--border);
@@ -8723,6 +8740,11 @@ kbd {
 
 .home-card.mild {
   --tone: var(--tier-2);
+}
+
+.home-card.calm {
+  flex: none;
+  align-self: flex-start;
 }
 
 .home-card-head {
@@ -8740,6 +8762,33 @@ kbd {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   cursor: help;
+}
+
+/* The title of a card with players lists them in the table: it reads as the title until the pointer or the keyboard is
+   on it, and stays underlined while its players are listed. */
+.home-card h3 button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  text-decoration: underline transparent;
+  text-transform: inherit;
+  text-underline-offset: 3px;
+}
+
+.home-card h3 button:is(:hover, :focus-visible) {
+  background: none;
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
+}
+
+.home-card h3 button[aria-pressed="true"] {
+  text-decoration-color: currentColor;
 }
 
 .home-card-count {
@@ -8769,8 +8818,10 @@ kbd {
   padding: 2px 0;
 }
 
-/* A player's name reads as text until the pointer or the keyboard is on it, then as a link, as in the squad's table. */
-.home-card button.name-link {
+/* A player's name reads as text until the pointer or the keyboard is on it, then as a link, as in the squad's table;
+   so does the next match's opponent in the head. */
+.home-card button.name-link,
+.home-next button.name-link {
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -8786,7 +8837,8 @@ kbd {
   white-space: nowrap;
 }
 
-.home-card button.name-link:is(:hover, :focus-visible) {
+.home-card button.name-link:is(:hover, :focus-visible),
+.home-next button.name-link:is(:hover, :focus-visible) {
   background: none;
   color: var(--accent-text);
   text-decoration-color: currentColor;
@@ -8798,19 +8850,31 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.home-card-none,
 .home-card-more {
   color: var(--muted);
 }
 
-.home-card-none {
-  margin: 6px 0 0;
-  font-size: 13px;
+.home-card-more button.name-link {
+  font-weight: inherit;
+}
+
+/* The next match, under the manager's line: the opponent's name in the ink of the page's text. */
+.home-id .home-next button.name-link {
+  color: var(--text);
+}
+
+.home-id .home-next button.name-link:is(:hover, :focus-visible) {
+  color: var(--accent-text);
+}
+
+.home-next abbr {
+  text-decoration: none;
 }
 
 /* The blocks of the My club page while they are read, in the row of `.home-cards`: a card's outline, its head as tall
    as the count in it, and its lines of names. */
 .skeleton-block {
+  flex: 1 1 140px;
   min-width: 0;
   padding: 9px 12px 10px;
   border: 1px solid var(--border);

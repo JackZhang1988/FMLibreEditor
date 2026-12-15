@@ -41,7 +41,10 @@ export interface MassScope {
   query: string;
   /** The list's filter, as the list sends it to its search. */
   filters: MassFilters;
-  /** How many the search and the filters select, and how many of them the list has rows for. */
+  /**
+   * How many the search and the filters select, and how many of them can be seen: all of a list's, which loads the
+   * rows it is scrolled to, so the note that every match is changed is only for fewer.
+   */
   total: number;
   shown: number;
   /**

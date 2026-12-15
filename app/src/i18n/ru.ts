@@ -1023,14 +1023,11 @@ export const ru: Strings = {
     nav: "Игроки",
     count: (total) => playerCount(total),
     search: "Поиск игроков по имени или UID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = playerCount(total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · показаны первые ${shown} по текущему уровню`
-        : `${count} · показаны первые ${shown} по полю «${sorted.by}», ${sorted.ascending ? "по возрастанию" : "по убыванию"}`;
+        ? `${count} · по текущему уровню`
+        : `${count} · по полю «${sorted.by}», ${sorted.ascending ? "по возрастанию" : "по убыванию"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1160,14 +1157,11 @@ export const ru: Strings = {
     nav: "Персонал",
     count: (total) => counted(total, "сотрудник", "сотрудника", "сотрудников"),
     search: "Поиск персонала по имени или ID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = counted(total, "сотрудник", "сотрудника", "сотрудников");
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · показаны первые ${shown} по текущему уровню`
-        : `${count} · показаны первые ${shown} по полю «${sorted.by}», ${sorted.ascending ? "по возрастанию" : "по убыванию"}`;
+        ? `${count} · по текущему уровню`
+        : `${count} · по полю «${sorted.by}», ${sorted.ascending ? "по возрастанию" : "по убыванию"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1405,10 +1399,7 @@ export const ru: Strings = {
     nav: "Клубы",
     count: (total) => counted(total, "клуб", "клуба", "клубов"),
     search: "Поиск клубов по названию или UID",
-    summary: (total, shown) =>
-      total > shown
-        ? `${counted(total, "клуб", "клуба", "клубов")} · показаны первые ${shown} по репутации`
-        : counted(total, "клуб", "клуба", "клубов"),
+    summary: (total) => `${counted(total, "клуб", "клуба", "клубов")} · по репутации`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Нет клубов, подходящих под этот фильтр." : "Клубы не найдены.";
@@ -1445,8 +1436,7 @@ export const ru: Strings = {
     nav: "Сборные",
     switchLabel: "Клубы или сборные",
     search: "Поиск сборных по названию, коду или UID",
-    summary: (total, shown) =>
-      total > shown ? `Сборные: ${format(total)} · показаны первые ${shown} по репутации` : `Сборные: ${format(total)}`,
+    summary: (total) => `Сборные: ${format(total)} · по репутации`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

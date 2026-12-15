@@ -962,14 +962,11 @@ export const en = {
      * The line beside the search box. `sorted` is the order a column header was clicked for, or null while the
      * list is in its default order (best current ability first); its `by` is a name from `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} players`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · showing the top ${shown} by current ability`
-        : `${count} · showing the first ${shown} by ${sorted.by}, ${sorted.ascending ? "ascending" : "descending"}`;
+        ? `${count} · sorted by current ability`
+        : `${count} · sorted by ${sorted.by}, ${sorted.ascending ? "ascending" : "descending"}`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1146,14 +1143,11 @@ export const en = {
      * list is in its default order (the human manager first, then the best current ability); its `by` is a name from
      * `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} staff`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · showing the top ${shown} by current ability`
-        : `${count} · showing the first ${shown} by ${sorted.by}, ${sorted.ascending ? "ascending" : "descending"}`;
+        ? `${count} · sorted by current ability`
+        : `${count} · sorted by ${sorted.by}, ${sorted.ascending ? "ascending" : "descending"}`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1464,10 +1458,7 @@ export const en = {
     /** In the status line, once connected. */
     count: (total: number) => `${format(total)} clubs`,
     search: "Search clubs by name or UID",
-    summary: (total: number, shown: number) =>
-      total > shown
-        ? `${format(total)} clubs · showing the top ${shown} by reputation`
-        : `${format(total)} clubs`,
+    summary: (total: number) => `${format(total)} clubs · sorted by reputation`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1512,8 +1503,7 @@ export const en = {
     /** The name of the Clubs tab's switch between the clubs and the national teams, for assistive technology. */
     switchLabel: "Clubs or national teams",
     search: "Search nations by name, code or UID",
-    summary: (total: number, shown: number) =>
-      total > shown ? `${format(total)} national teams · showing the top ${shown} by reputation` : `${format(total)} national teams`,
+    summary: (total: number) => `${format(total)} national teams · sorted by reputation`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {

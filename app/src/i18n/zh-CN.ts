@@ -1042,14 +1042,11 @@ export const zhCN: Strings = {
      * The line beside the search box. `sorted` is the order a column header was clicked for, or null while the
      * list is in its default order (best current ability first); its `by` is a name from `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} 名球员`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 按当前能力显示前 ${shown} 名`
-        : `${count} · 按${sorted.by}${sorted.ascending ? "升序" : "降序"}显示前 ${shown} 名`;
+        ? `${count} · 按当前能力排列`
+        : `${count} · 按${sorted.by}${sorted.ascending ? "升序" : "降序"}排列`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1208,14 +1205,11 @@ export const zhCN: Strings = {
      * list is in its default order (the human manager first, then the best current ability); its `by` is a name from
      * `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} 名职员`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 按当前能力显示前 ${shown} 名`
-        : `${count} · 按${sorted.by}${sorted.ascending ? "升序" : "降序"}显示前 ${shown} 名`;
+        ? `${count} · 按当前能力排列`
+        : `${count} · 按${sorted.by}${sorted.ascending ? "升序" : "降序"}排列`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1480,10 +1474,7 @@ export const zhCN: Strings = {
     /** In the status line, once connected. */
     count: (total: number) => `${format(total)} 家俱乐部`,
     search: "按名称或 UID 搜索俱乐部",
-    summary: (total: number, shown: number) =>
-      total > shown
-        ? `${format(total)} 家俱乐部 · 按声望显示前 ${shown} 家`
-        : `${format(total)} 家俱乐部`,
+    summary: (total: number) => `${format(total)} 家俱乐部 · 按声望排列`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1523,8 +1514,7 @@ export const zhCN: Strings = {
     nav: "国家队",
     switchLabel: "俱乐部或国家队",
     search: "按名称、代码或 UID 搜索国家队",
-    summary: (total: number, shown: number) =>
-      total > shown ? `国家队：${format(total)} · 按声望显示前 ${shown} 支` : `国家队：${format(total)}`,
+    summary: (total: number) => `国家队：${format(total)} · 按声望排列`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {

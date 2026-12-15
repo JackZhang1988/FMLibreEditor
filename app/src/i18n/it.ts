@@ -1038,14 +1038,11 @@ export const it: Strings = {
     nav: "Giocatori",
     count: (total) => `${format(total)} giocatori`,
     search: "Cerca giocatori per nome o UID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} giocatori`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · i primi ${shown} per abilità attuale`
-        : `${count} · i primi ${shown} per ${sorted.by}, in ordine ${sorted.ascending ? "crescente" : "decrescente"}`;
+        ? `${count} · ordinati per abilità attuale`
+        : `${count} · ordinati per ${sorted.by}, in ordine ${sorted.ascending ? "crescente" : "decrescente"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1178,14 +1175,11 @@ export const it: Strings = {
     nav: "Staff",
     count: (total) => `${format(total)} membri dello staff`,
     search: "Cerca lo staff per nome o ID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} membri dello staff`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · i primi ${shown} per abilità attuale`
-        : `${count} · i primi ${shown} per ${sorted.by}, in ordine ${sorted.ascending ? "crescente" : "decrescente"}`;
+        ? `${count} · ordinati per abilità attuale`
+        : `${count} · ordinati per ${sorted.by}, in ordine ${sorted.ascending ? "crescente" : "decrescente"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1435,8 +1429,7 @@ export const it: Strings = {
     nav: "Società",
     count: (total) => `${format(total)} società`,
     search: "Cerca società per nome o UID",
-    summary: (total, shown) =>
-      total > shown ? `${format(total)} società · le prime ${shown} per reputazione` : `${format(total)} società`,
+    summary: (total) => `${format(total)} società · ordinate per reputazione`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Nessuna società corrisponde a questo filtro." : "Nessuna società trovata.";
@@ -1475,8 +1468,7 @@ export const it: Strings = {
     nav: "Nazionali",
     switchLabel: "Società o nazionali",
     search: "Cerca nazionali per nome, sigla o UID",
-    summary: (total, shown) =>
-      total > shown ? `Nazionali: ${format(total)} · le prime ${shown} per reputazione` : `Nazionali: ${format(total)}`,
+    summary: (total) => `Nazionali: ${format(total)} · ordinate per reputazione`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

@@ -1,12 +1,35 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { call } from "./api";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
 import { SkeletonRows } from "./Skeleton";
 import { askToLeave } from "./useProfileEditing";
 
-/** Rows shown at once; the best come first. */
-const ROW_LIMIT = 200;
+/** How many rows the list asks for at a time: a page, which the rows scrolled to load whole. */
+const PAGE_ROWS = 100;
+
+/**
+ * How long the list waits after the last scroll event before it asks for the pages scrolled to, in milliseconds, so
+ * that a fast scroll asks once.
+ */
+const SCROLL_PAUSE = 30;
+
+/** Rows drawn above and below the ones in view, so that a short scroll shows rows at once. */
+const ROWS_AROUND = 8;
+
+/** The height of a row and of the head row until they are measured, in pixels (see `--list-row-height`). */
+const ROW_HEIGHT = 34;
+const HEAD_HEIGHT = 34;
 
 /**
  * How long the list waits after a key in the search box or a change of a filter before it asks, in milliseconds, so
@@ -33,6 +56,19 @@ interface Page<Row> {
   rows: Row[];
 }
 
+/** The rows of one search that the list has loaded, by page (see `PAGE_ROWS`), and what they were asked for. */
+interface Loaded<Row> {
+  /** Which search they are of: a page that comes for an earlier one is dropped. */
+  search: number;
+  /** The search text and arguments they were asked for. */
+  query: string;
+  argsKey: string;
+  /** How many rows the search and the filters select. */
+  total: number;
+  /** The pages loaded, by their number: page `n` holds the rows from `n * PAGE_ROWS` on. */
+  pages: ReadonlyMap<number, readonly Row[]>;
+}
+
 /** What a list tells the actions in its toolbar about itself. */
 export interface ListState {
   /** The text in the search box. */
@@ -42,7 +78,7 @@ export interface ListState {
    * and while it is asking again after the search or the filters changed.
    */
   total: number | null;
-  /** How many of them the list has rows for: the best ones (see `summary`). */
+  /** How many of them the list can show: all of them, as it loads the rows it is scrolled to. */
   shown: number;
 }
 
@@ -63,12 +99,12 @@ interface ListBrowserProps<Row extends { uid: number }> {
    */
   name: string;
   /**
-   * The Rust command that searches, e.g. "search_players". It takes `{ query, limit, ...requestArgs }` and
-   * returns a page.
+   * The Rust command that searches, e.g. "search_players". It takes `{ query, limit, offset, ...requestArgs }` and
+   * returns a page: the rows from `offset` on, and how many there are in all.
    */
   command: string;
   /**
-   * Arguments for the command besides `query` and `limit`, e.g. `{ filter, order }`. They are compared by
+   * Arguments for the command besides `query`, `limit` and `offset`, e.g. `{ filter, order }`. They are compared by
    * value, so the list is asked again when they change however often the object is built anew.
    */
   requestArgs?: Record<string, unknown>;
@@ -82,8 +118,8 @@ interface ListBrowserProps<Row extends { uid: number }> {
    */
   active: boolean;
   placeholder: string;
-  /** The line beside the search box. */
-  summary: (total: number, shown: number) => string;
+  /** The line beside the search box, from how many rows the search and the filters select. */
+  summary: (total: number) => string;
   /** The message under an empty table. */
   empty: (query: string) => string;
   /** Over the toolbar: the switch between this list and another one the same tab shows (see `TeamsSwitch`). */
@@ -99,15 +135,24 @@ interface ListBrowserProps<Row extends { uid: number }> {
   /** The header cells. */
   header: ReactNode;
   /**
-   * The cells of one row, from the row alone: the rows are drawn again only when the list has other rows or another
-   * one is selected, not whenever the list is.
+   * The cells of one row, from the row alone: the rows are drawn again only when the list has other rows, is scrolled
+   * or another one is selected, not whenever the list is. They must keep to one line (see `.list-grid`).
    */
   cells: (row: Row) => ReactNode;
   /** The profile panel of the selected row. */
   profile: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
 }
 
-/** A searchable table with the profile of the selected row beside it. */
+/** The row at `index` of what is loaded; undefined while its page is not. */
+function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined {
+  return loaded?.pages.get(Math.floor(index / PAGE_ROWS))?.[index % PAGE_ROWS];
+}
+
+/**
+ * A searchable table with the profile of the selected row beside it. It holds the rows it has loaded by their place in
+ * the list and draws only those in view, with a few around them; the rows above and below them are made up for by the
+ * padding of the block around the table, and the pages of the rows scrolled to are loaded as the scroll stops.
+ */
 export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps<Row>) {
   const { command, requestArgs, version, active, placeholder, summary, empty, filterBar, toolbarActions } = props;
   const { name, request, scope, footer, tableClass, header, cells, profile } = props;
@@ -116,21 +161,35 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const [start] = useState(() => restored(name, readList));
   const [query, setQuery] = useState(start.query);
   const wanted = useRef(start.selected);
-  const [page, setPage] = useState<Page<Row> | null>(null);
-  // The search text and arguments the rows on show were asked for: their total is the list's only while those are
-  // the ones in the search box and the filters now.
-  const [shownFor, setShownFor] = useState<{ query: string; argsKey: string } | null>(null);
+  const [loaded, setLoaded] = useState<Loaded<Row> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
   useSnapshot(name, () => ({ query, selected: selected?.uid ?? null }));
   const searchInput = useRef<HTMLInputElement>(null);
   const tableWrap = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const selectedRow = useRef<HTMLTableRowElement>(null);
+
+  // Where the scrolling box is and how tall it is, and the measured heights of a row and of the head row: what decides
+  // which rows are drawn. Mirrored in refs, with the rows loaded, for the request that loads the rows in view again.
+  const [view, setView] = useState({ top: 0, height: 0 });
+  const [heights, setHeights] = useState({ row: ROW_HEIGHT, head: HEAD_HEIGHT, columns: SKELETON_COLUMNS });
+  const latestView = useRef(view);
+  const latestHeights = useRef(heights);
+  const loadedNow = useRef(loaded);
+  useLayoutEffect(() => {
+    latestView.current = view;
+    latestHeights.current = heights;
+    loadedNow.current = loaded;
+  });
+  // The number of the latest search, and the pages being asked for, by search and page.
+  const searches = useRef(0);
+  const asking = useRef(new Set<string>());
+  // The row to focus once it is drawn, after a key moved the focus to it.
+  const focusWanted = useRef<number | null>(null);
 
   // The arguments as JSON, which is how they reach the command: the effect below depends on their value.
   const argsKey = JSON.stringify(requestArgs ?? {});
-  // The arguments of the rows on show, so a new sort or filter can start at the top.
-  const shownArgs = useRef(argsKey);
 
   const closeProfile = useCallback(() => {
     // The panel unmounts with the focused control inside it; keep keyboard focus in the table.
@@ -140,8 +199,60 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     setSelected(null);
   }, []);
 
-  // The rows, kept while the list has the same ones and the same one selected: a list of 200 rows is otherwise drawn
-  // again whenever its tab is shown or hidden, or a filter box opens. `cells` is the one of the last draw.
+  // The scrolling box's place and height, as it scrolls and as the window or the panels beside it change its size.
+  const readView = useCallback(() => {
+    const wrap = tableWrap.current;
+    if (wrap) {
+      setView((now) =>
+        now.top === wrap.scrollTop && now.height === wrap.clientHeight
+          ? now
+          : { top: wrap.scrollTop, height: wrap.clientHeight },
+      );
+    }
+  }, []);
+  useLayoutEffect(() => {
+    const wrap = tableWrap.current;
+    if (!wrap) {
+      return;
+    }
+    readView();
+    const observer = new ResizeObserver(readView);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [readView]);
+
+  // The rows drawn: those in view under the head row, with `ROWS_AROUND` above and below.
+  const total = loaded?.total ?? 0;
+  const firstInView = Math.floor(view.top / heights.row);
+  const inView = Math.ceil(Math.max(0, view.height - heights.head) / heights.row) + 1;
+  const first = Math.min(total, Math.max(0, firstInView - ROWS_AROUND));
+  const last = Math.min(total, firstInView + inView + ROWS_AROUND);
+
+  // A row's height is set by the CSS (`--list-row-height`), and the head's by its text: measured once there are rows,
+  // as the borders of a table add to what the CSS says. The number of columns is for the rows not loaded yet.
+  useLayoutEffect(() => {
+    const row = table.current?.tBodies[0]?.rows[0];
+    const head = table.current?.tHead;
+    // A hidden list has nothing to measure: it keeps what it measured while it was shown.
+    if (!row || !head || row.getBoundingClientRect().height === 0) {
+      return;
+    }
+    const measured = {
+      row: row.getBoundingClientRect().height,
+      head: head.getBoundingClientRect().height || HEAD_HEIGHT,
+      columns: head.rows[0]?.cells.length || SKELETON_COLUMNS,
+    };
+    setHeights((now) =>
+      Math.abs(now.row - measured.row) < 0.5 &&
+      Math.abs(now.head - measured.head) < 0.5 &&
+      now.columns === measured.columns
+        ? now
+        : measured,
+    );
+  });
+
+  // The rows, kept while the list has the same ones drawn and the same one selected: they are otherwise drawn again
+  // whenever its tab is shown or hidden, or a filter box opens. `cells` is the one of the last draw.
   const selectedUid = selected?.uid;
   const latestCells = useRef(cells);
   useLayoutEffect(() => {
@@ -150,28 +261,39 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const body = useMemo(() => {
     // Another row replaces the profile, and with it the edits pending in it: the profile asks first.
     const pick = (row: Row) => (row.uid === selectedUid ? setSelected(row) : askToLeave(() => setSelected(row)));
-    return page?.rows.map((row) => {
+    const drawn: ReactNode[] = [];
+    for (let index = first; index < last; index++) {
+      const row = rowAt(loaded, index);
+      // The stripes go by the row's place in the list, so that they stay put as the rows drawn change.
+      const stripe = index % 2 === 1 ? "even" : "";
+      if (row === undefined) {
+        drawn.push(
+          <tr key={`at-${index}`} data-index={index} className={`unloaded ${stripe}`.trim()} tabIndex={-1}>
+            <td colSpan={heights.columns} />
+          </tr>,
+        );
+        continue;
+      }
       const isSelected = row.uid === selectedUid;
-      return (
+      drawn.push(
         <tr
           key={row.uid}
           ref={isSelected ? selectedRow : undefined}
-          className={isSelected ? "selected" : undefined}
+          data-index={index}
+          className={[stripe, isSelected && "selected"].filter(Boolean).join(" ") || undefined}
           aria-current={isSelected ? "true" : undefined}
           tabIndex={0}
           onClick={() => pick(row)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              pick(row);
-            }
-          }}
         >
           {latestCells.current(row)}
-        </tr>
+        </tr>,
       );
-    });
-  }, [page, selectedUid]);
+    }
+    return { drawn, pick };
+  }, [loaded, selectedUid, first, last, heights.columns]);
 
+  // A new search, filter or sort asks for its first page and starts at the top; the data read again asks for the
+  // pages in view again and keeps the place. The rows on show stay until the new ones come.
   useEffect(() => {
     let cancelled = false;
     const args: Record<string, unknown> = JSON.parse(argsKey);
@@ -180,26 +302,46 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     const untouched = query === "" && argsKey === "{}";
     const timer = setTimeout(
       async () => {
+        const search = ++searches.current;
+        const shown = loadedNow.current;
+        const again = shown !== null && shown.query === query && shown.argsKey === argsKey;
+        // The pages of the rows in view, when the same list is read again; else the first.
+        let wantedPages = [0];
+        if (again) {
+          const { top, height } = latestView.current;
+          const { row, head } = latestHeights.current;
+          const from = Math.max(0, Math.floor(top / row) - ROWS_AROUND);
+          const to = Math.floor(top / row) + Math.ceil(Math.max(0, height - head) / row) + ROWS_AROUND;
+          wantedPages = [];
+          for (let page = Math.floor(from / PAGE_ROWS); page <= Math.floor(to / PAGE_ROWS); page++) {
+            wantedPages.push(page);
+          }
+        }
         try {
-          const result = await call<Page<Row>>(command, { ...args, query, limit: ROW_LIMIT });
-          if (!cancelled) {
-            setPage(result);
-            setShownFor({ query, argsKey });
-            setError(null);
-            if (shownArgs.current !== argsKey) {
-              // A new sort or filter starts at the top; reading the same list again keeps its place.
-              shownArgs.current = argsKey;
-              tableWrap.current?.scrollTo({ top: 0 });
-            }
-            // The first rows decide: the row that was selected before the language was switched is selected again if
-            // they have it, and not later, when the user has moved on.
-            const uid = wanted.current;
-            if (uid !== null) {
-              wanted.current = null;
-              const row = result.rows.find((candidate) => candidate.uid === uid);
-              if (row !== undefined) {
-                setSelected(row);
-              }
+          const answers = await Promise.all(
+            wantedPages.map((page) =>
+              call<Page<Row>>(command, { ...args, query, limit: PAGE_ROWS, offset: page * PAGE_ROWS }),
+            ),
+          );
+          if (cancelled) {
+            return;
+          }
+          const pages = new Map<number, readonly Row[]>();
+          wantedPages.forEach((page, at) => pages.set(page, answers[at].rows));
+          setLoaded({ search, query, argsKey, total: answers[answers.length - 1].total, pages });
+          setError(null);
+          if (!again) {
+            tableWrap.current?.scrollTo({ top: 0 });
+            setView((now) => (now.top === 0 ? now : { ...now, top: 0 }));
+          }
+          // The first rows decide: the row that was selected before the language was switched is selected again if
+          // they have it, and not later, when the user has moved on.
+          const uid = wanted.current;
+          if (uid !== null) {
+            wanted.current = null;
+            const row = answers[0].rows.find((candidate) => candidate.uid === uid);
+            if (row !== undefined) {
+              setSelected(row);
             }
           }
         } catch (e) {
@@ -215,6 +357,105 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       clearTimeout(timer);
     };
   }, [command, query, argsKey, version]);
+  // The pages of the rows drawn that are not loaded yet are asked for once the scroll has stopped for a moment.
+  useEffect(() => {
+    if (loaded === null || first >= last) {
+      return;
+    }
+    const missing: number[] = [];
+    for (let page = Math.floor(first / PAGE_ROWS); page <= Math.floor((last - 1) / PAGE_ROWS); page++) {
+      if (!loaded.pages.has(page) && !asking.current.has(`${loaded.search}:${page}`)) {
+        missing.push(page);
+      }
+    }
+    if (missing.length === 0) {
+      return;
+    }
+    const { search, query: asked, argsKey: askedArgs } = loaded;
+    const args: Record<string, unknown> = JSON.parse(askedArgs);
+    const timer = setTimeout(() => {
+      for (const page of missing) {
+        const key = `${search}:${page}`;
+        asking.current.add(key);
+        call<Page<Row>>(command, { ...args, query: asked, limit: PAGE_ROWS, offset: page * PAGE_ROWS })
+          .then(
+            (answer) =>
+              setLoaded((now) =>
+                now === null || now.search !== search
+                  ? now
+                  : { ...now, total: answer.total, pages: new Map(now.pages).set(page, answer.rows) },
+              ),
+            (e) => setError(describeError(e)),
+          )
+          .finally(() => asking.current.delete(key));
+      }
+    }, SCROLL_PAUSE);
+    return () => clearTimeout(timer);
+  }, [command, loaded, first, last]);
+
+  // A row a key moved the focus to is focused once it is drawn, and again once its page is loaded, which draws the
+  // row anew; not when the focus has gone somewhere else meanwhile.
+  useLayoutEffect(() => {
+    const index = focusWanted.current;
+    const focused = document.activeElement;
+    if (index === null || (focused !== document.body && !table.current?.contains(focused))) {
+      focusWanted.current = null;
+      return;
+    }
+    const row = table.current?.querySelector<HTMLTableRowElement>(`tbody tr[data-index="${index}"]`);
+    if (row) {
+      focusWanted.current = row.classList.contains("unloaded") ? index : null;
+      row.focus({ preventScroll: true });
+    }
+  });
+
+  /** Moves the focus to the row at `index`, scrolling it into view under the head row. */
+  const focusRow = (index: number) => {
+    const wrap = tableWrap.current;
+    if (!wrap || total === 0) {
+      return;
+    }
+    const target = Math.min(total - 1, Math.max(0, index));
+    const { row, head } = heights;
+    const top = target * row;
+    if (top < wrap.scrollTop) {
+      wrap.scrollTop = top;
+    } else if (head + top + row > wrap.scrollTop + wrap.clientHeight) {
+      wrap.scrollTop = head + top + row - wrap.clientHeight;
+    }
+    // A row drawn already takes the focus now; one that is not, once the scroll has drawn it.
+    const drawn = table.current?.querySelector<HTMLTableRowElement>(`tbody tr[data-index="${target}"]`);
+    focusWanted.current = drawn && !drawn.classList.contains("unloaded") ? null : target;
+    drawn?.focus({ preventScroll: true });
+    readView();
+  };
+
+  // The keys of a focused row: Enter opens it; the arrows, Home, End and the page keys move the focus.
+  const onRowKey = (e: KeyboardEvent<HTMLTableSectionElement>) => {
+    const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
+    if (!tr) {
+      return;
+    }
+    const index = Number(tr.dataset.index);
+    const screenful = Math.max(1, Math.floor((view.height - heights.head) / heights.row));
+    const moves: Record<string, number> = {
+      ArrowDown: index + 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: total - 1,
+      PageDown: index + screenful,
+      PageUp: index - screenful,
+    };
+    if (e.key === "Enter") {
+      const row = rowAt(loaded, index);
+      if (row !== undefined) {
+        body.pick(row);
+      }
+    } else if (e.key in moves && e.target === tr) {
+      e.preventDefault();
+      focusRow(moves[e.key]);
+    }
+  };
 
   useEffect(() => {
     if (active) {
@@ -238,11 +479,12 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     }
   }, [request]);
 
-  const settled = page !== null && shownFor !== null && shownFor.query === query && shownFor.argsKey === argsKey;
+  const settled = loaded !== null && loaded.query === query && loaded.argsKey === argsKey;
 
   // A hidden list has no profile open: its window-wide Escape handler must not fire.
   const showProfile = active && selected !== null;
   const className = ["workspace", showProfile && "with-profile", !active && "inactive"].filter(Boolean).join(" ");
+  const gridClass = ["grid list-grid", tableClass].filter(Boolean).join(" ");
 
   return (
     <div className={className}>
@@ -262,22 +504,28 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               spellCheck={false}
             />
           </label>
-          <span className="count">{page ? summary(page.total, page.rows.length) : ""}</span>
-          {toolbarActions?.({ query, total: settled ? page.total : null, shown: page?.rows.length ?? 0 })}
+          <span className="count">{loaded ? summary(loaded.total) : ""}</span>
+          {toolbarActions?.({ query, total: settled ? loaded.total : null, shown: loaded?.total ?? 0 })}
         </div>
         {filterBar}
         {error && <div className="banner">{error}</div>}
 
-        <div className="table-wrap" ref={tableWrap}>
-          <table className={tableClass ? `grid ${tableClass}` : "grid"}>
-            <thead>
-              <tr>{header}</tr>
-            </thead>
-            <tbody>{body}</tbody>
-          </table>
+        <div className="table-wrap" ref={tableWrap} onScroll={readView}>
+          {/* The padding stands for the rows above and below the ones drawn, so the scroll bar is the whole list's. */}
+          <div
+            className="list-rows"
+            style={{ paddingTop: first * heights.row, paddingBottom: (total - last) * heights.row }}
+          >
+            <table ref={table} className={gridClass}>
+              <thead>
+                <tr>{header}</tr>
+              </thead>
+              <tbody onKeyDown={onRowKey}>{body.drawn}</tbody>
+            </table>
+          </div>
           {/* Only before the first rows: a new search keeps the rows on show until its own come. */}
-          {page === null && error === null && <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />}
-          {page && page.rows.length === 0 && <p className="empty">{empty(query)}</p>}
+          {loaded === null && error === null && <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />}
+          {loaded && loaded.total === 0 && <p className="empty">{empty(query)}</p>}
         </div>
         {footer}
       </section>

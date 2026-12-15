@@ -1061,14 +1061,11 @@ export const de: Strings = {
     nav: "Spieler",
     count: (total) => `${format(total)} Spieler`,
     search: "Spieler nach Name oder UID suchen",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} Spieler`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · die besten ${shown} nach derzeitiger Fähigkeit`
-        : `${count} · die ersten ${shown} nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
+        ? `${count} · nach derzeitiger Fähigkeit`
+        : `${count} · nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1201,14 +1198,11 @@ export const de: Strings = {
     nav: "Mitarbeiter",
     count: (total) => `${format(total)} Mitarbeiter`,
     search: "Mitarbeiter nach Name oder ID suchen",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} Mitarbeiter`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · die besten ${shown} nach derzeitiger Fähigkeit`
-        : `${count} · die ersten ${shown} nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
+        ? `${count} · nach derzeitiger Fähigkeit`
+        : `${count} · nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1462,8 +1456,7 @@ export const de: Strings = {
     nav: "Vereine",
     count: (total) => clubCount(total),
     search: "Vereine nach Name oder UID suchen",
-    summary: (total, shown) =>
-      total > shown ? `${clubCount(total)} · die besten ${shown} nach Ansehen` : clubCount(total),
+    summary: (total) => `${clubCount(total)} · nach Ansehen`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Kein Verein passt zu diesem Filter." : "Keine Vereine gefunden.";
@@ -1502,8 +1495,7 @@ export const de: Strings = {
     nav: "Nationalteams",
     switchLabel: "Vereine oder Nationalteams",
     search: "Nationalteams nach Name, Kürzel oder UID suchen",
-    summary: (total, shown) =>
-      total > shown ? `Nationalteams: ${format(total)} · die besten ${shown} nach Ansehen` : `Nationalteams: ${format(total)}`,
+    summary: (total) => `Nationalteams: ${format(total)} · nach Ansehen`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

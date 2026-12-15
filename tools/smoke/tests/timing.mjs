@@ -271,7 +271,11 @@ export async function run({ app, report, connection: c }) {
   await app.openTab("Players");
   const box = one(".toolbar .search input");
   const rows = every("table.grid tbody tr");
-  const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).join(",")`;
+  const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).filter(Boolean)`;
+  // Whether the list shows the first rows of an answer, `uids` in order: it draws as many as fit in its box, from the
+  // top, so a search is over once the first rows of its answer are drawn.
+  const showsFirst = (uids) =>
+    `((shown) => shown.length > 0 && shown.join(",") === ${JSON.stringify(uids)}.slice(0, shown.length).join(","))(${shownUids})`;
   const type = (text) => `(() => {
     const el = ${box};
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, ${JSON.stringify(text)});
@@ -292,15 +296,15 @@ export async function run({ app, report, connection: c }) {
     "col-contract": "contractExpires", "col-ca": "currentAbility", "col-pa": "potentialAbility", "col-value": "value" };
   const order = sorted && SORTS[sorted.column] ? { by: SORTS[sorted.column], ascending: sorted.ascending } : undefined;
   const uidsOf = async (args) =>
-    (await app.must("search_players", { query: "", limit: 200, order, ...args })).rows.map((p) => String(p.uid)).join(",");
+    (await app.must("search_players", { query: "", limit: 200, order, ...args })).rows.map((p) => String(p.uid));
   const all = await uidsOf({});
   const found = await uidsOf({ query: word });
-  await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
-  await shows(`searching the players for "${word}"`, type(word), `${shownUids} === ${JSON.stringify(found)}`, {
+  await app.waitFor(showsFirst(all), "the list as it starts");
+  await shows(`searching the players for "${word}"`, type(word), showsFirst(found), {
     limit: "search",
     reset: async () => {
       await app.js(type(""));
-      await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
+      await app.waitFor(showsFirst(all), "the list as it starts");
     },
   });
 
@@ -316,11 +320,11 @@ export async function run({ app, report, connection: c }) {
     el.dispatchEvent(new Event("change", { bubbles: true }));
   })()`;
   const strikers = await uidsOf({ filter: { position: "st" } });
-  await shows("filtering the players by position", pick("st"), `${shownUids} === ${JSON.stringify(strikers)}`, {
+  await shows("filtering the players by position", pick("st"), showsFirst(strikers), {
     limit: "filter",
     reset: async () => {
       await app.js(pick(""));
-      await app.waitFor(`${shownUids} === ${JSON.stringify(all)}`, "the list as it starts");
+      await app.waitFor(showsFirst(all), "the list as it starts");
     },
   });
   await app.click(`${bar}.querySelector(".filter-toggle")`, "Filters");

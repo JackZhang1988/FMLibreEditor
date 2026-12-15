@@ -1751,6 +1751,9 @@ export const it: Strings = {
     themeSystem: "Sistema",
     themeLight: "Chiaro",
     themeDark: "Scuro",
+    themeNavy: "Blu notte",
+    themeBlack: "Nero",
+    themeContrast: "Contrasto elevato",
     settingsBack: "Indietro",
 
     noteEditable: "Le modifiche arrivano al gioco solo quando le applichi. Fai prima un backup del salvataggio.",
@@ -4030,6 +4033,23 @@ export const it: Strings = {
       goalkeepers: "Analisi portieri",
       physical: "Rendimento fisico",
     },
+  },
+
+  appearance: {
+    menu: "Aspetto…",
+    title: "Aspetto",
+    scale: "Scala dell'interfaccia",
+    density: "Densità delle tabelle",
+    compact: "Compatta",
+    normal: "Normale",
+    comfortable: "Ampia",
+    bands: "Colori degli attributi",
+    bandColour: (from: number, to: number) => `Colore di ${from}–${to}`,
+    limit: (band: number) => `Valore più alto della fascia ${band}`,
+    reset: "Ripristina",
+    clubAccent: "Accento dal mio club",
+    clubAccentNote: "Prende il colore dallo stemma del tuo club.",
+    close: "Chiudi",
   },
 
   errors,

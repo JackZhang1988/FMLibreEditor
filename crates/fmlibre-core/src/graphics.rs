@@ -154,9 +154,102 @@ fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(&tag[start..end])
 }
 
+/// A pixel at least this opaque, of 255, counts towards a logo's accent: the rest is the ground around the badge.
+const OPAQUE: u8 = 128;
+
+/// The share of a logo's opaque pixels, in thousandths, that must be coloured for it to have an accent: a black and
+/// white badge with a few tinted pixels at its edges has none.
+const COLOURED_SHARE: usize = 5;
+
+/// The colour most of a logo's coloured pixels have, from its PNG file: what the window takes as the accent colour of
+/// the user's club. Transparent pixels are left out, and so are those near white, near black or grey, as they say
+/// nothing of the club's colours. The pixels are counted in boxes of 16 levels a channel, and the answer is the mean
+/// of the box that holds most. None when the file is not a PNG that can be read, or has too few coloured pixels.
+pub fn logo_accent(png_file: &[u8]) -> Option<[u8; 3]> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_file));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().ok()?;
+    let mut pixels = vec![0; reader.output_buffer_size()?];
+    let frame = reader.next_frame(&mut pixels).ok()?;
+    let channels = match frame.color_type {
+        png::ColorType::Rgb => 3,
+        png::ColorType::Rgba => 4,
+        // Grey has no colour to take, and an indexed picture was expanded to one of the two above.
+        _ => return None,
+    };
+    let pixels = &pixels[..frame.buffer_size()];
+
+    // By box: how many pixels, and the sum of each channel, for the mean.
+    let mut boxes = vec![(0usize, [0u64; 3]); 16 * 16 * 16];
+    let (mut opaque, mut coloured) = (0usize, 0usize);
+    for pixel in pixels.chunks_exact(channels) {
+        if channels == 4 && pixel[3] < OPAQUE {
+            continue;
+        }
+        opaque += 1;
+        let [r, g, b] = [pixel[0], pixel[1], pixel[2]];
+        let (high, low) = (r.max(g).max(b), r.min(g).min(b));
+        let near_black = high < 40;
+        let near_white = low > 215;
+        // Grey: the channels are close to each other for the pixel's brightness.
+        let spread = high - low;
+        let grey = spread < 24 || u32::from(spread) * 4 < u32::from(high);
+        if near_black || near_white || grey {
+            continue;
+        }
+        coloured += 1;
+        let entry = &mut boxes[usize::from(r >> 4) << 8 | usize::from(g >> 4) << 4 | usize::from(b >> 4)];
+        entry.0 += 1;
+        for (sum, value) in entry.1.iter_mut().zip([r, g, b]) {
+            *sum += u64::from(value);
+        }
+    }
+    if coloured == 0 || coloured * 1000 < opaque * COLOURED_SHARE {
+        return None;
+    }
+    // The first of the fullest boxes, so that the same logo always gives the same colour.
+    let (count, sums) = boxes.iter().fold((0, [0; 3]), |best, entry| if entry.0 > best.0 { *entry } else { best });
+    let count = count as u64;
+    Some(sums.map(|sum| u8::try_from((sum + count / 2) / count).unwrap_or(u8::MAX)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A made-up logo of `width` pixels a row, as a PNG file.
+    fn png_of(width: u32, pixels: &[[u8; 4]]) -> Vec<u8> {
+        let mut out = Vec::new();
+        let height = u32::try_from(pixels.len()).expect("a small picture") / width;
+        let mut encoder = png::Encoder::new(&mut out, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().expect("a header");
+        writer.write_image_data(pixels.as_flattened()).expect("the pixels");
+        writer.finish().expect("the end");
+        out
+    }
+
+    #[test]
+    fn takes_a_logos_accent() {
+        let white = [255, 255, 255, 255];
+        let black = [10, 10, 10, 255];
+        let grey = [128, 130, 127, 255];
+        let green = [20, 120, 60, 255];
+        let blue = [30, 60, 200, 255];
+        let hidden_red = [220, 20, 20, 0];
+        let mut pixels = Vec::new();
+        for (pixel, count) in [(white, 30), (black, 20), (grey, 12), (green, 18), (blue, 8), (hidden_red, 12)] {
+            pixels.extend(std::iter::repeat_n(pixel, count));
+        }
+        assert_eq!(logo_accent(&png_of(10, &pixels)), Some([20, 120, 60]), "the green: the red is transparent");
+        // Two shades of a colour in one box come out as their mean.
+        let shades = [[200, 30, 30, 255], [204, 28, 30, 255]];
+        assert_eq!(logo_accent(&png_of(2, &shades)), Some([202, 29, 30]));
+        let plain = [white, black, grey, white];
+        assert_eq!(logo_accent(&png_of(2, &plain)), None, "a black and white badge has no accent");
+        assert_eq!(logo_accent(b"not a picture"), None);
+    }
 
     const CONFIG: &str = r#"<record>
         <boolean id="preload" value="false"/>

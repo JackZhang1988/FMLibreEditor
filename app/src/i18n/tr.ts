@@ -1684,6 +1684,9 @@ export const tr: Strings = {
     themeSystem: "Sistem",
     themeLight: "Açık",
     themeDark: "Koyu",
+    themeNavy: "Lacivert",
+    themeBlack: "Siyah",
+    themeContrast: "Yüksek karşıtlık",
     settingsBack: "Geri",
 
     noteEditable: "Düzenlemeler yalnızca uyguladığında oyuna işlenir. Önce kayıt dosyanı yedekle.",
@@ -3925,6 +3928,23 @@ export const tr: Strings = {
       goalkeepers: "Kaleci analizi",
       physical: "Fiziksel performans",
     },
+  },
+
+  appearance: {
+    menu: "Görünüm…",
+    title: "Görünüm",
+    scale: "Arayüz boyutu",
+    density: "Tablo yoğunluğu",
+    compact: "Sıkı",
+    normal: "Normal",
+    comfortable: "Rahat",
+    bands: "Özellik renkleri",
+    bandColour: (from: number, to: number) => `${from}–${to} rengi`,
+    limit: (band: number) => `${band}. aralığın en yüksek değeri`,
+    reset: "Sıfırla",
+    clubAccent: "Vurgu rengi kulübümden",
+    clubAccentNote: "Rengi kulübünün logosundan alır.",
+    close: "Kapat",
   },
 
   errors,

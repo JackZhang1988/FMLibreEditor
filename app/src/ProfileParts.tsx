@@ -1,6 +1,7 @@
 import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Ability } from "./Ability";
 import { call } from "./api";
+import { bandLimits, useAppearance } from "./appearance";
 import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
@@ -419,14 +420,25 @@ export function PersonalityTypeNote({ details }: { details: PlayerDetails }) {
   );
 }
 
-/** FM's colour bands for a 1–20 rating: 1–5, 6–10, 11–15 and 16–20. */
-export function tierClass(value: number, lowerIsBetter = false): string {
+/**
+ * The colour band of a 1–20 rating, 1 to 4: FM's 1–5, 6–10, 11–15 and 16–20, or the limits set in the Appearance
+ * dialog (see `appearance.ts`). A component that shows it re-renders on a change of them through `useAppearance`.
+ */
+export function tierOfValue(value: number, lowerIsBetter = false): 1 | 2 | 3 | 4 {
   const score = lowerIsBetter ? 21 - value : value;
-  return `tier-${score <= 5 ? 1 : score <= 10 ? 2 : score <= 15 ? 3 : 4}`;
+  const [first, second, third] = bandLimits();
+  return score <= first ? 1 : score <= second ? 2 : score <= third ? 3 : 4;
+}
+
+/** The class that colours a 1–20 rating by its band (`--tier-1` … `--tier-4`). */
+export function tierClass(value: number, lowerIsBetter = false): string {
+  return `tier-${tierOfValue(value, lowerIsBetter)}`;
 }
 
 /** The rows of a rating group: a label and the value on a chip coloured by band, or an input while editing. */
 export function RatingList({ rows }: { rows: RatingRow[] }) {
+  // The bands' limits may change while it is shown.
+  useAppearance();
   return (
     <dl className="stats ratings">
       {rows.map((row) => (

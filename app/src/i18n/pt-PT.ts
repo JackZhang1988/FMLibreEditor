@@ -1833,6 +1833,9 @@ export const ptPT: Strings = {
     themeSystem: "Sistema",
     themeLight: "Claro",
     themeDark: "Escuro",
+    themeNavy: "Azul-marinho",
+    themeBlack: "Preto",
+    themeContrast: "Alto contraste",
     settingsBack: "Voltar",
 
     // The note at the foot of the sidebar; which one shows depends on the connection (see `ConnectionInfo.editable`).
@@ -4257,6 +4260,23 @@ export const ptPT: Strings = {
       goalkeepers: "Análise de guarda-redes",
       physical: "Desempenho físico",
     },
+  },
+
+  appearance: {
+    menu: "Aspeto…",
+    title: "Aspeto",
+    scale: "Escala da interface",
+    density: "Densidade das tabelas",
+    compact: "Compacta",
+    normal: "Normal",
+    comfortable: "Confortável",
+    bands: "Cores dos atributos",
+    bandColour: (from: number, to: number) => `Cor de ${from}–${to}`,
+    limit: (band: number) => `Valor mais alto do escalão ${band}`,
+    reset: "Repor",
+    clubAccent: "Destaque do meu clube",
+    clubAccentNote: "Usa a cor do emblema do seu clube.",
+    close: "Fechar",
   },
 
   errors,

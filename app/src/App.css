@@ -5,7 +5,11 @@
  * bands rate a 1–20 value, a highlighter marks an edit not yet applied, brick red is danger, and blue is the keyboard's
  * focus. What is picked is printed in reverse, white on ink. At night the page turns: the night edition.
  */
-:root {
+/* The day edition, the light theme: the variables every theme sets, as the page has them until a theme changes
+   them. A theme sets `data-theme` on the root (see theme.ts); a small swatch of a theme in the settings menu sets it
+   on itself. */
+:root,
+[data-theme="light"] {
   /* The page, one sheet; what sits a step off it (a header, a pressed control); the hover; an input. */
   --bg: #f6f7f9;
   --panel: #f6f7f9;
@@ -72,70 +76,14 @@
   --display: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   color-scheme: light;
-  font-family: var(--display);
-  font-size: 14px;
-  font-stretch: 100%;
-  line-height: 1.45;
-  color: var(--text);
-  background: var(--bg);
-  caret-color: var(--text);
-  -webkit-font-smoothing: antialiased;
 }
 
-/* The night edition: the page turns dark and what was ink is now paper. It follows the system's setting unless a theme
-   is chosen in the settings menu (`data-theme`, see theme.ts). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #15161a;
-    --panel: #15161a;
-    --raised: #1e2024;
-    --hover: #24262b;
-    --field: #0f1013;
-    --border: #2c2f35;
-    --border-strong: #4b4f58;
-    --text: #ecede8;
-    --muted: #a3a7af;
-
-    --accent: #ecede8;
-    --accent-hover: #ffffff;
-    --accent-soft: rgb(236 237 232 / 0.1);
-    --accent-faint: rgb(236 237 232 / 0.06);
-    --on-accent: #15161a;
-    --strip: #0a0b0d;
-    --accent-text: #8fb1ff;
-
-    --pending: #e8c547;
-    --pending-soft: #e8c547;
-
-    --danger: #f0705f;
-    --danger-soft: rgb(240 112 95 / 0.14);
-    --danger-hover: #f48d7f;
-    --on-danger: #15161a;
-    --ok: #57b784;
-    --scrim: rgb(0 0 0 / 0.6);
-
-    --tier-1: #e8775f;
-    --tier-2: #dca244;
-    --tier-3: #a8c45e;
-    --tier-4: #57b784;
-    --on-tier: #15161a;
-
-    --mix-1: #d4765f;
-    --mix-2: #d6a24a;
-    --mix-3: #a3bd5c;
-    --mix-4: #5bb383;
-    --mix-5: #8d9aab;
-    --mix-6: #b87fa8;
-
-    --scroll: #3d4047;
-
-    color-scheme: dark;
-  }
-}
-
-/* The night edition chosen in the settings menu, whatever the system's setting. Its colours are the ones above: a
-   change to one goes in both. */
-:root[data-theme="dark"] {
+/* The night edition: the page turns dark and what was ink is now paper. Navy, Black and High contrast are night
+   editions too: they take this set and change only what their own blocks below say. */
+[data-theme="dark"],
+[data-theme="navy"],
+[data-theme="black"],
+[data-theme="contrast"] {
   --bg: #15161a;
   --panel: #15161a;
   --raised: #1e2024;
@@ -180,6 +128,117 @@
   --scroll: #3d4047;
 
   color-scheme: dark;
+}
+
+/* Navy: the night edition on a dark blue page. */
+[data-theme="navy"] {
+  --bg: #101a2a;
+  --panel: #101a2a;
+  --raised: #182436;
+  --hover: #1e2c41;
+  --field: #0b1320;
+  --zebra: transparent;
+  --border: #26354b;
+  --border-strong: #42556f;
+  --strip: #08101c;
+  --scroll: #34455d;
+}
+
+/* Black: the night edition on a page as near black as a screen shows, for OLED screens. */
+[data-theme="black"] {
+  --bg: #030303;
+  --panel: #030303;
+  --raised: #111113;
+  --hover: #18181b;
+  --field: #000000;
+  --zebra: transparent;
+  --border: #222226;
+  --border-strong: #3c3d43;
+  --strip: #000000;
+  --scroll: #2e2f34;
+}
+
+/* High contrast: white on a near-black page, with stronger rules and brighter colours; every text keeps 7:1 on the
+   page and on what sits a step off it. */
+[data-theme="contrast"] {
+  --bg: #080808;
+  --panel: #080808;
+  --raised: #171717;
+  --hover: #242424;
+  --field: #000000;
+  --zebra: transparent;
+  --border: #8c8c8c;
+  --border-strong: #d4d4d4;
+  --text: #ffffff;
+  --muted: #d6d6d6;
+
+  --accent: #ffffff;
+  --accent-hover: #ffffff;
+  --accent-soft: rgb(255 255 255 / 0.16);
+  --accent-faint: rgb(255 255 255 / 0.1);
+  --on-accent: #000000;
+  --strip: #000000;
+  --on-strip: #ffffff;
+  --accent-text: #a8c8ff;
+
+  --pending: #ffd84a;
+  --pending-soft: #ffd84a;
+  --on-pending: #000000;
+
+  --danger: #ff9d8f;
+  --danger-soft: rgb(255 157 143 / 0.2);
+  --danger-hover: #ffb3a8;
+  --on-danger: #000000;
+  --ok: #6fe0a0;
+  --scrim: rgb(0 0 0 / 0.75);
+
+  --tier-1: #ff9a85;
+  --tier-2: #ffc24f;
+  --tier-3: #c9e86b;
+  --tier-4: #6fe0a0;
+  --on-tier: #000000;
+
+  --mix-1: #ff9a85;
+  --mix-2: #ffc24f;
+  --mix-3: #c9e86b;
+  --mix-4: #6fe0a0;
+  --mix-5: #b4c2d4;
+  --mix-6: #e3a6d2;
+
+  --scroll: #8c8c8c;
+}
+
+/*
+ * How tall the rows of every table are, and how much room their cells keep above and below the text: the table
+ * density of the Appearance dialog (`data-density`, see appearance.ts). The lists that draw only the rows in view read
+ * the same height.
+ */
+:root {
+  --row-height: 34px;
+  --row-padding: 3px;
+  --row-font-size: 1em;
+}
+
+:root[data-density="compact"] {
+  --row-height: 28px;
+  --row-padding: 1px;
+  --row-font-size: 12.5px;
+}
+
+:root[data-density="comfortable"] {
+  --row-height: 40px;
+  --row-padding: 6px;
+}
+
+:root {
+  font-family: var(--display);
+  font-size: 14px;
+  font-stretch: 100%;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  caret-color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -1898,10 +1957,12 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+/* The height, the room and the size of the text of a row go by the table density (see `--row-height`). */
 .grid td {
-  height: 34px;
-  padding: 3px 12px;
+  height: var(--row-height);
+  padding: var(--row-padding) 12px;
   border-bottom: 1px solid var(--border);
+  font-size: var(--row-font-size);
   white-space: nowrap;
 }
 
@@ -1916,7 +1977,7 @@ input::placeholder {
  * The stripes go by the row's place in the list, so that they stay put as it scrolls.
  */
 .list-grid {
-  --list-row-height: 34px;
+  --list-row-height: var(--row-height);
 }
 
 .list-grid td {
@@ -2121,8 +2182,8 @@ input::placeholder {
 
 .skeleton-cell {
   display: table-cell;
-  height: 34px;
-  padding: 3px 12px;
+  height: var(--row-height);
+  padding: var(--row-padding) 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -4851,6 +4912,75 @@ button.destroy[aria-disabled="true"]:hover {
   width: min(560px, 100%);
 }
 
+/* The Appearance dialog (see AppearanceDialog.tsx): two choices, the bands' colours with the limits between them, and
+   the club's accent. */
+.appearance-dialog {
+  width: min(440px, 100%);
+}
+
+.appearance-dialog .modal-body {
+  display: grid;
+  gap: 14px;
+}
+
+.appearance-label {
+  font-weight: 600;
+}
+
+.appearance-dialog select,
+.appearance-limit {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+
+.appearance-dialog select {
+  justify-self: start;
+  min-width: 10rem;
+}
+
+/* A band's colour, then the highest value of the band: ■ 5 ■ 10 ■ 15 ■, and Reset at the end of the line. */
+.appearance-bands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.appearance-band {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.appearance-band input[type="color"] {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  cursor: pointer;
+}
+
+.appearance-limit {
+  width: 3.6em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.appearance-reset {
+  margin-left: auto;
+}
+
+.appearance-dialog .freeze-toggle {
+  margin: 0;
+}
+
 .move-player {
   margin: 0;
   font-weight: 600;
@@ -6237,27 +6367,12 @@ button.destroy[aria-disabled="true"]:hover {
   outline-offset: -2px;
 }
 
-/* The settings menu: on its first page a row for the language and one for the currency, each with the one in use and
-   an arrow to its list, and under them the three themes side by side; on a list, a row back to the first page over
-   the languages, each with its flag and its own name, or the currencies, each with its sign and its name, and a check
-   after the one in use. */
+/* The settings menu: on its first page a row for the language, one for the currency and one for the theme, each with
+   the one in use and an arrow to its list; on a list, a row back to the first page over the languages, each with its
+   flag and its own name, the currencies, each with its sign and its name, or the themes, each with its swatch, and a
+   check after the one in use. */
 .settings-menu {
   min-width: 16rem;
-}
-
-.settings-menu > [role="group"]:not(:first-child) {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
-}
-
-.settings-heading {
-  padding: 6px 10px 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .settings-menu button {
@@ -6304,38 +6419,22 @@ button.destroy[aria-disabled="true"]:hover {
   color: var(--text);
 }
 
-/* The themes: three choices in one bar, the one in use filled, as the scouting tab's segmented choices are. */
-.settings-themes {
+/* A theme's swatch, as big as a flag so that the names line up: its page, with its accent along the foot. Each half
+   carries its theme as `data-theme`, and so has that theme's colours; the system's swatch is half light, half dark. */
+.theme-swatch {
   display: flex;
-  margin: 2px 6px 6px;
+  flex: none;
+  width: 21px;
+  height: 14px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: 1px;
 }
 
-.settings-menu .settings-themes button {
+.theme-swatch > span {
   flex: 1;
-  justify-content: center;
-  min-width: 0;
-  padding: 5px 8px;
-  border-radius: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-
-.settings-menu .settings-themes button + button {
-  border-left: 1px solid var(--border-strong);
-}
-
-.settings-menu .settings-themes button:hover {
-  color: var(--text);
-}
-
-.settings-menu .settings-themes button[aria-checked="true"],
-.settings-menu .settings-themes button[aria-checked="true"]:hover {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--bg);
+  box-shadow: inset 0 -4px var(--accent);
 }
 
 /* A currency's sign, in a box as wide as a flag so that the names line up. */

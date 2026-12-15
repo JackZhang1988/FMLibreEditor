@@ -1778,6 +1778,9 @@ export const de: Strings = {
     themeSystem: "System",
     themeLight: "Hell",
     themeDark: "Dunkel",
+    themeNavy: "Marine",
+    themeBlack: "Schwarz",
+    themeContrast: "Hoher Kontrast",
     settingsBack: "Zurück",
 
     noteEditable: "Änderungen erreichen das Spiel erst, wenn Sie sie anwenden. Sichern Sie vorher Ihren Spielstand.",
@@ -4083,6 +4086,23 @@ export const de: Strings = {
       goalkeepers: "Torwartanalyse",
       physical: "Athletik",
     },
+  },
+
+  appearance: {
+    menu: "Darstellung…",
+    title: "Darstellung",
+    scale: "Oberflächengröße",
+    density: "Tabellendichte",
+    compact: "Kompakt",
+    normal: "Normal",
+    comfortable: "Bequem",
+    bands: "Attributfarben",
+    bandColour: (from: number, to: number) => `Farbe für ${from}–${to}`,
+    limit: (band: number) => `Höchster Wert von Stufe ${band}`,
+    reset: "Zurücksetzen",
+    clubAccent: "Akzent aus meinem Verein",
+    clubAccentNote: "Nimmt die Farbe aus dem Wappen Ihres Vereins.",
+    close: "Schließen",
   },
 
   errors,

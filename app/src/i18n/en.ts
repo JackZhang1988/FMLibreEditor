@@ -1885,11 +1885,15 @@ export const en = {
     settingsLabel: "Settings",
     languageLabel: "Language",
     currencyLabel: "Currency",
-    /** The theme's heading, and its three choices: as the system is, always light, always dark. */
+    /** The theme's row and page, and its first three choices: as the system is, always light, always dark. */
     themeLabel: "Theme",
     themeSystem: "System",
     themeLight: "Light",
     themeDark: "Dark",
+    /** The three night editions after Dark: dark blue, near black for OLED screens, and high contrast. */
+    themeNavy: "Navy",
+    themeBlack: "Black",
+    themeContrast: "High contrast",
     /** The button at the top of the language or currency list that goes back to the settings. */
     settingsBack: "Back",
 
@@ -4636,6 +4640,33 @@ export const en = {
       goalkeepers: "Goalkeeper analysis",
       physical: "Physical performance",
     },
+  },
+
+  /** The Appearance dialog of the settings menu (see AppearanceDialog.tsx). */
+  appearance: {
+    /** The settings menu's item, and the dialog it opens. */
+    menu: "Appearance…",
+    title: "Appearance",
+    /** The size of everything in the window, in per cent. */
+    scale: "Interface scale",
+    /** How tall the rows of the tables are, and its three choices. */
+    density: "Table density",
+    compact: "Compact",
+    normal: "Normal",
+    comfortable: "Comfortable",
+    /**
+     * The four colour bands of a 1–20 value: the heading, the colour of a band (`from` and `to` are its values), and
+     * the highest value of a band (1, 2 or 3).
+     */
+    bands: "Attribute colours",
+    bandColour: (from: number, to: number) => `Colour of ${from}–${to}`,
+    limit: (band: number) => `Highest value of band ${band}`,
+    /** Puts back the bands' limits and colours. */
+    reset: "Reset",
+    /** The check box that takes the accent colour from the logo of the user's club, and its note. */
+    clubAccent: "Accent from my club",
+    clubAccentNote: "Takes its colour from your club's logo.",
+    close: "Close",
   },
 
   errors,

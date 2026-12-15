@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { call, inTauri } from "./api";
+import { updateClubAccent } from "./appearance";
 import { BridgeSetup } from "./BridgeSetup";
 import { useCareer } from "./career";
 import { CareerNotice } from "./CareerNotice";
@@ -230,6 +231,8 @@ function App() {
     }
   }, [connected, pane]);
   const built = (id: Pane) => pane === id || shown.has(id);
+  // The accent from the club's logo, where the Appearance dialog asks for it: the user's club may have changed.
+  useEffect(() => updateClubAccent(connected), [connected, dataVersion]);
   // What a lazily loaded list shows while its code is loaded: the skeleton of a list if its tab is on show.
   const loadingList = (id: Pane) =>
     pane === id ? (

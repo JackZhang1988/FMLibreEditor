@@ -30,7 +30,7 @@ use fmlibre_core::{
     SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
     StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
     Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
-    nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
+    logo_accent, nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
 };
 use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
@@ -4862,6 +4862,22 @@ fn graphics_info(graphics: State<'_, Graphics>) -> GraphicsInfo {
     }
 }
 
+/// The colour most of the coloured pixels of a club's logo have, for the window's accent (see `logo_accent`): from the
+/// same picture `fmgfx` serves, a pack's or else the game's own. None when there is no logo, until the packs have
+/// been read, for a pack's JPEG logo (only PNG files are decoded), or when the logo has no colour but black, white
+/// and grey.
+#[tauri::command(async)]
+fn club_accent(uid: u32, graphics: State<'_, Graphics>) -> Option<[u8; 3]> {
+    let index = graphics.index()?;
+    match index.file(Picture::ClubLogo, uid) {
+        Some(file) => {
+            let png = file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("png"));
+            png.then(|| std::fs::read(file).ok()).flatten().and_then(|bytes| logo_accent(&bytes))
+        }
+        None => logo_accent(&graphics.game()?.png(Picture::ClubLogo, uid)?),
+    }
+}
+
 /// The macOS app bundle the executable `exe` is in (`FMLibreEditor.app/Contents/MacOS/FMLibreEditor`); none for a
 /// development build, which runs from the target folder.
 fn app_bundle(exe: &Path) -> Option<&Path> {
@@ -9376,6 +9392,7 @@ pub fn run() {
             batch_traits_team,
             max_attributes,
             graphics_info,
+            club_accent,
             self_update::can_self_update,
             self_update::install_update,
             self_update::restart_app,

@@ -1838,6 +1838,9 @@ export const ptBR: Strings = {
     themeSystem: "Sistema",
     themeLight: "Claro",
     themeDark: "Escuro",
+    themeNavy: "Azul-marinho",
+    themeBlack: "Preto",
+    themeContrast: "Alto contraste",
     settingsBack: "Voltar",
 
     // The note at the foot of the sidebar; which one shows depends on the connection (see `ConnectionInfo.editable`).
@@ -4262,6 +4265,23 @@ export const ptBR: Strings = {
       goalkeepers: "Análise de goleiros",
       physical: "Desempenho físico",
     },
+  },
+
+  appearance: {
+    menu: "Aparência…",
+    title: "Aparência",
+    scale: "Escala da interface",
+    density: "Densidade das tabelas",
+    compact: "Compacta",
+    normal: "Normal",
+    comfortable: "Confortável",
+    bands: "Cores dos atributos",
+    bandColour: (from: number, to: number) => `Cor de ${from}–${to}`,
+    limit: (band: number) => `Valor mais alto da faixa ${band}`,
+    reset: "Redefinir",
+    clubAccent: "Destaque do meu clube",
+    clubAccentNote: "Usa a cor do escudo do seu clube.",
+    close: "Fechar",
   },
 
   errors,

@@ -250,8 +250,8 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
   );
 }
 
-/** "Applied 3 changes", and the changes the game refused with its reasons. */
-function ReportText({ report }: { report: Report }) {
+/** "Applied 3 changes", and the changes the game refused with its reasons; also under a list (see `CellEditBar`). */
+export function ReportText({ report }: { report: Report }) {
   const { applied, problems } = report;
   return (
     <>

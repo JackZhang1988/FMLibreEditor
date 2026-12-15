@@ -123,8 +123,35 @@ export interface ProfileEditing {
  */
 let leaveGuard: ((proceed: () => void) => void) | null = null;
 
-/** Runs `proceed`, unless the profile being edited has changes pending: it asks first. */
+/** A question asked before changes pending are lost: it runs `proceed` if they are discarded. */
+type LeaveGuard = (proceed: () => void) => void;
+
+/** The lists with values waiting in their cells (see `useCellEditing`), asked after the profile, one after another. */
+const listGuards: LeaveGuard[] = [];
+
+/** Asks the list with values waiting in its cells before they are lost, until the cleanup it gives back is run. */
+export function guardList(guard: LeaveGuard): () => void {
+  listGuards.push(guard);
+  return () => {
+    const at = listGuards.indexOf(guard);
+    if (at >= 0) {
+      listGuards.splice(at, 1);
+    }
+  };
+}
+
+/**
+ * Runs `proceed`, unless the profile being edited has changes pending, or a list has values waiting in its cells:
+ * each asks first, one after another.
+ */
 export function askToLeave(proceed: () => void): void {
+  const guards = [...(leaveGuard === null ? [] : [leaveGuard]), ...listGuards];
+  const ask = (at: number) => (at < guards.length ? guards[at](() => ask(at + 1)) : proceed());
+  ask(0);
+}
+
+/** Like `askToLeave`, but only the profile asks: for another row of a list, which keeps the values waiting in it. */
+export function askProfileToLeave(proceed: () => void): void {
   if (leaveGuard === null) {
     proceed();
   } else {

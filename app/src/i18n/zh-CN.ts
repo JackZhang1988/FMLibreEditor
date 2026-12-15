@@ -4278,6 +4278,8 @@ export const zhCN: Strings = {
     copyUid: "复制 UID",
     copyName: "复制名称",
     massEdit: "批量编辑…",
+    cellChanges: "列表中的更改",
+    cellProblem: (name: string, problem: string) => `${name}：${problem}`,
   },
 
   appearance: {

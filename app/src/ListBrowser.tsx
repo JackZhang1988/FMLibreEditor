@@ -13,6 +13,7 @@ import {
 } from "react";
 import { call } from "./api";
 import { useAppearance } from "./appearance";
+import { CellEditBar, useCellEditing } from "./CellEditing";
 import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
 import { isFavourite, setFavourites, useKept } from "./kept";
@@ -21,7 +22,7 @@ import { isRecord, restored, useSnapshot } from "./restore";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
 import { SkeletonRows } from "./Skeleton";
 import { MAX_COMPARED, type Comparison } from "./useComparison";
-import { askToLeave, EditorContext, profileOnTop } from "./useProfileEditing";
+import { askProfileToLeave, EditorContext, profileOnTop } from "./useProfileEditing";
 
 /** How many rows the list asks for at a time: a page, which the rows scrolled to load whole. */
 const PAGE_ROWS = 100;
@@ -369,9 +370,22 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   useLayoutEffect(() => {
     latestCells.current = cells;
   });
+  // The values edited in their cells, where rows have a menu (the Players and Staff lists): see `useCellEditing`.
+  const cellEdits = useCellEditing({
+    entity: rowMenu?.entity ?? null,
+    shown: shownColumns,
+    name: (row: Row) => rowMenu?.name(row) ?? "",
+    active,
+    version,
+    table,
+    focusRow: (index: number) => focusRowNow.current(index),
+  });
+  const drawCell = cellEdits.draw;
   const body = useMemo(() => {
-    // Another row replaces the profile, and with it the edits pending in it: the profile asks first.
-    const pick = (row: Row) => (row.uid === selectedUid ? setSelected(row) : askToLeave(() => setSelected(row)));
+    // Another row replaces the profile, and with it the edits pending in it: the profile asks first. The values
+    // waiting in the list's cells stay.
+    const pick = (row: Row) =>
+      row.uid === selectedUid ? setSelected(row) : askProfileToLeave(() => setSelected(row));
     const drawn: ReactNode[] = [];
     for (let index = first; index < last; index++) {
       const row = rowAt(loaded, index);
@@ -401,7 +415,9 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
           {shownColumns ? (
             <>
               {shownColumns.map((column) => (
-                <Fragment key={column.id}>{column.cell(row, extras.current.get(row) ?? NO_EXTRA)}</Fragment>
+                <Fragment key={column.id}>
+                  {drawCell(row, column, column.cell(row, extras.current.get(row) ?? NO_EXTRA))}
+                </Fragment>
               ))}
               <td className="col-menu" />
             </>
@@ -414,7 +430,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     return { drawn, pick };
     // The density and the bands' limits are not read here, but the rows drawn depend on them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, selectedUid, picked, first, last, heights.columns, shownColumns, density, bandLimits]);
+  }, [loaded, selectedUid, picked, first, last, heights.columns, shownColumns, drawCell, density, bandLimits]);
 
   // A new search, filter or sort asks for its first page and starts at the top; the data read again asks for the
   // pages in view again and keeps the place. The rows on show stay until the new ones come.
@@ -558,6 +574,10 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     drawn?.focus({ preventScroll: true });
     readView();
   };
+  const focusRowNow = useRef(focusRow);
+  useLayoutEffect(() => {
+    focusRowNow.current = focusRow;
+  });
 
   // Picking rows ------------------------------------------------------------------------------------------------------
 
@@ -709,8 +729,8 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   };
 
   // The keys of a focused row: Enter opens it; the arrows, Home, End and the page keys move the focus. Where rows are
-  // picked, Space picks the row or lets go of it, the Menu key and Shift+F10 open its menu, and Escape lets go of the
-  // rows picked while no profile is being edited.
+  // picked, Space picks the row or lets go of it, the Menu key and Shift+F10 open its menu, F2 opens the input of its
+  // first cell that can be edited, and Escape lets go of the rows picked while no profile is being edited.
   const onRowKey = (e: KeyboardEvent<HTMLTableSectionElement>) => {
     const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
     if (!tr) {
@@ -723,6 +743,13 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         e.preventDefault();
         if (row !== undefined) {
           togglePicked(row, index);
+        }
+        return;
+      }
+      if (e.key === "F2" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        if (row !== undefined) {
+          cellEdits.begin(row, index);
         }
         return;
       }
@@ -760,6 +787,27 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     } else if (e.key in moves && e.target === tr) {
       e.preventDefault();
       focusRow(moves[e.key]);
+    }
+  };
+
+  /** The row and the column of the cell an event of the rows is on, when that cell can be edited and is not open. */
+  const cellAt = (e: ReactMouseEvent) => {
+    const td = (e.target as HTMLElement).closest<HTMLTableCellElement>("td");
+    const tr = td?.closest<HTMLTableRowElement>("tr[data-index]");
+    const column = td ? shownColumns?.[td.cellIndex] : undefined;
+    const index = Number(tr?.dataset.index);
+    const row = tr ? rowAt(loaded, index) : undefined;
+    if (!td || td.classList.contains("cell-edit") || column === undefined || row === undefined) {
+      return null;
+    }
+    return cellEdits.editable(column) ? { row, index, column } : null;
+  };
+
+  // A double click on a cell of a column that shows an editable field opens its input.
+  const onCellDoubleClick = (e: ReactMouseEvent) => {
+    const cell = cellAt(e);
+    if (cell !== null) {
+      cellEdits.begin(cell.row, cell.index, cell.column);
     }
   };
 
@@ -898,6 +946,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
           })}
         </div>
         {filterBar}
+        {rowMenu !== undefined && <CellEditBar cells={cellEdits} />}
         {error && <div className="banner">{error}</div>}
 
         <div className="table-wrap" ref={tableWrap} onScroll={readView}>
@@ -918,9 +967,11 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               <tbody
                 onKeyDown={onRowKey}
                 onContextMenu={onRowMenu}
-                // A Shift+click picks a stretch of rows, not the text between.
+                onDoubleClick={onCellDoubleClick}
+                // A Shift+click picks a stretch of rows, not the text between; a double click on a cell that can be
+                // edited opens its input, and selects no text.
                 onMouseDown={(e) => {
-                  if (rowMenu !== undefined && e.shiftKey) {
+                  if (rowMenu !== undefined && (e.shiftKey || (e.detail > 1 && cellAt(e) !== null))) {
                     e.preventDefault();
                   }
                 }}

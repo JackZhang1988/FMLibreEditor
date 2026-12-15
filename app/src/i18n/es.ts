@@ -4030,6 +4030,8 @@ export const es: Strings = {
     copyUid: "Copiar UID",
     copyName: "Copiar nombre",
     massEdit: "Edición masiva…",
+    cellChanges: "Cambios en la lista",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

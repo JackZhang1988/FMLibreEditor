@@ -3919,6 +3919,8 @@ export const ko: Strings = {
     copyUid: "UID 복사",
     copyName: "이름 복사",
     massEdit: "일괄 편집…",
+    cellChanges: "목록의 변경 사항",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

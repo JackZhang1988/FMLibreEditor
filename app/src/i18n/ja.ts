@@ -3884,6 +3884,8 @@ export const ja: Strings = {
     copyUid: "UIDをコピー",
     copyName: "名前をコピー",
     massEdit: "一括編集…",
+    cellChanges: "リストの変更",
+    cellProblem: (name: string, problem: string) => `${name}：${problem}`,
   },
 
   appearance: {

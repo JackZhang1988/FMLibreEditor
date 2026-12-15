@@ -4664,6 +4664,10 @@ export const en = {
     copyUid: "Copy UID",
     copyName: "Copy name",
     massEdit: "Mass edit…",
+    /** The bar of the values kept in a list's cells, for assistive technology (see `CellEditBar`). */
+    cellChanges: "Changes in the list",
+    /** A line of what Apply in that bar said: whose value it is, and what the profile's bar says (`edit`). */
+    cellProblem: (name: string, problem: string) => `${name}: ${problem}`,
   },
 
   /** The Appearance dialog of the settings menu (see AppearanceDialog.tsx). */

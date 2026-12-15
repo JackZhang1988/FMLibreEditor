@@ -3867,6 +3867,8 @@ export const id: Strings = {
     copyUid: "Salin UID",
     copyName: "Salin nama",
     massEdit: "Edit massal…",
+    cellChanges: "Perubahan di daftar",
+    cellProblem: (name: string, problem: string) => `${name}: ${problem}`,
   },
 
   appearance: {

@@ -142,8 +142,11 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
           {info.club === null ? (
             <span className="muted">{profileText.freeAgent}</span>
           ) : (
-            <WithPicture inline picture={<ClubLogo uid={info.clubUid} name={info.club} size={PICTURE_SIZE.textLogo} />}>
-              {info.club}
+            <WithPicture
+              inline
+              picture={<ClubLogo uid={info.clubUid} name={info.club} size={PICTURE_SIZE.textLogo} open />}
+            >
+              <span data-mini={info.clubUid === null ? undefined : `club:${info.clubUid}`}>{info.club}</span>
             </WithPicture>
           )}
           {info.nation && (
@@ -441,7 +444,7 @@ function LoanFacts({ uid, name, loan, contract }: { uid: number; name: string; l
       profileText.none
     ) : (
       <WithPicture inline picture={clubUid !== null && <ClubLogo uid={clubUid} name={name} size={PICTURE_SIZE.textLogo} />}>
-        {name}
+        <span data-mini={clubUid === null ? undefined : `club:${clubUid}`}>{name}</span>
       </WithPicture>
     );
   const date = (value: FmDate | null) => formatDate(value) || profileText.none;

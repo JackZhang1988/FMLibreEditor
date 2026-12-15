@@ -160,7 +160,7 @@ function PlayerBrowserView({
             <WithPicture picture={<NationFlag uid={p.nationUid} />}>{p.nation ?? profileText.none}</WithPicture>
           </td>
           <td className="col-club" title={p.club ?? undefined}>
-            <WithPicture picture={<ClubLogo uid={p.clubUid} name={p.club} size={PICTURE_SIZE.rowLogo} />}>
+            <WithPicture picture={<ClubLogo uid={p.clubUid} name={p.club} size={PICTURE_SIZE.rowLogo} open />}>
               {p.club ?? <span className="muted">{profileText.freeAgent}</span>}
             </WithPicture>
           </td>

@@ -111,7 +111,9 @@ export function Tips() {
         return;
       }
       pointer.current = { x: event.clientX, y: event.clientY };
-      const anchor = anchorOf(event.target);
+      // On a name that has a mini profile (see `MiniProfiles`) the pointer brings that, not a note.
+      const inMini = event.target instanceof Element && event.target.closest("[data-mini]") !== null;
+      const anchor = inMini ? null : anchorOf(event.target);
       if (anchor !== quiet) {
         quiet = null;
       }

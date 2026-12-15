@@ -436,6 +436,7 @@ function Attention({ team, gameDate, onOpen }: AttentionProps) {
                         className="name-link"
                         aria-haspopup="dialog"
                         title={squadText.openProfile}
+                        data-mini={`player:${player.uid}`}
                         onClick={(event) => onOpen(player, event.currentTarget)}
                       >
                         {player.name}

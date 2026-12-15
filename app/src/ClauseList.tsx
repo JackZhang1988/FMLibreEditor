@@ -184,7 +184,7 @@ export function ClauseList({ uid, name, clauses, room, signed, shares }: ClauseL
                 {clauseDetail(clause)}
                 {" · "}
                 <WithPicture inline picture={<ClubLogo uid={share.clubUid} name={club} size={PICTURE_SIZE.textLogo} />}>
-                  {club}
+                  <span data-mini={`club:${share.clubUid}`}>{club}</span>
                 </WithPicture>
               </Fact>
             );

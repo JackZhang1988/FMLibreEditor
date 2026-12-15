@@ -8,6 +8,7 @@ import { describeError, formatDate, formatMoney, formatNumber } from "./format";
 import { appText, PERSONALITY_LABELS, PERSONALITY_TYPE_LABELS, profileText, type PersonalityKey } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import { FIRST_NEWGEN_UID, personalityType, type PersonalityValues } from "./personality";
+import { DialogCloser } from "./Picture";
 import { SkeletonProfile } from "./Skeleton";
 import type { Attribute, FmDate, PlayerDetails, Reputation } from "./types";
 import { useModal } from "./useModal";
@@ -146,92 +147,95 @@ export function ProfileFrame(props: ProfileFrameProps) {
   // The inputs reach the whole panel, so `side` can hold one too (a club's reputation is in the header).
   return (
     <SessionContext.Provider value={editing?.session ?? null}>
-      <section
-        ref={section}
-        className={["profile", editing?.stage === "edit" && "editing", wide && "wide", modal && "popup"]
-          .filter(Boolean)
-          .join(" ")}
-        role="dialog"
-        aria-modal={modal || undefined}
-        aria-label={name}
-        aria-busy={!loaded}
-        tabIndex={modal ? -1 : undefined}
-        style={modal ? undefined : panelWidth.style}
-      >
-        {!modal && <PanelResizer panelWidth={panelWidth} />}
-        <header className="profile-head">
-          {picture}
-          <div className="profile-id">
-            <h2>
-              {name}
-              {badge}
-            </h2>
-            {fullName && fullName !== name && <p className="profile-fullname">{fullName}</p>}
-            {meta !== undefined && <p className="profile-meta">{meta}</p>}
-            <p className="profile-vitals">
-              {/* The dot stays at the end of a line, with the part before it. */}
-              {vitals.filter(Boolean).map((part, i) => (
-                <Fragment key={i}>
-                  {i > 0 && " · "}
-                  <span className="vital">{part}</span>
-                </Fragment>
-              ))}
-            </p>
-          </div>
-          <div className="profile-side">
-            <div className="profile-actions">
-              {actions}
-              {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
-              {favourite && <FavouriteStar {...favourite} />}
-              <button
-                className="icon-button"
-                onClick={closeProfile}
-                aria-label={profileText.close}
-                title={profileText.close}
-              >
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="m5 5 10 10M15 5 5 15" />
-                </svg>
-              </button>
-            </div>
-            {side ??
-              (currentAbility !== undefined && potentialAbility !== undefined && (
-                <div className="profile-abilities">
-                  <abbr title={profileText.currentAbility}>{profileText.currentAbilityShort}</abbr>
-                  <EditableValue field="current_ability">
-                    <Ability value={currentAbility} />
-                  </EditableValue>
-                  <abbr title={profileText.potentialAbility}>{profileText.potentialAbilityShort}</abbr>
-                  <EditableValue field="potential_ability">
-                    <Ability value={potentialAbility} />
-                  </EditableValue>
-                </div>
-              ))}
-            {editing?.stage === "edit" ? abilityEditNote : abilityNote}
-          </div>
-        </header>
-
-        {tabs}
-
-        <div className="profile-body">
-          {!loaded && (
-            <>
-              <SkeletonProfile />
-              <p className="profile-status sr-only" role="status">
-                {profileText.loading}
+      {/* A logo that opens its club closes a profile shown as a dialog first (see `ClubLogo`). */}
+      <DialogCloser.Provider value={modal ? onClose : null}>
+        <section
+          ref={section}
+          className={["profile", editing?.stage === "edit" && "editing", wide && "wide", modal && "popup"]
+            .filter(Boolean)
+            .join(" ")}
+          role="dialog"
+          aria-modal={modal || undefined}
+          aria-label={name}
+          aria-busy={!loaded}
+          tabIndex={modal ? -1 : undefined}
+          style={modal ? undefined : panelWidth.style}
+        >
+          {!modal && <PanelResizer panelWidth={panelWidth} />}
+          <header className="profile-head">
+            {picture}
+            <div className="profile-id">
+              <h2>
+                {name}
+                {badge}
+              </h2>
+              {fullName && fullName !== name && <p className="profile-fullname">{fullName}</p>}
+              {meta !== undefined && <p className="profile-meta">{meta}</p>}
+              <p className="profile-vitals">
+                {/* The dot stays at the end of a line, with the part before it. */}
+                {vitals.filter(Boolean).map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " · "}
+                    <span className="vital">{part}</span>
+                  </Fragment>
+                ))}
               </p>
-            </>
-          )}
-          {loaded?.error !== undefined && (
-            <div className="banner" role="alert">
-              {loaded.error}
             </div>
-          )}
-          {children}
-        </div>
+            <div className="profile-side">
+              <div className="profile-actions">
+                {actions}
+                {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
+                {favourite && <FavouriteStar {...favourite} />}
+                <button
+                  className="icon-button"
+                  onClick={closeProfile}
+                  aria-label={profileText.close}
+                  title={profileText.close}
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="m5 5 10 10M15 5 5 15" />
+                  </svg>
+                </button>
+              </div>
+              {side ??
+                (currentAbility !== undefined && potentialAbility !== undefined && (
+                  <div className="profile-abilities">
+                    <abbr title={profileText.currentAbility}>{profileText.currentAbilityShort}</abbr>
+                    <EditableValue field="current_ability">
+                      <Ability value={currentAbility} />
+                    </EditableValue>
+                    <abbr title={profileText.potentialAbility}>{profileText.potentialAbilityShort}</abbr>
+                    <EditableValue field="potential_ability">
+                      <Ability value={potentialAbility} />
+                    </EditableValue>
+                  </div>
+                ))}
+              {editing?.stage === "edit" ? abilityEditNote : abilityNote}
+            </div>
+          </header>
 
-        {editing && <EditBar editing={editing} />}
-      </section>
+          {tabs}
+
+          <div className="profile-body">
+            {!loaded && (
+              <>
+                <SkeletonProfile />
+                <p className="profile-status sr-only" role="status">
+                  {profileText.loading}
+                </p>
+              </>
+            )}
+            {loaded?.error !== undefined && (
+              <div className="banner" role="alert">
+                {loaded.error}
+              </div>
+            )}
+            {children}
+          </div>
+
+          {editing && <EditBar editing={editing} />}
+        </section>
+      </DialogCloser.Provider>
     </SessionContext.Provider>
   );
 }

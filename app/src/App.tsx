@@ -9,7 +9,7 @@ import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundK
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { recipeCommand, recipesOnShow } from "./RecipeMenu";
 import { CopyDiagnostics } from "./CopyDiagnostics";
-import { redoChange, undoChange, undoChanges } from "./editing";
+import { clubsByUid, redoChange, undoChange, undoChanges } from "./editing";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
@@ -34,6 +34,8 @@ import {
 } from "./labels";
 import type { ListRequest } from "./ListBrowser";
 import { useMastheadFit } from "./mastheadFit";
+import { MiniProfiles } from "./MiniProfile";
+import { ClubOpener, type OpenClub } from "./Picture";
 import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
@@ -566,6 +568,29 @@ function App() {
     setRequest({ kind: "club", ask: { row: club } });
   };
 
+  // A club's logo that opens the club (see `ClubLogo`): its row is asked for, and the Clubs tab shows it as `openClub`
+  // does. Edits pending in the open profile ask first. The same function on every draw, so that the lists are not
+  // drawn again for it; it calls the `openClub` of the last draw.
+  const latestOpenClub = useRef(openClub);
+  useLayoutEffect(() => {
+    latestOpenClub.current = openClub;
+  });
+  const clubOpener = useCallback<OpenClub>(
+    (uid, before) =>
+      askToLeave(() => {
+        clubsByUid([uid]).then(
+          ([club]) => {
+            if (club) {
+              before?.();
+              latestOpenClub.current(club);
+            }
+          },
+          (e) => setError(describeError(e)),
+        );
+      }),
+    [],
+  );
+
   // Under a dialog the palette stays shut: the dialog has the keys.
   const openPalette = () => {
     if (!paletteOpen && !modalOpen()) {
@@ -855,85 +880,88 @@ function App() {
           // A list stays once its tab was shown, so it keeps its search and selection while another is shown.
           <EditorContext.Provider value={editor}>
             <ComparisonContext.Provider value={comparison}>
-              <div className="views">
-                {view === "home" && (
-                  <MyClub
-                    version={dataVersion}
-                    gameDate={connection.gameDate}
-                    onOpenClub={openClub}
-                    onEmpty={() => {
-                      if (!viewChosen.current) {
-                        setView("players");
-                      }
-                    }}
-                  />
-                )}
-                {built("players") && (
-                  <PlayerBrowser
-                    version={dataVersion}
-                    active={view === "players"}
-                    genderKnown={connection.genderKnown}
-                    madeByGameKnown={connection.madeByGameKnown}
-                    ownsClubs={connection.ownsClubs}
-                    comparison={comparison}
-                    request={request?.kind === "player" ? request.ask : null}
-                  />
-                )}
-                {/* Each of the others in a boundary of its own: one that is being loaded leaves the rest as they are. */}
-                {built("staff") && (
-                  <Suspense fallback={loadingList("staff")}>
-                    <StaffBrowser
+              <ClubOpener.Provider value={clubOpener}>
+                <div className="views">
+                  {view === "home" && (
+                    <MyClub
                       version={dataVersion}
-                      active={view === "staff"}
-                      genderKnown={connection.genderKnown}
-                      request={request?.kind === "staff" ? request.ask : null}
-                    />
-                  </Suspense>
-                )}
-                {built("clubs") && (
-                  <Suspense fallback={loadingList("clubs")}>
-                    <ClubBrowser
-                      version={dataVersion}
-                      active={view === "clubs" && teams === "clubs"}
-                      request={request?.kind === "club" ? request.ask : null}
-                      scope={teamsSwitch}
-                    />
-                  </Suspense>
-                )}
-                {built("nationals") && (
-                  <Suspense fallback={loadingList("nationals")}>
-                    <NationalBrowser
-                      version={dataVersion}
-                      active={view === "clubs" && teams === "nationals"}
-                      scope={teamsSwitch}
-                    />
-                  </Suspense>
-                )}
-                {built("competitions") && (
-                  <Suspense fallback={loadingList("competitions")}>
-                    <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
-                  </Suspense>
-                )}
-                {built("scouting") && (
-                  <Suspense fallback={null}>
-                    <ScoutingBrowser
-                      version={dataVersion}
-                      active={view === "scouting"}
                       gameDate={connection.gameDate}
+                      onOpenClub={openClub}
+                      onEmpty={() => {
+                        if (!viewChosen.current) {
+                          setView("players");
+                        }
+                      }}
                     />
-                  </Suspense>
-                )}
-                {view === "changes" && (
-                  <ChangesView
-                    log={log}
-                    error={logError}
-                    reload={reloadLog}
-                    onUndone={edited}
-                    filter={changeFilter}
-                    onFilter={setChangeFilter}
-                  />
-                )}
-              </div>
+                  )}
+                  {built("players") && (
+                    <PlayerBrowser
+                      version={dataVersion}
+                      active={view === "players"}
+                      genderKnown={connection.genderKnown}
+                      madeByGameKnown={connection.madeByGameKnown}
+                      ownsClubs={connection.ownsClubs}
+                      comparison={comparison}
+                      request={request?.kind === "player" ? request.ask : null}
+                    />
+                  )}
+                  {/* Each of the others in a boundary of its own: one that is being loaded leaves the rest as they
+                      are. */}
+                  {built("staff") && (
+                    <Suspense fallback={loadingList("staff")}>
+                      <StaffBrowser
+                        version={dataVersion}
+                        active={view === "staff"}
+                        genderKnown={connection.genderKnown}
+                        request={request?.kind === "staff" ? request.ask : null}
+                      />
+                    </Suspense>
+                  )}
+                  {built("clubs") && (
+                    <Suspense fallback={loadingList("clubs")}>
+                      <ClubBrowser
+                        version={dataVersion}
+                        active={view === "clubs" && teams === "clubs"}
+                        request={request?.kind === "club" ? request.ask : null}
+                        scope={teamsSwitch}
+                      />
+                    </Suspense>
+                  )}
+                  {built("nationals") && (
+                    <Suspense fallback={loadingList("nationals")}>
+                      <NationalBrowser
+                        version={dataVersion}
+                        active={view === "clubs" && teams === "nationals"}
+                        scope={teamsSwitch}
+                      />
+                    </Suspense>
+                  )}
+                  {built("competitions") && (
+                    <Suspense fallback={loadingList("competitions")}>
+                      <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
+                    </Suspense>
+                  )}
+                  {built("scouting") && (
+                    <Suspense fallback={null}>
+                      <ScoutingBrowser
+                        version={dataVersion}
+                        active={view === "scouting"}
+                        gameDate={connection.gameDate}
+                      />
+                    </Suspense>
+                  )}
+                  {view === "changes" && (
+                    <ChangesView
+                      log={log}
+                      error={logError}
+                      reload={reloadLog}
+                      onUndone={edited}
+                      filter={changeFilter}
+                      onFilter={setChangeFilter}
+                    />
+                  )}
+                </div>
+              </ClubOpener.Provider>
             </ComparisonContext.Provider>
           </EditorContext.Provider>
         ) : busy === appText.connecting ? (
@@ -1001,6 +1029,7 @@ function App() {
       </footer>
 
       <Tips />
+      {connection && <MiniProfiles version={dataVersion} />}
 
       {whatsNew.shown && (
         <WhatsNewDialog notes={whatsNew.shown} updated={whatsNew.updated} onClose={whatsNew.close} />

@@ -472,6 +472,7 @@ function StaffRow({ row, onOpen }: StaffRowProps) {
             className="name name-link"
             aria-haspopup="dialog"
             title={text.openProfile}
+            data-mini={`staff:${row.uid}`}
             onClick={(event) => onOpen(event.currentTarget)}
           >
             {row.name}

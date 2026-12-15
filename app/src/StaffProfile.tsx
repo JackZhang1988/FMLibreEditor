@@ -76,8 +76,11 @@ function employerLine(member: StaffSummary): ReactNode {
     return employerOf(member);
   }
   return (
-    <WithPicture inline picture={<ClubLogo uid={member.clubUid} name={member.club} size={PICTURE_SIZE.textLogo} />}>
-      {member.club}
+    <WithPicture
+      inline
+      picture={<ClubLogo uid={member.clubUid} name={member.club} size={PICTURE_SIZE.textLogo} open />}
+    >
+      <span data-mini={member.clubUid === null ? undefined : `club:${member.clubUid}`}>{member.club}</span>
     </WithPicture>
   );
 }

@@ -192,6 +192,7 @@ function LineRow({
                     className="name-link"
                     aria-haspopup="dialog"
                     title={`${text.openProfile} · ${text.columns.age} ${d.player.age ?? text.none}`}
+                    data-mini={`player:${d.player.uid}`}
                     onClick={() => onOpen(d.player)}
                   >
                     {d.player.name}

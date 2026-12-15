@@ -695,6 +695,7 @@ function NationalSquad({ team, players, captain, viceCaptain, version, actions }
                         type="button"
                         className="name name-link"
                         aria-haspopup="dialog"
+                        data-mini={`player:${player.uid}`}
                         onClick={(event) => {
                           opener.current = event.currentTarget;
                           setShown(player);

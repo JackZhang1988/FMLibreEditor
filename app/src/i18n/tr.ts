@@ -1069,9 +1069,9 @@ export const tr: Strings = {
       bannedOnly: "Yalnızca cezalılar",
       notBannedOnly: "Yalnızca cezalı olmayanlar",
       traits: "Karakteristik Özellikler",
-      traitsTitle: "Seçilenlerden en az birine sahip oyuncular",
+      traitsTitle: "Oyun tercihleri: seçilenlerden en az birine sahip oyuncular",
       traitsPick: "Karakteristik özellik",
-      traitsAdd: "Ekle",
+      traitsAdd: "Karakteristik özellik ekle",
       traitsRemove: (name: string) => (name ? `${name} öğesini kaldır` : "Bu satırı kaldır"),
       nation: "Uyruk",
       club: "Kulüp",
@@ -1472,7 +1472,7 @@ export const tr: Strings = {
       staffNote: "Oyundan okunur; burada düzenlenmez. Görev, kulüpteki değil, milli takımdaki görevidir.",
     },
     actionsHint: "İşlemler bu takımın listelediği tüm oyunculara uygulanır. Geri alma Değişiklikler bölümünde de var.",
-    atItsBestTitle: "Tek tıklamayla iyileştirir, moral verir, dinlendirir; tek “Geri al” hepsini geri alır",
+    atItsBestTitle: "Hepsini iyileştir, Hepsine moral ver ve Hepsini dinlendir tek tıklamada; tek “Geri al” hepsini geri alır",
     noTeams: "Oyun bu milli takım için hiçbir takım tutmuyor, bu yüzden gösterilecek kadro veya itibar yok.",
     reading: "Kadro okunuyor…",
     noPlayers: "Oyun bu takım için oyuncu listelemiyor.",
@@ -3091,7 +3091,7 @@ export const tr: Strings = {
       "Oyuncunun takımına transfer olma ihtimali — değeri, sözleşmesi, kulübü ve itibarından yapılan bir tahmin.",
     probabilityInfoLabel: "Olasılık nedir?",
     /** The hover of the Gain column. */
-    gainTitle: "Onunla en iyi 11'in toplam uyumu kaç puan artar",
+    gainTitle: "Onunla En İyi 11'in toplam uyumu kaç puan artar",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Top bizdeyken: ${inPossession}`,
@@ -3130,7 +3130,7 @@ export const tr: Strings = {
       },
       attention: "Dikkat:",
       allFine: "Tüm hatlar dengeli görünüyor.",
-      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo", eleven: "En iyi 11" },
+      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo", eleven: "En İyi 11" },
       /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
       eleven: {
         nobody: "kimse yok",
@@ -3541,14 +3541,14 @@ export const tr: Strings = {
     undoTitle: "Bu hazır işlemin değiştirdiği her şeyi oyuna geri yaz",
     templates: "Şablonlar",
     template: "Şablon",
-    templateValues: (count: number) => `${count} değer`,
+    templateValues: (count: number) => `${format(count)} değer`,
     templateNow: "Şimdi",
     templateAfter: "Sonra",
     templateTable: "Şablonun yazacağı değerler",
     templateNothing: "Yazılacak bir şey yok: değerler zaten aynı.",
     deleteTemplate: "Şablonu sil",
     cancel: "İptal",
-    templateApplied: (written: number, refused: number) => `${written} değer yazıldı, ${refused} reddedildi`,
+    templateApplied: (written: number, refused: number) => `${format(written)} değer yazıldı, ${format(refused)} reddedildi`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3597,8 +3597,8 @@ export const tr: Strings = {
       label: "Hedef",
       ability: "Ulaşacağı mevcut yetenek",
       date: "Ulaşacağı tarih",
-      set: "Kur",
-      title: "Onu bu tarihe kadar bu mevcut yeteneğe götüren hızı kur",
+      set: "Ayarla",
+      title: "Onu bu tarihe kadar bu mevcut yeteneğe götüren hızı ayarla",
     },
   },
 
@@ -3629,7 +3629,7 @@ export const tr: Strings = {
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
     shortcuts: {
       menu: "Klavye kısayolları…",
-      title: "Kısayollar",
+      title: "Klavye kısayolları",
       action: "İşlem",
       keys: "Tuşlar",
       press: "Yeni tuşlara bas",
@@ -3678,7 +3678,7 @@ export const tr: Strings = {
       weakest: "En zayıf mevkiler",
       latest: "Son değişiklikler",
       developmentHint: "Mevcut yeteneğin bir ay öncesine göre değişimi; uygulamanın her hafta tuttuğu verilerden",
-      weakestHint: "İlk takımın, en az yeteneği barındıran üç hattı",
+      weakestHint: "A takımın en az yeteneğe sahip üç hattı",
       latestHint: "Editörün bu takım için en son yazdıkları",
       more: (count: number) => `ve ${format(count)} kişi daha`,
       listed: (title: string, count: number) => `${title}: ${format(count)} oyuncu`,
@@ -3939,7 +3939,7 @@ export const tr: Strings = {
     replaceLayout: (name: string) => `“${name}” adında bir düzen zaten var. Değiştirilsin mi?`,
     layoutsFull: (max: number) => `En fazla ${max} düzen kaydedilebilir. Önce birini sil ya da birini adıyla değiştir.`,
     ready: {
-      wonderkids: "Wonderkid araştırması",
+      wonderkids: "Geleceğin yıldızları",
       contracts: "Sözleşme takibi",
       hidden: "Gizli özellikler",
       transfers: "Transfer listesi",
@@ -3998,7 +3998,7 @@ export const tr: Strings = {
     none: "Yok",
     frozen: "Dondurulan",
     frozenParts: { attributes: "Özellikler", fitness: "Enerji ve maç kondisyonu", positions: "Pozisyonlar" },
-    noHistory: "Burada editörle henüz bir şey değiştirmedin",
+    noHistory: "Burada editörle henüz hiçbir şey değiştirilmedi",
     roleFit: {
       title: "Rol uyumu",
       showAll: (n: number) => `Tümünü göster (${format(n)})`,

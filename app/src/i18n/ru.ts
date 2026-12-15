@@ -149,10 +149,10 @@ const errors: ErrorTexts = {
   "team.nobodyInjured": () => "В этой команде никто не травмирован.",
   "development.targetDate": () => "Выберите дату позже даты игры.",
   "development.targetLow": (p) =>
-    p.ability ? `У него уже ${p.ability} текущего уровня: выберите больше.` : "У него уже такой текущий уровень.",
+    p.ability ? `Его текущий уровень уже ${p.ability}: выберите больше.` : "У него уже такой текущий уровень.",
   "development.targetHigh": (p) =>
     p.potential ? `Это выше его потенциала (${p.potential}).` : "Это выше его потенциала.",
-  "development.targetFast": () => "Нужно больше +20 в месяц: выберите дату позже или цель ниже.",
+  "development.targetFast": () => "Для этого нужно больше +20 в месяц: выберите дату позже или цель ниже.",
   "team.noCohesion": () =>
     "Редактор не может прочитать сыгранность этой команды: эта версия игры не проверена для этого или ни у одного из " +
     "её игроков нет записи для клуба.",
@@ -199,7 +199,7 @@ const errors: ErrorTexts = {
   "move.onLoan": () =>
     "Игрок в аренде: сначала верните его или выкупите в разделе «Аренда» его профиля.",
   "move.bTeam": () =>
-    "Игрок выступает за вторую команду своего клуба, которую игра считает отдельным клубом. Договоритесь о трансфере на следующий день: игра проведёт его сама.",
+    "Игрок выступает за вторую команду своего клуба, которую игра считает отдельным клубом. Оформите трансфер на следующий день: игра проведёт его сама.",
   "move.notOnLoan": () => "Игрок не в аренде.",
   "move.playerCoach": () => "Играющих тренеров нельзя переводить: они одновременно числятся сотрудниками.",
   "move.unusualContract": () => "Контракт игрока не является обычным контрактом игрока.",
@@ -1100,7 +1100,7 @@ export const ru: Strings = {
       homegrownNation: "Страна воспитания",
       homegrownClub: "Клуб воспитания",
       hideOwnClub: "Скрыть мой клуб",
-      strongFoot: "Сильная нога",
+      strongFoot: "Рабочая нога",
       footLeft: "Левая",
       footRight: "Правая",
       injured: "Травма",
@@ -1110,9 +1110,9 @@ export const ru: Strings = {
       bannedOnly: "Только дисквалифицированные",
       notBannedOnly: "Только без дисквалификации",
       traits: "Черты",
-      traitsTitle: "Любимые приёмы: игроки хотя бы с одним из выбранных",
-      traitsPick: "Приём",
-      traitsAdd: "Добавить приём",
+      traitsTitle: "Черты (предпочтительные приёмы): игроки хотя бы с одной из выбранных",
+      traitsPick: "Черта",
+      traitsAdd: "Добавить черту",
       traitsRemove: (name: string) => (name ? `Удалить ${name}` : "Удалить эту строку"),
       nation: "Страна",
       club: "Клуб",
@@ -2034,9 +2034,9 @@ export const ru: Strings = {
 
     lasting: { save: "В сохранении", season: "Этот сезон", open: "Пока открыто" },
     lastingTitle: {
-      save: "Остаётся, когда игра сохранится.",
+      save: "Остаётся после сохранения игры.",
       season: "Пока игра не подготовит следующий сезон.",
-      open: "Игра возвращает своё значение при загрузке сохранения; приложение пишет это снова, пока подключено.",
+      open: "Игра возвращает своё значение при загрузке сохранения; приложение снова записывает его, пока подключено.",
     },
     addNote: "Добавить заметку",
     editNote: "Изменить заметку",
@@ -2046,12 +2046,12 @@ export const ru: Strings = {
     undoPicked: "Отменить выбранные",
     clearPicked: "Сбросить",
     redo: "Повторить",
-    redoTitle: "Записывает значение снова, как новое изменение.",
+    redoTitle: "Снова записывает значение как новое изменение.",
     mark: "Метка",
     markPlaceholder: "Название метки",
     addMark: "Добавить",
     saveTemplate: "Сохранить как шаблон",
-    saveTemplateTitle: (menu: string) => `Сохраняет эти значения, чтобы записать их другим: «${menu}» в профиле.`,
+    saveTemplateTitle: (menu: string) => `Сохраняет эти значения, чтобы записывать их другим через «${menu}» в профиле.`,
     templatePlaceholder: "Название шаблона",
     saveTemplateButton: "Сохранить",
     templateSaved: (name: string) => `Сохранено как «${name}»`,
@@ -2060,7 +2060,7 @@ export const ru: Strings = {
     undoSinceTitle: "Отменяет то, что редактор записал после этой метки. Сделанное игрой за это время остаётся.",
     removeMark: "Удалить метку",
     undoUntilLoad: "Отменить можно, пока игра не загрузит сохранение или приложение не закроется.",
-    undoUntilMove: "Отменить можно, пока игра не проведёт это на следующий день.",
+    undoUntilMove: "Отменить можно, пока игра не проведёт перемещение на следующий день.",
   },
 
   export: {
@@ -2763,7 +2763,7 @@ export const ru: Strings = {
     moreActions: "Другие действия",
     moreActionsTitle: "Действия над всей командой, по одному",
     chooseButtons: "Выбрать кнопки…",
-    chooseButtonsTitle: "Какие действия стоят в ряду кнопками",
+    chooseButtonsTitle: "Выбрать, какие действия будут кнопками в ряду",
     buttonsDialog: {
       title: "Кнопки в ряду",
       note: "Отмеченное действие — кнопка, остальные — в меню «Другие действия».",
@@ -3505,14 +3505,14 @@ export const ru: Strings = {
     undoTitle: "Записать обратно в игру всё, что изменил этот рецепт",
     templates: "Шаблоны",
     template: "Шаблон",
-    templateValues: (count: number) => `Значений: ${count}`,
+    templateValues: (count: number) => counted(count, "значение", "значения", "значений"),
     templateNow: "Сейчас",
     templateAfter: "После",
     templateTable: "Значения, которые запишет шаблон",
     templateNothing: "Записывать нечего: значения уже те же.",
     deleteTemplate: "Удалить шаблон",
     cancel: "Отмена",
-    templateApplied: (written: number, refused: number) => `Записано значений: ${written}, отклонено: ${refused}`,
+    templateApplied: (written: number, refused: number) => `Записано: ${counted(written, "значение", "значения", "значений")}, отклонено: ${format(refused)}`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3547,20 +3547,20 @@ export const ru: Strings = {
     normal: "Обычная",
     perMonth: (amount) => `+${amount} в месяц`,
     mixed: "Разная",
-    title: "Сколько ТУ он получает минимум каждый месяц, до ПОТ, пока приложение открыто",
+    title: "Минимальный прирост ТУ в месяц, до ПОТ, пока приложение открыто",
     info: {
       label: "Как работает скорость развития?",
-      note: "Он получает минимум столько текущего уровня в месяц; то, что даёт игра, засчитывается. Останавливается на его потенциале.",
+      note: "Его текущий уровень растёт минимум на столько в месяц; прирост от игры засчитывается. Рост останавливается на его потенциале.",
     },
     set: (count, amount) => `Развитие +${amount} в месяц: ${playerCount(count)}`,
     normalAgain: (count) => `Обычное развитие: ${playerCount(count)}`,
-    tagTitle: (amount) => `Получает минимум ${amount} текущего уровня в месяц, пока приложение открыто`,
+    tagTitle: (amount) => `Текущий уровень растёт минимум на ${amount} в месяц, пока приложение открыто`,
     nationLabel: "Скорость развития его игроков",
     nationTitle: (count) => `Игроки страны в игре, где бы они ни играли: ${playerCount(count)}`,
     target: {
       label: "Цель",
-      ability: "Текущий уровень, которого достичь",
-      date: "Дата, к которой достичь",
+      ability: "Целевой текущий уровень",
+      date: "Достичь к дате",
       set: "Задать",
       title: "Задать скорость, с которой он достигнет этого текущего уровня к этой дате",
     },
@@ -3644,7 +3644,7 @@ export const ru: Strings = {
       weakestHint: "Три линии основной команды с наименьшим уровнем",
       latestHint: "Что редактор последним записал для этой команды",
       more: (count: number) => `и ещё ${format(count)}`,
-      listed: (title: string, count: number) => `${title} — игроков: ${format(count)}`,
+      listed: (title: string, count: number) => `${title}: ${playerCount(count)}`,
       showAll: "Показать всех",
     },
   },
@@ -3852,7 +3852,7 @@ export const ru: Strings = {
         development > 0 && counted(development, "скорость развития", "скорости развития", "скоростей развития"),
       ].filter(Boolean);
       return parts.length === 0
-        ? "В прошлый раз что-то ожидало."
+        ? "В прошлый раз что-то было отложено."
         : `В прошлый раз было включено: ${parts.join(" и ")}.`;
     },
     turnOn: "Включить",
@@ -3875,13 +3875,13 @@ export const ru: Strings = {
     title: "Карьера",
     name: "Название",
     save: "Сохранить",
-    noFile: "Приложение не знает файл этого сохранения, поэтому не отличает карьеру от её копии.",
+    noFile: "Приложение не может определить файл этого сохранения, поэтому не может отличить карьеру от её копии.",
     testSave: "Тестовое сохранение",
     testNote: "Сохранение для проб. Отмечается в строке состояния.",
     frozen: (count) => `Заморожено: ${format(count)}`,
     development: (count) => `Скорости развития: ${format(count)}`,
     unfreezeAll: "Разморозить всё",
-    allToNormal: "Всё к обычной",
+    allToNormal: "Все к обычной",
     unfrozen: (count) => `Разморожено: ${format(count)}`,
     normalAgain: (count) => `Обычная скорость: ${format(count)}`,
     close: "Закрыть",
@@ -3903,12 +3903,12 @@ export const ru: Strings = {
     deleteLayout: "Удалить вид",
     replaceLayout: (name: string) => `Вид «${name}» уже существует. Заменить его?`,
     layoutsFull: (max: number) =>
-      `Можно сохранить не более ${max} видов. Сначала удалите один или замените существующий по названию.`,
+      `Можно сохранить не более ${max} ${plural(max, "вида", "видов", "видов")}. Сначала удалите один или замените существующий по названию.`,
     ready: {
       wonderkids: "Поиск вундеркиндов",
       contracts: "Контроль контрактов",
       hidden: "Скрытые атрибуты",
-      transfers: "Трансферный список",
+      transfers: "Трансферный лист",
       goalkeepers: "Анализ вратарей",
       physical: "Физическая форма",
     },
@@ -3916,7 +3916,7 @@ export const ru: Strings = {
 
   listRows: {
     picked: (count) => `Выбрано: ${format(count)}`,
-    cut: (max) => `Shift+щелчок выбирает не более ${format(max)} строк`,
+    cut: (max) => `Shift+щелчок выбирает не более ${format(max)} ${plural(max, "строки", "строк", "строк")}`,
     clear: "Сбросить",
     menu: "Действия со строкой",
     open: "Открыть профиль",
@@ -3941,7 +3941,7 @@ export const ru: Strings = {
     bandColour: (from: number, to: number) => `Цвет ${from}–${to}`,
     limit: (band: number) => `Наибольшее значение ступени ${band}`,
     reset: "Сбросить",
-    clubAccent: "Акцент моего клуба",
+    clubAccent: "Акцентный цвет моего клуба",
     clubAccentNote: "Берёт цвет из эмблемы вашего клуба.",
     close: "Закрыть",
   },

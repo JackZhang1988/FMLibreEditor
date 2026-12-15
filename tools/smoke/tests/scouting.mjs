@@ -378,7 +378,9 @@ async function youthIntakes(app, report) {
   );
   await app.waitFor(`document.querySelector(".scout-youth-search input")`, "the club search");
   await app.setInput(`document.querySelector(".scout-youth-search input")`, other.club);
-  const result = `[...document.querySelectorAll(".scout-youth-search li")].find((li) => li.textContent.includes(${JSON.stringify(other.club)}))`;
+  // The men's club of that name: a women's club can share it and stand first in the search, marked as one.
+  const result = `[...document.querySelectorAll(".scout-youth-search li")].find((li) =>
+    li.querySelector(".move-club-name")?.textContent === ${JSON.stringify(other.club)} && !li.querySelector(".tag.women"))`;
   await app.waitFor(result, "the club in the search");
   await app.click(result, other.club);
   // The name alone: without a graphics pack the club's logo is a badge with its initials.

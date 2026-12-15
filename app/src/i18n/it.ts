@@ -3793,6 +3793,44 @@ export const it: Strings = {
     link: "Novità",
     command: "Novità di questa versione",
     versions: {
+      "0.6.0": [
+        {
+          title: "Più veloce, e niente più blocchi.",
+          text: "La finestra non si ferma più mentre l'editor legge il gioco: la pausa più lunga è passata da 3,5 secondi a un cinquantesimo di secondo. Una ricerca risponde in circa 60 ms invece di 220, un profilo si apre in 60 invece di 170, e all'avvio l'app carica circa un settimo di quanto caricava prima.",
+        },
+        {
+          title: "Tabelle.",
+          text: "Gli elenchi mostrano tutte le righe, non solo le prime centinaia. Sposta, ridimensiona, nascondi e aggiungi colonne, ordina per più colonne e salva i layout con un nome. Seleziona più righe, fai clic destro su una riga per il suo menu e fai doppio clic su una cella per modificarne il valore lì stesso.",
+        },
+        {
+          title: "Profili.",
+          text: "Un profilo è diviso in schede sotto un'intestazione che resta ferma, e può occupare la finestra intera. Tienine aperti diversi come schede, bloccali, vai indietro e avanti o affiancane due. Passa il puntatore su un nome per un profilo ridotto e segna con una stella i tuoi preferiti.",
+        },
+        {
+          title: "Carriere separate.",
+          text: "Ciò che congeli, i ritmi di sviluppo, la cronologia delle modifiche e le registrazioni settimanali ora seguono il file di salvataggio, quindi la copia di una carriera salvata con un altro nome parte con i propri.",
+        },
+        {
+          title: "Ritmo di sviluppo.",
+          text: "+1, +2, +3 o +5 di abilità attuale al mese, oppure un'abilità da raggiungere entro una data, al posto dei valori da ×2 a ×10: ciò che dà il gioco rientra nel conto, quindi un mese porta ciò che dice il ritmo.",
+        },
+        {
+          title: "Modifiche.",
+          text: "Subito dopo una scrittura, un avviso offre Ripristina. Nella vista Modifiche puoi aggiungere una nota a una modifica, annullarne diverse insieme, riscrivere una modifica annullata, mettere segnalibri nella cronologia e salvare dei valori come modello da scrivere su qualcun altro.",
+        },
+        {
+          title: "La mia società e Osservatori.",
+          text: "La mia società mostra la prossima partita, le medie della squadra e chi si è sviluppato di recente, e scegli tu quali azioni sulla squadra diventano pulsanti. Osservatori ha i Migliori 11 per la tattica che usi e quanto li migliorerebbe un acquisto; la scheda Tattica di un giocatore elenca la sua idoneità per ogni ruolo.",
+        },
+        {
+          title: "Altre novità.",
+          text: "Impostazioni di Aspetto (scala, altezza delle righe, colori degli attributi, un colore d'accento dalla tua società, tre temi in più), scorciatoie da tastiera personalizzabili, più filtri per i giocatori, e le azioni sulla squadra e i congelamenti per una nazionale.",
+        },
+        {
+          title: "Correzioni.",
+          text: "Un giocatore di una squadra B non viene più scambiato per un giocatore in prestito: il suo trasferimento può essere organizzato per il giorno dopo.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

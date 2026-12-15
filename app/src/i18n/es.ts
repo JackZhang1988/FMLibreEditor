@@ -3771,6 +3771,44 @@ export const es: Strings = {
     link: "Novedades",
     command: "Novedades de esta versión",
     versions: {
+      "0.6.0": [
+        {
+          title: "Más rápido y sin bloqueos.",
+          text: "La ventana ya no se detiene mientras el editor lee el juego: su pausa más larga ha pasado de 3,5 segundos a una cincuentésima de segundo. Una búsqueda responde en unos 60 ms en lugar de 220, un perfil se abre en 60 en lugar de 170, y al arrancar la aplicación carga más o menos una séptima parte de lo que cargaba antes.",
+        },
+        {
+          title: "Tablas.",
+          text: "Las listas muestran todas las filas, no solo las primeras centenas. Mueve, cambia el ancho, oculta y añade columnas, ordena por varias y guarda diseños con un nombre. Selecciona varias filas, haz clic derecho en una fila para abrir su menú y haz doble clic en una celda para editar allí su valor.",
+        },
+        {
+          title: "Perfiles.",
+          text: "Un perfil se muestra en pestañas bajo una cabecera que no se mueve, y puede ocupar toda la ventana. Mantén varios abiertos como pestañas, fíjalos, ve atrás y adelante o pon dos lado a lado. Deja el puntero sobre un nombre para ver un perfil reducido y marca tus favoritos con una estrella.",
+        },
+        {
+          title: "Carreras por separado.",
+          text: "Lo que congelas, los ritmos de progresión, el historial de cambios y los registros semanales van ahora con el archivo de partida, así que la copia de una carrera guardada con otro nombre empieza con los suyos propios.",
+        },
+        {
+          title: "Ritmo de progresión.",
+          text: "+1, +2, +3 o +5 de habilidad actual al mes, o una habilidad objetivo para una fecha, en lugar de ×2 a ×10: lo que da el juego cuenta para ello, así que cada mes trae lo que marca el ritmo.",
+        },
+        {
+          title: "Cambios.",
+          text: "Justo después de una escritura, un aviso ofrece Deshacer. En la vista Cambios, añade una nota a un cambio, deshaz varios a la vez, vuelve a escribir uno deshecho, pon marcas en el historial y guarda valores como plantilla para escribirlos en otro.",
+        },
+        {
+          title: "Mi club y Ojeo.",
+          text: "Mi club muestra el próximo partido, las medias del equipo y quién ha progresado últimamente, y tú eliges qué acciones sobre el equipo aparecen como botones. Ojeo tiene el Mejor once para la táctica que usas y lo que le aportaría un fichaje; la pestaña Tácticas de un jugador indica su adecuación a cada rol.",
+        },
+        {
+          title: "Otras novedades.",
+          text: "Ajustes de Apariencia (escala, altura de las filas, colores de los atributos, un acento tomado de tu club, tres temas más), atajos de teclado que puedes cambiar, más filtros de jugadores, y las acciones sobre el equipo y las congelaciones para una selección.",
+        },
+        {
+          title: "Correcciones.",
+          text: "El jugador de un filial ya no se toma por un jugador cedido: su traspaso se puede acordar para el día siguiente.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

@@ -3693,6 +3693,44 @@ export const tr: Strings = {
     link: "Yenilikler",
     command: "Bu sürümdeki yenilikler",
     versions: {
+      "0.6.0": [
+        {
+          title: "Daha hızlı, takılma yok.",
+          text: "Editör oyunu okurken pencere artık durmuyor: en uzun bekleme 3,5 saniyeden saniyenin ellide birine indi. Bir arama 220 ms yerine yaklaşık 60 ms'de yanıt veriyor, bir profil 170 yerine 60 ms'de açılıyor; uygulama da açılırken eskisinin yaklaşık yedide biri kadarını yüklüyor.",
+        },
+        {
+          title: "Tablolar.",
+          text: "Listeler ilk birkaç yüz satırı değil, her satırı gösteriyor. Sütunları taşı, boyutlandır, gizle ve ekle, birkaç sütuna göre sırala, düzenleri bir adla sakla. Birkaç satır seç, menüsü için bir satıra sağ tıkla, bir hücrenin değerini orada düzenlemek için ona çift tıkla.",
+        },
+        {
+          title: "Profiller.",
+          text: "Profil, yerinde duran bir başlığın altında sekmelerde açılıyor ve tüm pencereyi kaplayabiliyor. Birkaç profili sekme olarak açık tut, sabitle, geri ve ileri git ya da ikisini yan yana koy. İmleci bir ismin üzerinde beklet, küçük bir profil görünsün; favorilerini de yıldızla.",
+        },
+        {
+          title: "Kariyerler birbirinden ayrı.",
+          text: "Dondurdukların, gelişim hızları, değişiklik geçmişi ve haftalık ölçümler artık kayıt dosyasına bağlı; böylece bir kariyerin başka bir adla kaydedilmiş kopyası bunların kendine ait olanlarıyla başlıyor.",
+        },
+        {
+          title: "Gelişim hızı.",
+          text: "×2 ile ×10 yerine ayda +1, +2, +3 veya +5 mevcut yetenek ya da bir tarihe kadar ulaşılacak bir hedef yetenek: oyunun verdiği de buna sayılıyor, böylece bir ay hızın söylediğini getiriyor.",
+        },
+        {
+          title: "Değişiklikler.",
+          text: "Bir değişiklik yazılır yazılmaz çıkan bir bildirim Geri al'ı sunuyor. Değişiklikler sekmesinde bir değişikliğe not ekle, birkaçını birden geri al, geri alınmış birini yeniden yaz, geçmişe işaretler koy ve değerleri başka birine yazmak üzere şablon olarak sakla.",
+        },
+        {
+          title: "Kulübüm ve Gözlem.",
+          text: "Kulübüm sıradaki maçı, takımın ortalamalarını ve son zamanlarda kimin geliştiğini gösteriyor; takım işlemlerinden hangilerinin düğme olacağını da sen seçiyorsun. Gözlem'de oynadığın taktiğe göre En İyi 11 ve bir transferin ona ne katacağı var; bir oyuncunun Taktik sekmesi de her roldeki uyumunu listeliyor.",
+        },
+        {
+          title: "Diğer yenilikler.",
+          text: "Görünüm ayarları (arayüz boyutu, tablo yoğunluğu, özellik renkleri, kulübünden bir vurgu rengi, üç tema daha), değiştirebileceğin klavye kısayolları, daha fazla oyuncu filtresi ve milli takım için takım işlemleri ile dondurmalar.",
+        },
+        {
+          title: "Düzeltmeler.",
+          text: "Bir B takımı oyuncusu artık kiralık oyuncu sanılmıyor: transferi ertesi güne ayarlanabiliyor.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

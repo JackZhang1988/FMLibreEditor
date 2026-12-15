@@ -3610,6 +3610,44 @@ export const id: Strings = {
     link: "Yang baru",
     command: "Yang baru di versi ini",
     versions: {
+      "0.6.0": [
+        {
+          title: "Lebih cepat, dan tidak macet lagi.",
+          text: "Jendela tidak lagi berhenti saat editor membaca game: jeda terlamanya turun dari 3,5 detik menjadi seperlima puluh detik. Pencarian menjawab dalam sekitar 60 ms, sebelumnya 220; profil terbuka dalam 60, sebelumnya 170; dan saat dimulai, aplikasi memuat sekitar sepertujuh dari yang dulu.",
+        },
+        {
+          title: "Tabel.",
+          text: "Daftar menampilkan setiap baris, bukan hanya beberapa ratus yang pertama. Pindahkan, ubah lebar, sembunyikan, dan tambahkan kolom, urutkan berdasarkan beberapa kolom, dan simpan tata letak dengan sebuah nama. Pilih beberapa baris, klik kanan sebuah baris untuk membuka menunya, dan klik dua kali sebuah sel untuk mengedit nilainya langsung di situ.",
+        },
+        {
+          title: "Profil.",
+          text: "Profil tampil dalam tab di bawah bagian atas yang tetap di tempatnya, dan bisa memenuhi seluruh jendela. Biarkan beberapa terbuka sebagai tab, sematkan, kembali dan maju, atau tampilkan dua berdampingan. Diamkan penunjuk di atas sebuah nama untuk melihat profil kecil, dan beri bintang pada favoritmu.",
+        },
+        {
+          title: "Karier terpisah.",
+          text: "Yang kamu bekukan, kecepatan perkembangan, riwayat perubahan, dan catatan mingguan kini mengikuti file save, jadi salinan karier yang disimpan dengan nama lain dimulai dengan miliknya sendiri.",
+        },
+        {
+          title: "Kecepatan perkembangan.",
+          text: "+1, +2, +3 atau +5 kemampuan saat ini per bulan, atau kemampuan yang dituju paling lambat pada suatu tanggal, sebagai ganti ×2 hingga ×10: yang diberikan game ikut dihitung, jadi sebulan membawa sebanyak yang ditetapkan kecepatannya.",
+        },
+        {
+          title: "Perubahan.",
+          text: "Pemberitahuan menawarkan Urungkan tepat setelah penulisan. Di tab Perubahan, beri catatan pada perubahan, urungkan beberapa sekaligus, tulis lagi yang sudah diurungkan, pasang tanda di riwayat, dan simpan nilai sebagai templat untuk ditulis ke yang lain.",
+        },
+        {
+          title: "Klubku dan Pemanduan Bakat.",
+          text: "Klubku menampilkan laga berikutnya, rata-rata tim, dan siapa yang berkembang belakangan ini, dan kamu memilih tindakan tim mana yang menjadi tombol. Pemanduan Bakat punya XI terbaik untuk taktik yang kamu mainkan dan apa yang akan ditambahkan seorang rekrutan padanya; tab Taktik pemain mencantumkan kecocokannya untuk setiap peran.",
+        },
+        {
+          title: "Hal baru lainnya.",
+          text: "Pengaturan Tampilan (skala, tinggi baris, warna atribut, aksen dari klubmu, tiga tema tambahan), pintasan keyboard yang bisa kamu ubah, lebih banyak filter pemain, serta tindakan tim dan pembekuan untuk tim nasional.",
+        },
+        {
+          title: "Perbaikan.",
+          text: "Pemain tim B tidak lagi dianggap pemain pinjaman: transfernya bisa diatur untuk hari berikutnya.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

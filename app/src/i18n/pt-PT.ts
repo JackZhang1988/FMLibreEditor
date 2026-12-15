@@ -4017,6 +4017,44 @@ export const ptPT: Strings = {
     link: "Novidades",
     command: "Novidades desta versão",
     versions: {
+      "0.6.0": [
+        {
+          title: "Mais rápido e sem bloqueios.",
+          text: "A janela já não para enquanto o editor lê o jogo: a paragem mais longa passou de 3,5 segundos para um cinquentésimo de segundo. Uma pesquisa responde em cerca de 60 ms em vez de 220, um perfil abre em 60 em vez de 170, e a aplicação carrega cerca de um sétimo do que carregava ao arrancar.",
+        },
+        {
+          title: "Tabelas.",
+          text: "As listas mostram todas as linhas, e não só as primeiras centenas. Mova, redimensione, oculte e adicione colunas, ordene por várias e guarde esquemas com um nome. Selecione várias linhas, clique com o botão direito numa linha para abrir o menu dela e faça duplo clique numa célula para editar o valor ali mesmo.",
+        },
+        {
+          title: "Perfis.",
+          text: "Um perfil fica em separadores sob um cabeçalho que se mantém no lugar e pode ocupar a janela inteira. Mantenha vários abertos como separadores, fixe-os, recue e avance ou ponha dois lado a lado. Pouse o ponteiro num nome para ver um perfil pequeno e marque os seus favoritos com uma estrela.",
+        },
+        {
+          title: "Carreiras separadas.",
+          text: "O que congela, as velocidades de evolução, o histórico de alterações e os registos semanais passam a acompanhar o ficheiro do jogo gravado, por isso uma cópia de uma carreira gravada com outro nome começa com os seus próprios.",
+        },
+        {
+          title: "Velocidade de evolução.",
+          text: "+1, +2, +3 ou +5 de capacidade atual por mês, ou uma capacidade-alvo até uma data, em vez de ×2 a ×10: o que o jogo dá conta para isso, por isso um mês traz o que a velocidade indica.",
+        },
+        {
+          title: "Alterações.",
+          text: "Logo depois de uma gravação, um aviso oferece Desfazer. No ecrã Alterações, dê uma nota a uma alteração, desfaça várias de uma vez, escreva de novo uma que foi desfeita, coloque marcas no histórico e guarde valores como modelo para os escrever noutra pessoa.",
+        },
+        {
+          title: "O meu clube e Observação.",
+          text: "O meu clube mostra o próximo jogo, as médias da equipa e quem evoluiu ultimamente, e é você quem escolhe que ações da equipa são botões. A Observação tem o Melhor onze para a tática que usa e o que uma contratação lhe acrescentaria; o separador Tática de um jogador lista o encaixe dele em cada função.",
+        },
+        {
+          title: "Mais novidades.",
+          text: "Definições de Aspeto (escala, altura das linhas, cores dos atributos, uma cor de destaque do seu clube, mais três temas), atalhos de teclado que pode alterar, mais filtros de jogadores e as ações da equipa e os congelamentos para uma seleção.",
+        },
+        {
+          title: "Correções.",
+          text: "Um jogador de uma equipa B já não é confundido com um jogador emprestado: a transferência dele pode ser agendada para o dia seguinte.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

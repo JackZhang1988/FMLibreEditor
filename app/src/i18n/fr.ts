@@ -285,12 +285,12 @@ const errors: ErrorTexts = {
   "development.targetDate": () => "Choisissez une date après celle du jeu.",
   "development.targetLow": (p) =>
     p.ability
-      ? `Il a déjà ${p.ability} de niveau actuel : choisissez plus.`
+      ? `Il a déjà ${p.ability} de niveau actuel\u00a0: choisissez une valeur plus haute.`
       : "Il a déjà autant de niveau actuel.",
   "development.targetHigh": (p) =>
     p.potential ? `C'est au-dessus de son potentiel de ${p.potential}.` : "C'est au-dessus de son potentiel.",
   "development.targetFast": () =>
-    "Il faudrait plus de +20 par mois : choisissez une date plus tardive ou un objectif plus bas.",
+    "Il faudrait plus de +20 par mois\u00a0: choisissez une date plus tardive ou un objectif plus bas.",
   "team.noCohesion": () =>
     "L'éditeur ne peut pas lire la cohésion de cette équipe\u00a0: cette version du jeu n'a pas été vérifiée pour " +
     "cela, ou aucun de ses joueurs n'a d'entrée pour le club.",
@@ -345,7 +345,7 @@ const errors: ErrorTexts = {
     "Le joueur est en prêt\u00a0: rappelez-le d'abord de son prêt, ou rendez le prêt définitif, dans la partie Prêt de " +
     "son profil.",
   "move.bTeam": () =>
-    "Il joue dans l'équipe réserve de son club, que le jeu tient pour un club à part. Arrangez le transfert pour le lendemain : le jeu le fera lui-même.",
+    "Il joue dans l'équipe réserve de son club, que le jeu tient pour un club à part. Arrangez le transfert pour le lendemain\u00a0: le jeu le fera lui-même.",
   "move.notOnLoan": () => "Le joueur n'est pas en prêt.",
   "move.playerCoach": () =>
     "Les joueurs-entraîneurs ne peuvent pas être transférés\u00a0: ils font aussi partie du staff.",
@@ -1136,8 +1136,8 @@ export const fr: Strings = {
       more: "Plus de filtres",
       fewer: "Moins de filtres",
       chips: "Filtres actifs",
-      removeChip: (label) => `Retirer le filtre : ${label}`,
-      chipValue: (label, value) => `${label} : ${value}`,
+      removeChip: (label) => `Retirer le filtre\u00a0: ${label}`,
+      chipValue: (label, value) => `${label}\u00a0: ${value}`,
       noMatch: "Aucune correspondance",
       clear: "Effacer",
       any: "Tous",
@@ -1162,8 +1162,8 @@ export const fr: Strings = {
       minHeight: "Taille minimale",
       maxHeight: "Taille maximale",
       wage: "Salaire",
-      homegrownNation: "Nation de formation",
-      homegrownClub: "Club de formation",
+      homegrownNation: "Formé au pays",
+      homegrownClub: "Formé au club",
       hideOwnClub: "Masquer mon club",
       strongFoot: "Pied fort",
       footLeft: "Gauche",
@@ -1175,9 +1175,9 @@ export const fr: Strings = {
       bannedOnly: "Suspendus uniquement",
       notBannedOnly: "Non suspendus uniquement",
       traits: "Caractéristiques",
-      traitsTitle: "Gestes préférés : joueurs ayant au moins l'un des gestes choisis",
-      traitsPick: "Geste",
-      traitsAdd: "Ajouter un geste",
+      traitsTitle: "Caractéristiques\u00a0: joueurs ayant au moins l'une de celles choisies",
+      traitsPick: "Caractéristique",
+      traitsAdd: "Ajouter une caractéristique",
       traitsRemove: (name: string) => (name ? `Retirer ${name}` : "Retirer cette ligne"),
       nation: "Pays",
       club: "Club",
@@ -2141,13 +2141,13 @@ export const fr: Strings = {
     lastingTitle: {
       save: "Reste une fois que le jeu sauvegarde.",
       season: "Jusqu'à ce que le jeu prépare la saison suivante.",
-      open: "Le jeu remet sa propre valeur en chargeant la partie ; l'app la réécrit tant qu'elle est connectée.",
+      open: "Le jeu remet sa propre valeur en chargeant la partie\u00a0; l'app la réécrit tant qu'elle est connectée.",
     },
     addNote: "Ajouter une note",
     editNote: "Modifier la note",
     pickAll: "Choisir toutes les modifications affichées",
     pickChange: "Choisir cette modification",
-    picked: (count: number) => (count === 1 ? "1 choisie" : `${format(count)} choisies`),
+    picked: (count: number) => `${format(count)} choisie${plural(count) ? "s" : ""}`,
     undoPicked: "Annuler les choisies",
     clearPicked: "Décocher",
     redo: "Rétablir",
@@ -2164,7 +2164,7 @@ export const fr: Strings = {
     undoSince: "Annuler depuis",
     undoSinceTitle: "Annule ce que l'éditeur a écrit depuis ce repère. Ce que le jeu a fait depuis reste.",
     removeMark: "Retirer le repère",
-    undoUntilLoad: "L'annulation marche jusqu'à ce que le jeu charge une partie ou que l'app se ferme.",
+    undoUntilLoad: "L'annulation fonctionne jusqu'à ce que le jeu charge une partie ou que l'app se ferme.",
     undoUntilMove: "Annulable jusqu'à ce que le jeu fasse l'opération, le lendemain.",
   },
 
@@ -2941,10 +2941,10 @@ export const fr: Strings = {
     moreActions: "Plus d'actions",
     moreActionsTitle: "Les actions sur toute l'équipe, une par une",
     chooseButtons: "Choisir les boutons…",
-    chooseButtonsTitle: "Quelles actions sont des boutons dans la rangée",
+    chooseButtonsTitle: "Choisir les actions affichées en boutons dans la rangée",
     buttonsDialog: {
       title: "Boutons de la rangée",
-      note: "Une action cochée est un bouton, les autres sont dans Plus d'actions.",
+      note: "Une action cochée est un bouton\u00a0; les autres sont dans Plus d'actions.",
       reset: "Réinitialiser",
       close: "Fermer",
     },
@@ -3727,14 +3727,15 @@ export const fr: Strings = {
     undoTitle: "Réécrire dans le jeu tout ce que cette recette a modifié",
     templates: "Modèles",
     template: "Modèle",
-    templateValues: (count: number) => (count === 1 ? "1 valeur" : `${count} valeurs`),
+    templateValues: (count: number) => `${format(count)} valeur${plural(count) ? "s" : ""}`,
     templateNow: "Maintenant",
     templateAfter: "Après",
     templateTable: "Valeurs que le modèle écrirait",
     templateNothing: "Rien à écrire\u00a0: les valeurs sont déjà les mêmes.",
     deleteTemplate: "Supprimer le modèle",
     cancel: "Annuler",
-    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valeur écrite" : `${written} valeurs écrites`}, ${refused} refusée${refused > 1 ? "s" : ""}`,
+    templateApplied: (written: number, refused: number) =>
+      `${format(written)} valeur${plural(written) ? "s écrites" : " écrite"}, ${format(refused)} refusée${plural(refused) ? "s" : ""}`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3772,7 +3773,7 @@ export const fr: Strings = {
     title: "Le niveau actuel qu'il gagne au moins chaque mois, jusqu'à PA, appli ouverte",
     info: {
       label: "Comment fonctionne le rythme de progression\u00a0?",
-      note: "Il gagne au moins autant de niveau actuel par mois ; ce que donne le jeu y compte. Cela s'arrête à son potentiel.",
+      note: "Il gagne au moins autant de niveau actuel par mois\u00a0; ce que donne le jeu en fait partie. Cela s'arrête à son potentiel.",
     },
     set: (count, amount) => `Progression +${amount} par mois pour ${playerCount(count)}`,
     normalAgain: (count) => `Progression normale pour ${playerCount(count)}`,
@@ -3821,7 +3822,7 @@ export const fr: Strings = {
       press: "Appuyez sur les nouvelles touches",
       reset: "Réinitialiser",
       resetAll: "Tout réinitialiser",
-      taken: (keys, action) => `${keys} est déjà pris par ${action}`,
+      taken: (keys, action) => `${keys} est déjà utilisé par ${action}`,
       reserved: (keys) => `${keys} est un raccourci du système`,
     },
   },
@@ -3863,7 +3864,7 @@ export const fr: Strings = {
       developmentHint: "Niveau actuel face à il y a un mois, selon les relevés hebdomadaires de l'application",
       more: (count: number) => `et ${format(count)} de plus`,
       listed: (title: string, count: number) =>
-        `${title}\u00a0: ${count === 1 ? "1 joueur" : `${format(count)} joueurs`}`,
+        `${title}\u00a0: ${playerCount(count)}`,
       showAll: "Tout afficher",
     },
   },
@@ -4072,13 +4073,13 @@ export const fr: Strings = {
       ].filter(Boolean);
       return parts.length === 0
         ? "Quelque chose était en attente la dernière fois."
-        : `La dernière fois : ${parts.join(" et ")}.`;
+        : `La dernière fois\u00a0: ${parts.join(" et ")}.`;
     },
     turnOn: "Activer",
     notNow: "Pas maintenant",
     unseen: "L'application n'a jamais vu ce fichier de partie, donc rien n'y est bloqué ni accéléré.",
     continueHint: "Si c'est une carrière que l'application connaît, continuez-la ici.",
-    continueNamed: (name) => `Continuer « ${name} »`,
+    continueNamed: (name) => `Continuer «\u00a0${name}\u00a0»`,
     continueEarlier: "Continuer les parties précédentes",
     brings: (frozen, development, count) =>
       [
@@ -4098,8 +4099,8 @@ export const fr: Strings = {
       "L'application ne connaît pas le fichier de cette partie, donc elle ne distingue pas la carrière d'une copie.",
     testSave: "Partie de test",
     testNote: "Une partie pour essayer des choses. Signalée dans la ligne d'état.",
-    frozen: (count) => `Bloqués : ${format(count)}`,
-    development: (count) => `Rythmes de progression : ${format(count)}`,
+    frozen: (count) => `Bloqués\u00a0: ${format(count)}`,
+    development: (count) => `Rythmes de progression\u00a0: ${format(count)}`,
     unfreezeAll: "Tout débloquer",
     allToNormal: "Tout en normal",
     unfrozen: (count) => `${format(count)} débloqué${plural(count) ? "s" : ""}`,
@@ -4125,7 +4126,7 @@ export const fr: Strings = {
     layoutsFull: (max: number) =>
       `Vous pouvez enregistrer jusqu'à ${max} dispositions. Supprimez-en d'abord une, ou remplacez-en une par son nom.`,
     ready: {
-      wonderkids: "Recherche de pépites",
+      wonderkids: "Recherche de jeunes pépites",
       contracts: "Suivi des contrats",
       hidden: "Attributs cachés",
       transfers: "Liste des transferts",
@@ -4135,7 +4136,7 @@ export const fr: Strings = {
   },
 
   listRows: {
-    picked: (count) => count === 1 ? "1 sélectionnée" : `${format(count)} sélectionnées`,
+    picked: (count) => `${format(count)} sélectionnée${plural(count) ? "s" : ""}`,
     cut: (max) => `Maj+clic sélectionne jusqu'à ${format(max)} lignes`,
     clear: "Effacer",
     menu: "Actions de la ligne",
@@ -4196,10 +4197,10 @@ export const fr: Strings = {
   openProfiles: {
     label: "Profils ouverts",
     notApplied: "modifications non appliquées",
-    close: "Fermer l’onglet",
-    pin: "Épingler l’onglet",
-    unpin: "Détacher l’onglet",
-    menu: "Actions de l’onglet",
+    close: "Fermer l'onglet",
+    pin: "Épingler l'onglet",
+    unpin: "Détacher l'onglet",
+    menu: "Actions de l'onglet",
     closeOne: "Fermer",
     closeOthers: "Fermer les autres",
     back: "Précédent",

@@ -161,7 +161,7 @@ const errors: ErrorTexts = {
   "move.onLoan": () =>
     "この選手はローン移籍中です。先にプロフィールのローン欄で呼び戻すか、完全移籍にしてください。",
   "move.bTeam": () =>
-    "この選手はクラブのBチームでプレーしています。ゲームはBチームを別のクラブとして扱います。移籍を翌日に手配してください。ゲーム自身が移籍を行います。",
+    "この選手はクラブのBチームでプレーしています。ゲームはBチームを独立したクラブとして扱うため、移籍は翌日に手配してください。移籍はゲーム自身が行います。",
   "move.notOnLoan": () => "この選手はローン移籍中ではありません。",
   "move.playerCoach": () => "選手兼コーチは移籍させられません：スタッフとしても働いているためです。",
   "move.unusualContract": () => "この選手の契約は通常の選手契約ではありません。",
@@ -1024,7 +1024,7 @@ export const ja: Strings = {
       more: "その他のフィルター",
       fewer: "フィルターを減らす",
       chips: "有効なフィルター",
-      removeChip: (label) => `フィルターを削除: ${label}`,
+      removeChip: (label) => `フィルターを削除：${label}`,
       chipValue: (label, value) => `${label}：${value}`,
       noMatch: "該当なし",
       clear: "クリア",
@@ -1063,9 +1063,9 @@ export const ja: Strings = {
       bannedOnly: "出場停止者のみ",
       notBannedOnly: "出場停止者以外のみ",
       traits: "特性",
-      traitsTitle: "プレースタイル：選択したいずれかを持つ選手",
-      traitsPick: "プレースタイル",
-      traitsAdd: "プレースタイルを追加",
+      traitsTitle: "特性：選択したいずれかを持つ選手",
+      traitsPick: "特性",
+      traitsAdd: "特性を追加",
       traitsRemove: (name: string) => (name ? `${name}を削除` : "この行を削除"),
       nation: "国籍",
       club: "クラブ",
@@ -1938,7 +1938,7 @@ export const ja: Strings = {
       field: "項目",
       before: "変更前",
       after: "変更後",
-      lasts: "持続",
+      lasts: "持続期間",
       status: "状態",
     },
     kinds: { player: "選手", staff: "スタッフ", club: "クラブ", nationalTeam: "代表チーム", competition: "大会" },
@@ -1989,7 +1989,7 @@ export const ja: Strings = {
     lastingTitle: {
       save: "ゲームがセーブすれば残ります。",
       season: "ゲームが次のシーズンを準備するまでです。",
-      open: "ゲームはセーブを読み込むと自分の値に戻します。アプリは接続中にこれを再度書き込みます。",
+      open: "ゲームはセーブを読み込むと元の値に戻しますが、アプリが接続中に再度書き込みます。",
     },
     addNote: "メモを追加",
     editNote: "メモを編集",
@@ -2723,9 +2723,9 @@ export const ja: Strings = {
     moreActions: "その他の操作",
     moreActionsTitle: "チーム全体への操作を1つずつ",
     chooseButtons: "ボタンを選ぶ…",
-    chooseButtonsTitle: "列にボタンとして置く操作を選ぶ",
+    chooseButtonsTitle: "ボタンとして並べる操作を選ぶ",
     buttonsDialog: {
-      title: "列のボタン",
+      title: "並べるボタン",
       note: "チェックした操作はボタンになり、それ以外は「その他の操作」に入ります。",
       reset: "リセット",
       close: "閉じる",
@@ -3014,7 +3014,7 @@ export const ja: Strings = {
       "選手があなたのクラブに加入する可能性 — 市場価値・契約・クラブ・評価から見積もったものです。",
     probabilityInfoLabel: "獲得可能性とは？",
     /** The hover of the Gain column. */
-    gainTitle: "彼が加わるとベストイレブンの合計適合度が何ポイント上がるか",
+    gainTitle: "この選手が加わるとベスト11の合計適合度が何ポイント上がるか",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `ボール保持時：${inPossession}`,
@@ -3054,13 +3054,13 @@ export const ja: Strings = {
       attention: "要確認：",
       allFine: "すべてのラインのバランスが取れています。",
       /** The switch between the pitch and the table. */
-      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表", eleven: "ベストイレブン" },
+      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表", eleven: "ベスト11" },
       /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
       eleven: {
         nobody: "なし",
         total: (n: string) => `合計適合度 ${n}`,
-        leftOut: (names: string) => `除外: ${names}`,
-        withUnavailable: "負傷者と出場停止の選手も含める",
+        leftOut: (names: string) => `除外：${names}`,
+        withUnavailable: "負傷者と出場停止者も含める",
       },
       pitchLabel: "ピッチ上のスカッド（ライン別）",
       /** Under a line on the pitch: how many players of other lines can play there. */
@@ -3477,14 +3477,14 @@ export const ja: Strings = {
     undoTitle: "このレシピが変更したすべてをゲームに書き戻します",
     templates: "テンプレート",
     template: "テンプレート",
-    templateValues: (count: number) => `${count}個の値`,
+    templateValues: (count: number) => `${format(count)}個の値`,
     templateNow: "現在",
     templateAfter: "変更後",
     templateTable: "テンプレートが書き込む値",
     templateNothing: "書き込むものはありません。値はすでに同じです。",
     deleteTemplate: "テンプレートを削除",
     cancel: "キャンセル",
-    templateApplied: (written: number, refused: number) => `${written}個の値を書き込み、${refused}個は拒否されました`,
+    templateApplied: (written: number, refused: number) => `${format(written)}個の値を書き込み、${format(refused)}個は拒否されました`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3532,7 +3532,7 @@ export const ja: Strings = {
     target: {
       label: "目標",
       ability: "目指す現在能力",
-      date: "達成する日付",
+      date: "達成期限",
       set: "設定",
       title: "この日付までにこの現在能力に届く速度を設定します",
     },
@@ -3906,7 +3906,7 @@ export const ja: Strings = {
     limit: (band: number) => `段階${band}の上限値`,
     reset: "リセット",
     clubAccent: "クラブのアクセントカラー",
-    clubAccentNote: "クラブのエンブレムから色を取ります。",
+    clubAccentNote: "あなたのクラブのロゴから色を取ります。",
     close: "閉じる",
   },
 
@@ -3931,7 +3931,7 @@ export const ja: Strings = {
     noHistory: "まだエディターでここを変更していません",
     roleFit: {
       title: "役割適合度",
-      showAll: (n: number) => `すべて表示 (${format(n)})`,
+      showAll: (n: number) => `すべて表示（${format(n)}）`,
       showFewer: "表示を減らす",
       lowestNote: "最も低い重要な能力値を上げると、適合度が最も上がります。",
     },
@@ -3945,7 +3945,7 @@ export const ja: Strings = {
     unpin: "タブの固定を解除",
     menu: "タブの操作",
     closeOne: "閉じる",
-    closeOthers: "他を閉じる",
+    closeOthers: "他のタブを閉じる",
     back: "戻る",
     forward: "進む",
     noBack: "前のプロフィールはありません",

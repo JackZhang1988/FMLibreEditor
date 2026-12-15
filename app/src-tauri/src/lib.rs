@@ -29,8 +29,8 @@ use fmlibre_core::{
     ScoutPosition, ScoutRequest, Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship,
     SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
     StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
-    Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
-    logo_accent, nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
+    Target, Tie, TieTarget, Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, logo_accent,
+    nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
 };
 use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
@@ -8227,21 +8227,6 @@ fn scouting_overview(state: State<'_, AppState>) -> Result<ScoutingOverview, Fai
     })
 }
 
-/// The three weakest lines of the senior squad of the club `club`, any club, not only the user's (see
-/// `Session::weakest_lines`): My club's card of the weakest positions. Only reads memory. Off the window's thread, as
-/// in `club_details`.
-#[tauri::command]
-async fn club_weakest(app: tauri::AppHandle, club: u32) -> Result<Vec<WeakLine>, Failure> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<WeakLine>, Failure> {
-        let state = app.state::<AppState>();
-        let guard = state.lock()?;
-        let connection = guard.as_ref().ok_or_else(not_connected)?;
-        let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
-        Ok(connection.session.weakest_lines(summary, &connection.players)?)
-    })
-    .await?
-}
-
 /// Players a scout would recommend for the position `request` describes, for the human manager's club, each with what
 /// he would add to the best eleven for the tactic its first team plays, where that tactic can be read (the injured and
 /// the banned left out of the squad); without it the suggestions carry no gain. Only reads memory.
@@ -9348,7 +9333,6 @@ pub fn run() {
             player_details,
             player_progress,
             squad_progress,
-            club_weakest,
             staff_details,
             club_details,
             list_nations,

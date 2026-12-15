@@ -4121,7 +4121,7 @@ export const en = {
     searchLabel: "Club to follow",
     /** The name of the page's squad part. */
     squad: "Squad",
-    /** The cards over the squad: who in the shown team needs a look. Injured, Banned and Unrest take the squad's tags. */
+    /** The cards over the squad: who in the shown team needs a look. Injured and Banned take the squad's tags. */
     cards: {
       label: "Who needs a look",
       lowMorale: "Low morale",
@@ -4132,15 +4132,10 @@ export const en = {
       bannedHint: "Players with a ban",
       lowMoraleHint: (below: string) => `Players whose morale is below ${below}`,
       tiredHint: (below: string) => `Players whose energy is below ${below}`,
-      unrestHint: "Players some of their teammates are unhappy about",
       contractsHint: (months: number) => `Players whose contracts end within ${months} months`,
-      /** The cards after those about players: development, the weakest lines, the editor's changes. */
+      /** The card after those about who needs a look: who developed. */
       development: "Development",
-      weakest: "Weakest positions",
-      latest: "Latest changes",
       developmentHint: "Current ability against a month ago, from the app's weekly records",
-      weakestHint: "The three lines of the first team with the least ability in them",
-      latestHint: "What the editor last wrote for this team",
       /** After the first few names. */
       more: (count: number) => `and ${format(count)} more`,
       /** Over the table while it lists only a card's players: the card's title, how many, and the button. */

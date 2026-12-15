@@ -290,6 +290,8 @@ const errors: ErrorTexts = {
   "move.sameClub": () => "El jugador ya está en este club.",
   "move.onLoan": () =>
     "El jugador está cedido: repéscalo primero o haz la cesión definitiva, en la parte Cesión de su perfil.",
+  "move.bTeam": () =>
+    "Juega en el filial de su club, que el juego trata como un club aparte. Acuerda el traspaso para el día siguiente: el juego lo hará por sí mismo.",
   "move.notOnLoan": () => "El jugador no está cedido.",
   "move.playerCoach": () => "Los jugadores-entrenadores no se pueden traspasar: también trabajan como personal.",
   "move.unusualContract": () => "El contrato del jugador no es un contrato de jugador corriente.",

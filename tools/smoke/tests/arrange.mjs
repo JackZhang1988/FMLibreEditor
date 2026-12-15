@@ -125,4 +125,29 @@ export async function run({ app, report, probe }) {
     const replanned = await app.invoke("plan_arranged_transfer", request);
     report.check(`the transfer with ${name} can be planned again after undo`, replanned.ok, replanned.ok ? "" : replanned.error.code);
   }
+
+  // A player of a B team, which the game keeps as a club of its own: his contract is with the club, so moving him now
+  // is refused by name, and a transfer arranged for the next day is planned with the club as the seller. Nothing is
+  // written: what the game does on the day was checked in the game (see docs/recon/fm27-transfers.md).
+  let reserve = null;
+  for (const club of await topClubs(app, 12)) {
+    const teams = await app.must("club_squads", { uid: club.uid });
+    const linked = teams.find((team) => team.clubUid !== club.uid && team.players.some((p) => p.playsHere && p.loan === null));
+    if (linked) {
+      reserve = { club, linked, player: linked.players.find((p) => p.playsHere && p.loan === null) };
+      break;
+    }
+  }
+  if (!reserve) {
+    report.skip("a B team's player is arranged, not moved", "none of the best known clubs runs a B team with players");
+    return;
+  }
+  const buyer = [from, to].find((club) => club.uid !== reserve.club.uid);
+  const moveNow = await app.invoke("plan_club_move", { uid: reserve.player.uid, club: buyer.uid, terms: {}, fee: null, release: null });
+  report.check("moving a B team's player now is refused, by name", !moveNow.ok && moveNow.error.code === "move.bTeam",
+    `${reserve.player.name} of ${reserve.linked.linkedClub}: ${moveNow.ok ? "planned" : moveNow.error.code}`);
+  const later = await app.invoke("plan_arranged_transfer", { uid: reserve.player.uid, club: buyer.uid, terms: {}, fee });
+  report.check("a transfer arranged for the next day is planned, with his club as the seller",
+    later.ok && later.value.from.uid === reserve.club.uid && later.value.to.uid === buyer.uid,
+    later.ok ? `${later.value.from.name} → ${later.value.to.name}` : later.error.code);
 }

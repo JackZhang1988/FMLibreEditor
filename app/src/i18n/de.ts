@@ -321,6 +321,8 @@ const errors: ErrorTexts = {
   "move.onLoan": () =>
     "Der Spieler ist verliehen: Rufen Sie ihn zuerst zurück oder verpflichten Sie ihn fest, im Bereich Leihe seines " +
     "Profils.",
+  "move.bTeam": () =>
+    "Der Spieler spielt in der zweiten Mannschaft seines Vereins, die das Spiel als eigenen Verein führt. Vereinbaren Sie den Transfer für den nächsten Tag: Das Spiel führt ihn dann selbst aus.",
   "move.notOnLoan": () => "Der Spieler ist nicht verliehen.",
   "move.playerCoach": () => "Spielertrainer lassen sich nicht transferieren: Sie arbeiten zugleich als Mitarbeiter.",
   "move.unusualContract": () => "Der Vertrag des Spielers ist kein gewöhnlicher Spielervertrag.",

@@ -167,6 +167,8 @@ const errors: ErrorTexts = {
   "move.sameClub": () => "Oyuncu zaten bu kulüpte.",
   "move.onLoan": () =>
     "Oyuncu kiralık: önce profilindeki Kiralık bölümünden geri çağır ya da kiralığı kalıcı yap.",
+  "move.bTeam": () =>
+    "Oyuncu kulübünün B takımında oynuyor; oyun bu takımı ayrı bir kulüp olarak tutuyor. Transferi ertesi güne ayarla: oyun kendisi yapar.",
   "move.notOnLoan": () => "Oyuncu kiralık değil.",
   "move.playerCoach": () => "Oyuncu-antrenörler taşınamıyor: aynı zamanda personel olarak da çalışıyorlar.",
   "move.unusualContract": () => "Oyuncunun sözleşmesi olağan bir oyuncu sözleşmesi değil.",

@@ -315,6 +315,8 @@ const errors: ErrorTexts = {
   "move.sameClub": () => "Il giocatore è già in questa società.",
   "move.onLoan": () =>
     "Il giocatore è in prestito: richiamalo prima o rendi definitivo il prestito, nella parte Prestito del suo profilo.",
+  "move.bTeam": () =>
+    "Gioca nella squadra B del suo club, che il gioco tratta come una società a sé. Organizza il trasferimento per il giorno dopo: lo farà il gioco stesso.",
   "move.notOnLoan": () => "Il giocatore non è in prestito.",
   "move.playerCoach": () =>
     "I giocatori-allenatori non si possono trasferire: lavorano anche come membri dello staff.",

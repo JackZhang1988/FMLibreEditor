@@ -155,6 +155,8 @@ const errors: ErrorTexts = {
   "move.sameClub": () => "Pemain sudah berada di klub ini.",
   "move.onLoan": () =>
     "Pemain sedang dipinjamkan: tarik dulu dari pinjaman, atau permanenkan pinjamannya, lewat bagian Pinjaman di profilnya.",
+  "move.bTeam": () =>
+    "Ia bermain untuk tim B klubnya, yang dianggap game sebagai klub tersendiri. Atur transfer untuk hari berikutnya: game akan melakukannya sendiri.",
   "move.notOnLoan": () => "Pemain tidak sedang dipinjamkan.",
   "move.playerCoach": () => "Pemain/pelatih belum bisa dipindahkan: mereka juga bekerja sebagai staf.",
   "move.unusualContract": () => "Kontrak pemain ini bukan kontrak pemain yang biasa.",

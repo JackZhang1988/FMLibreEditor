@@ -1705,6 +1705,7 @@ export const ko: Strings = {
     noteNotConnected: "편집하고 적용하기 전까지 게임은 아무것도 바뀌지 않습니다.",
 
     notConnected: "연결되지 않음",
+    connected: "연결됨",
     previewTag: "브라우저 미리보기 · 샘플 데이터",
     noDate: "게임 내 날짜 없음",
     noDateTitle: "게임 내 날짜를 읽지 못해 나이가 표시되지 않고 나이 필터로 아무도 찾을 수 없습니다. 업데이트를 확인하세요.",

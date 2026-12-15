@@ -591,15 +591,14 @@ dd,
   min-height: 0;
 }
 
-/* The colophon: the game it reads, then the notes, in small print along the foot. One line where both fit, the notes
-   to the right; where they do not, the notes take a second line of their own, so the advice on applying edits is
-   never cut. */
+/* The status bar at the foot of the window, in small print on one line: whether the app is connected and to what at
+   the left, the app's own name and links at the right. What was read, the pictures and the advice on applying edits
+   are the note of the status. */
 .colophon {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 32px;
+  align-items: center;
+  gap: 16px;
   padding: 0 18px;
   border-top: 1px solid var(--border);
   color: var(--muted);
@@ -608,31 +607,21 @@ dd,
   white-space: nowrap;
 }
 
-.colophon-main,
-.colophon-notes {
+/* The app's name and its links keep their room at the right; the status gives way. */
+.colophon-end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 16px;
-  min-width: 0;
+  margin-left: auto;
 }
 
-/* The notes: the advice on applying edits first, cut at the end only in a window too narrow for it even on a line of
-   its own; the packs' note after it shows whole, or wraps out of sight. */
-.colophon-notes {
-  flex-wrap: wrap;
-  height: 27px;
-  overflow: hidden;
-}
-
-.colophon .sidebar-note {
-  flex: none;
-  margin: 0;
-}
-
-.colophon .sidebar-note:first-child {
+/* Why the game cannot be edited: cut at the end only where the window is too narrow, and whole in its note. */
+.colophon-warning {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
+  color: var(--text);
   text-overflow: ellipsis;
 }
 
@@ -658,6 +647,13 @@ dd,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Connected, or not: the word the dot stands for. */
+.status-word {
+  flex: none;
+  color: var(--text);
+  font-weight: 650;
 }
 
 .status .dot {

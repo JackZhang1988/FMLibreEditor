@@ -1760,6 +1760,7 @@ export const it: Strings = {
     noteNotConnected: "Nel gioco non cambia nulla finché non modifichi e applichi.",
 
     notConnected: "Non connesso",
+    connected: "Connesso",
     previewTag: "anteprima nel browser · dati di esempio",
     noDate: "Nessuna data di gioco",
     noDateTitle:

@@ -1695,6 +1695,7 @@ export const tr: Strings = {
     noteNotConnected: "Sen düzenleyip uygulamadan oyunda hiçbir şey değişmez.",
 
     notConnected: "Bağlı değil",
+    connected: "Bağlı",
     previewTag: "tarayıcı önizlemesi · örnek veriler",
     noDate: "Oyun içi tarih yok",
     noDateTitle:

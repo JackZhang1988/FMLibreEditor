@@ -1901,6 +1901,8 @@ export const en = {
 
     // The status line and the busy texts beside it
     notConnected: "Not connected",
+    /** The status bar's word while the app is connected to the game. */
+    connected: "Connected",
     /** Beside the status line in a plain browser, where fixtures stand in for the game. */
     previewTag: "browser preview · sample data",
     /** In place of the game's date when it could not be read, and the note it shows on hover. */

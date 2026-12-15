@@ -1787,6 +1787,7 @@ export const de: Strings = {
     noteNotConnected: "Im Spiel ändert sich nichts, bis Sie bearbeiten und anwenden.",
 
     notConnected: "Nicht verbunden",
+    connected: "Verbunden",
     previewTag: "Browser-Vorschau · Beispieldaten",
     noDate: "Kein Spieldatum",
     noDateTitle:

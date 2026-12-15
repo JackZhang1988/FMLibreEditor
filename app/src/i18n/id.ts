@@ -1662,6 +1662,7 @@ export const id: Strings = {
     noteNotConnected: "Tidak ada yang berubah di game sampai kamu mengedit dan menerapkannya.",
 
     notConnected: "Tidak terhubung",
+    connected: "Terhubung",
     previewTag: "pratinjau browser · data contoh",
     noDate: "Tanpa tanggal dalam game",
     noDateTitle:

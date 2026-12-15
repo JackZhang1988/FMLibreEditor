@@ -1682,6 +1682,7 @@ export const ja: Strings = {
     noteNotConnected: "編集して適用するまで、ゲーム内では何も変わりません。",
 
     notConnected: "未接続",
+    connected: "接続中",
     previewTag: "ブラウザプレビュー · サンプルデータ",
     noDate: "ゲーム内の日付なし",
     noDateTitle: "ゲーム内の日付を読み取れず、年齢は表示されず年齢フィルターも機能しません。アップデートを確認してください。",

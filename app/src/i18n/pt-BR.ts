@@ -1854,6 +1854,7 @@ export const ptBR: Strings = {
 
     // The status line and the busy texts beside it
     notConnected: "Desconectado",
+    connected: "Conectado",
     /** Beside the status line in a plain browser, where fixtures stand in for the game. */
     previewTag: "prévia no navegador · dados de exemplo",
     /** In place of the game's date when it could not be read, and the note it shows on hover. */

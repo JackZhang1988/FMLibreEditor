@@ -130,6 +130,10 @@ const errors: ErrorTexts = {
       : "このチームは今日試合がありません。強化は試合日だけのものです。",
   "boost.noFixtures": () =>
     "このバージョンのゲームでは試合を読み取れないため、試合日を判断できません。",
+  "template.name": () => "テンプレートに名前を付けてください。",
+  "template.empty": () => "選んだ変更に、テンプレートに入れられる値はありません。",
+  "template.mixed": () => "テンプレートには1種類の値しか入れられません。選手だけ、スタッフだけ、またはクラブだけの変更を選んでください。",
+  "template.full": () => "これ以上テンプレートを作れません。先に1つ削除してください。",
   "team.noTactics": () => "このチームが戦術をどれだけ理解しているか読み取れません：このバージョンのゲームではまだ確認されていないか、チームがあなたの選んだ戦術を使っていません。",
   "guard.unknownBuild": () =>
     "このバージョンのゲームは FMLibreEditor で未確認のため、ゲームへの書き込みは行いません。上部のお知らせの" +
@@ -1993,6 +1997,11 @@ export const ja: Strings = {
     mark: "マーク",
     markPlaceholder: "マークの名前",
     addMark: "追加",
+    saveTemplate: "テンプレートとして保存",
+    saveTemplateTitle: (menu: string) => `これらの値を保存し、プロフィールの「${menu}」から他の対象に書き込めます。`,
+    templatePlaceholder: "テンプレートの名前",
+    saveTemplateButton: "保存",
+    templateSaved: (name: string) => `「${name}」として保存しました`,
     markSince: (count: number) => `以降の変更 ${format(count)}件`,
     undoSince: "ここ以降を元に戻す",
     undoSinceTitle: "このマーク以降にエディターが書き込んだものを元に戻します。その間にゲームが行ったことはそのままです。",
@@ -3433,6 +3442,16 @@ export const ja: Strings = {
     leftLabel: "レシピで変更しないもの",
     undo: "このレシピを元に戻す",
     undoTitle: "このレシピが変更したすべてをゲームに書き戻します",
+    templates: "テンプレート",
+    template: "テンプレート",
+    templateValues: (count: number) => `${count}個の値`,
+    templateNow: "現在",
+    templateAfter: "変更後",
+    templateTable: "テンプレートが書き込む値",
+    templateNothing: "書き込むものはありません。値はすでに同じです。",
+    deleteTemplate: "テンプレートを削除",
+    cancel: "キャンセル",
+    templateApplied: (written: number, refused: number) => `${written}個の値を書き込み、${refused}個は拒否されました`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

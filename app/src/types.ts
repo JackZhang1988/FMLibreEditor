@@ -1878,6 +1878,31 @@ export interface RecipeInfo {
   oldest: number | null;
 }
 
+/**
+ * A template the user made from changes picked in the Changes view, from `templates`: values of fields of one kind of
+ * thing, as stored, to write to another player, member of staff or club (see `RecipeMenu`).
+ */
+export interface Template {
+  name: string;
+  entity: EditEntity;
+  values: { field: string; value: number }[];
+}
+
+/** One value of a template's plan: what the field holds now (null when it cannot be read) and what it would get. */
+export interface TemplateRow {
+  field: string;
+  old: number | null;
+  new: number;
+  /** Why it would not be written; it is then left alone. */
+  error?: Failure;
+}
+
+/** From `plan_template`: what writing a template to one player, member of staff or club would do. Nothing is written yet. */
+export interface TemplatePlan {
+  name: string;
+  rows: TemplateRow[];
+}
+
 /** A value a recipe leaves as it is because it is as good already, or better; as stored. */
 export interface KeptValue {
   field: string;

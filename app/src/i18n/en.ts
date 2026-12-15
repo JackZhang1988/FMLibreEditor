@@ -141,6 +141,10 @@ const errors: ErrorTexts = {
       : "This team plays no match today: the boost is for a match day only.",
   "boost.noFixtures": () =>
     "The editor cannot read the game's matches in this version of the game, so it cannot tell a match day.",
+  "template.name": () => "Give the template a name.",
+  "template.empty": () => "None of the picked changes is a value a template can hold.",
+  "template.mixed": () => "A template holds values of one kind of thing. Pick changes of players, of staff or of clubs only.",
+  "template.full": () => "There is no room for another template. Delete one first.",
   "team.noTactics": () =>
     "The editor cannot read how well this team knows its tactic: this version of the game has not been checked for it, or the team does not play a tactic you pick.",
   "edit.unknownField": (p) => `There is no editable field “${p.field}” here.`,
@@ -2339,6 +2343,12 @@ export const en = {
     mark: "Mark",
     markPlaceholder: "Name of the mark",
     addMark: "Add",
+    /** While changes are picked: the button that saves them as a template, its form's box and button, and the outcome. */
+    saveTemplate: "Save as template",
+    saveTemplateTitle: (menu: string) => `Keeps these values to write to others, from ${menu} in a profile.`,
+    templatePlaceholder: "Name of the template",
+    saveTemplateButton: "Save",
+    templateSaved: (name: string) => `Saved as "${name}"`,
     /** On a mark's row: how many changes since it can still be undone, the button that undoes them and its hover text. */
     markSince: (count: number) => `${changeCount(count)} since`,
     undoSince: "Undo since",
@@ -4134,6 +4144,19 @@ export const en = {
     leftLabel: "What the recipe leaves alone",
     undo: "Undo this recipe",
     undoTitle: "Write everything this recipe changed back to the game",
+    /** The last section of the menu: the user's templates for this kind of thing, and an item's note. */
+    templates: "Templates",
+    template: "Template",
+    templateValues: (count: number) => (count === 1 ? "1 value" : `${format(count)} values`),
+    /** The dialog of a template: its table's columns and name, its buttons, and what Apply did. */
+    templateNow: "Now",
+    templateAfter: "After",
+    templateTable: "Values the template would write",
+    templateNothing: "Nothing to write: the values are the same already.",
+    deleteTemplate: "Delete template",
+    cancel: "Cancel",
+    templateApplied: (written: number, refused: number) =>
+      `${written === 1 ? "1 value" : `${format(written)} values`} written, ${format(refused)} refused`,
   },
 
   /**

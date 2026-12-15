@@ -7,7 +7,7 @@
 // What an item does is its note (see `Tips`), which shows beside the menu while the pointer is on the item or the keys
 // have reached it.
 
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { squadText as text } from "./labels";
 import type { TeamAction } from "./types";
@@ -41,6 +41,8 @@ export interface MenuAction<A extends string = MenuItemAction> {
   waiting: boolean;
   /** Whether it opens a dialog first rather than writing at once. */
   dialog?: boolean;
+  /** The heading of the section it starts or is part of, such as Templates in the Recipes menu; none for the first. */
+  section?: string;
 }
 
 interface TeamActionMenuProps<A extends string> {
@@ -56,11 +58,13 @@ interface TeamActionMenuProps<A extends string> {
   label?: string;
   title?: string;
   className?: string;
+  /** Called each time the menu opens, to read again what it lists. */
+  onOpen?: () => void;
 }
 
 /** The More actions button and, once it is pressed, its menu. */
 export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamActionMenuProps<A>) {
-  const { actions, editable, busy, onPick, buttonRef } = props;
+  const { actions, editable, busy, onPick, buttonRef, onOpen } = props;
   const { label = text.moreActions, title = text.moreActionsTitle, className = "squad-action squad-more" } = props;
   const { readOnlyNote } = useContext(EditorContext);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -86,6 +90,7 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
     if (box) {
       const host = button.current?.closest<HTMLElement>('[aria-modal="true"]') ?? document.body;
       setAnchor({ left: box.left, top: box.top, bottom: box.bottom, host });
+      onOpen?.();
     }
   };
 
@@ -231,20 +236,26 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
             style={{ top: anchor.bottom + GAP, left: anchor.left }}
             onKeyDown={keyDown}
           >
-            {actions.map((item) => (
-              <button
-                key={item.action}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                // Dimmed, not disabled: the keys still reach it, and its note says why it waits.
-                aria-disabled={item.waiting || undefined}
-                aria-haspopup={item.dialog ? "dialog" : undefined}
-                data-tip={item.title || undefined}
-                onClick={() => pick(item)}
-              >
-                {item.label}
-              </button>
+            {actions.map((item, at) => (
+              <Fragment key={item.action}>
+                {item.section !== undefined && item.section !== actions[at - 1]?.section && (
+                  <div className="squad-menu-section" role="presentation">
+                    {item.section}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  // Dimmed, not disabled: the keys still reach it, and its note says why it waits.
+                  aria-disabled={item.waiting || undefined}
+                  aria-haspopup={item.dialog ? "dialog" : undefined}
+                  data-tip={item.title || undefined}
+                  onClick={() => pick(item)}
+                >
+                  {item.label}
+                </button>
+              </Fragment>
             ))}
           </div>,
           anchor.host,

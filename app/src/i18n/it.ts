@@ -277,6 +277,10 @@ const errors: ErrorTexts = {
       : "Questa squadra oggi non gioca: il potenziamento vale solo per un giorno di partita.",
   "boost.noFixtures": () =>
     "L'editor non riesce a leggere le partite in questa versione del gioco, quindi non sa quando c'è un giorno di partita.",
+  "template.name": () => "Dai un nome al modello.",
+  "template.empty": () => "Nessuna delle modifiche scelte è un valore che un modello può tenere.",
+  "template.mixed": () => "Un modello tiene valori di un solo tipo. Scegli solo modifiche di giocatori, di staff o di club.",
+  "template.full": () => "Non c'è posto per un altro modello. Eliminane prima uno.",
   "team.noTactics": () =>
     "L'editor non riesce a leggere quanto questa squadra conosce la sua tattica: questa versione del gioco non è stata verificata, oppure la squadra non gioca una tattica scelta da te.",
   "guard.unknownBuild": () =>
@@ -2089,6 +2093,11 @@ export const it: Strings = {
     mark: "Segno",
     markPlaceholder: "Nome del segno",
     addMark: "Aggiungi",
+    saveTemplate: "Salva come modello",
+    saveTemplateTitle: (menu: string) => `Conserva questi valori per scriverli ad altri, da ${menu} in un profilo.`,
+    templatePlaceholder: "Nome del modello",
+    saveTemplateButton: "Salva",
+    templateSaved: (name: string) => `Salvato come «${name}»`,
     markSince: (count: number) => `${changeCount(count)} da allora`,
     undoSince: "Ripristina da qui",
     undoSinceTitle: "Ripristina ciò che l'editor ha scritto da questo segno. Ciò che il gioco ha fatto da allora resta.",
@@ -3596,6 +3605,16 @@ export const it: Strings = {
     leftLabel: "Ciò che la ricetta lascia invariato",
     undo: "Annulla questa ricetta",
     undoTitle: "Riscrive nel gioco tutto ciò che questa ricetta ha modificato",
+    templates: "Modelli",
+    template: "Modello",
+    templateValues: (count: number) => (count === 1 ? "1 valore" : `${count} valori`),
+    templateNow: "Ora",
+    templateAfter: "Dopo",
+    templateTable: "Valori che il modello scriverebbe",
+    templateNothing: "Niente da scrivere: i valori sono già gli stessi.",
+    deleteTemplate: "Elimina modello",
+    cancel: "Annulla",
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valore scritto" : `${written} valori scritti`}, ${refused} rifiutat${refused === 1 ? "o" : "i"}`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

@@ -164,6 +164,10 @@ const errors: ErrorTexts = {
       : "У этой команды сегодня нет матча: усиление — только на день матча.",
   "boost.noFixtures": () =>
     "Редактор не может прочитать матчи в этой версии игры и поэтому не может определить день матча.",
+  "template.name": () => "Дайте шаблону название.",
+  "template.empty": () => "Ни одно из выбранных изменений не является значением, которое может хранить шаблон.",
+  "template.mixed": () => "Шаблон хранит значения одного вида. Выберите изменения только игроков, только персонала или только клубов.",
+  "template.full": () => "Места для нового шаблона нет. Сначала удалите один.",
   "team.noTactics": () =>
     "Редактор не может прочитать, насколько эта команда знает свою тактику: эта версия игры не проверена для этого, " +
     "или команда играет не ту тактику, которую выбираете вы.",
@@ -2042,6 +2046,11 @@ export const ru: Strings = {
     mark: "Метка",
     markPlaceholder: "Название метки",
     addMark: "Добавить",
+    saveTemplate: "Сохранить как шаблон",
+    saveTemplateTitle: (menu: string) => `Сохраняет эти значения, чтобы записать их другим: «${menu}» в профиле.`,
+    templatePlaceholder: "Название шаблона",
+    saveTemplateButton: "Сохранить",
+    templateSaved: (name: string) => `Сохранено как «${name}»`,
     markSince: (count: number) => `После неё: ${changes(count)}`,
     undoSince: "Отменить после метки",
     undoSinceTitle: "Отменяет то, что редактор записал после этой метки. Сделанное игрой за это время остаётся.",
@@ -3463,6 +3472,16 @@ export const ru: Strings = {
     leftLabel: "Что рецепт не изменит",
     undo: "Отменить этот рецепт",
     undoTitle: "Записать обратно в игру всё, что изменил этот рецепт",
+    templates: "Шаблоны",
+    template: "Шаблон",
+    templateValues: (count: number) => `Значений: ${count}`,
+    templateNow: "Сейчас",
+    templateAfter: "После",
+    templateTable: "Значения, которые запишет шаблон",
+    templateNothing: "Записывать нечего: значения уже те же.",
+    deleteTemplate: "Удалить шаблон",
+    cancel: "Отмена",
+    templateApplied: (written: number, refused: number) => `Записано значений: ${written}, отклонено: ${refused}`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

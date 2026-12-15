@@ -141,6 +141,10 @@ const errors: ErrorTexts = {
       : "Bu takımın bugün maçı yok: güçlendirme yalnızca maç günü içindir.",
   "boost.noFixtures": () =>
     "Editör oyunun bu sürümünde maçları okuyamıyor, bu yüzden maç gününü anlayamaz.",
+  "template.name": () => "Şablona bir ad ver.",
+  "template.empty": () => "Seçtiğin değişikliklerin hiçbiri şablona girebilecek bir değer değil.",
+  "template.mixed": () => "Bir şablon tek türden değerler tutar. Yalnızca oyuncu, yalnızca personel ya da yalnızca kulüp değişiklikleri seç.",
+  "template.full": () => "Yeni bir şablona yer yok. Önce birini sil.",
   "team.noTactics": () =>
     "Editör bu takımın taktiğini ne kadar bildiğini okuyamıyor: oyunun bu sürümü bunun için kontrol edilmedi ya da " +
     "takım senin seçtiğin bir taktiği oynamıyor.",
@@ -2023,6 +2027,11 @@ export const tr: Strings = {
     mark: "İşaret",
     markPlaceholder: "İşaretin adı",
     addMark: "Ekle",
+    saveTemplate: "Şablon olarak kaydet",
+    saveTemplateTitle: (menu: string) => `Bu değerleri başkalarına yazmak için saklar: profilde ${menu} altında.`,
+    templatePlaceholder: "Şablonun adı",
+    saveTemplateButton: "Kaydet",
+    templateSaved: (name: string) => `"${name}" olarak kaydedildi`,
     markSince: (count: number) => `Bu işaretten beri ${changes(count)}`,
     undoSince: "İşaretten beri geri al",
     undoSinceTitle: "Editörün bu işaretten sonra yazdıklarını geri alır. Oyunun o zamandan beri yaptıkları kalır.",
@@ -3499,6 +3508,16 @@ export const tr: Strings = {
     leftLabel: "Tarifin dokunmadıkları",
     undo: "Bu tarifi geri al",
     undoTitle: "Bu tarifin değiştirdiği her şeyi oyuna geri yaz",
+    templates: "Şablonlar",
+    template: "Şablon",
+    templateValues: (count: number) => `${count} değer`,
+    templateNow: "Şimdi",
+    templateAfter: "Sonra",
+    templateTable: "Şablonun yazacağı değerler",
+    templateNothing: "Yazılacak bir şey yok: değerler zaten aynı.",
+    deleteTemplate: "Şablonu sil",
+    cancel: "İptal",
+    templateApplied: (written: number, refused: number) => `${written} değer yazıldı, ${refused} reddedildi`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

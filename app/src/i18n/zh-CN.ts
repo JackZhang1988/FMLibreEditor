@@ -3081,6 +3081,14 @@ export const zhCN: Strings = {
     },
     moreActions: "更多操作",
     moreActionsTitle: "逐项执行针对全队的操作",
+    chooseButtons: "选择按钮…",
+    chooseButtonsTitle: "选择哪些操作在这一行显示为按钮",
+    buttonsDialog: {
+      title: "行中的按钮",
+      note: "勾选的操作显示为按钮，其余的在“更多操作”中。",
+      reset: "重置",
+      close: "关闭",
+    },
     destroyDialog: {
       title: "让全队状态跌入谷底？",
       doesHeading: "名单中的每位球员，包括外租球员",

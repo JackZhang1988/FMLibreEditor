@@ -2866,6 +2866,14 @@ export const it: Strings = {
     },
     moreActions: "Altre azioni",
     moreActionsTitle: "Le azioni su tutta la squadra, una alla volta",
+    chooseButtons: "Scegli i pulsanti…",
+    chooseButtonsTitle: "Quali azioni sono pulsanti nella riga",
+    buttonsDialog: {
+      title: "Pulsanti nella riga",
+      note: "Un'azione spuntata è un pulsante; le altre sono in Altre azioni.",
+      reset: "Ripristina",
+      close: "Chiudi",
+    },
     destroyDialog: {
       title: "Mandare la squadra a pezzi?",
       doesHeading: "Per ogni giocatore dell'elenco, anche quelli in prestito altrove",

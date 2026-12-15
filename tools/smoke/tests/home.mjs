@@ -3,7 +3,8 @@
 // tab, and Ctrl+1 comes back. The summary line has the team's average energy and morale, a card's title lists its
 // players alone in the table until Show all, and the head names the next match's opponent. The development card counts
 // who moved since `squad_progress` with a month's days, and the weakest positions card names the lines `club_weakest`
-// names. In a save where the user has no club, the page offers to follow one. Writes nothing.
+// names. More actions > Choose buttons… makes Refresh all a button, and Reset puts the row back (localStorage is left
+// as it was found). In a save where the user has no club, the page offers to follow one. Writes nothing.
 import { VIS } from "../lib/app.mjs";
 import { humanClubs } from "../lib/witness.mjs";
 
@@ -156,6 +157,55 @@ export async function run({ app, report }) {
       await app.js(`document.querySelector(".home-next")?.textContent ?? "(no line)"`));
   } else {
     report.skip("the next match", next.ok ? "no next match with a known opponent" : JSON.stringify(next.error));
+  }
+
+  // Choose buttons…, at the end of More actions: Refresh all checked there is a button in the row and leaves the menu;
+  // Reset puts the row back. What the user kept is put back after.
+  const KEY = `"fmlibre.teamButtons"`;
+  const kept = await app.js(`localStorage.getItem(${KEY})`);
+  const MORE = `document.querySelector(".home .squad-more")`;
+  const ROW = `[...document.querySelectorAll(".home .squad-buttons > button")].map((button) => button.textContent)`;
+  const MENU = `[...(document.querySelector(".squad-actions-menu")?.querySelectorAll("[role=menuitem]") ?? [])]`;
+  const DIALOG = `document.querySelector(".team-buttons-dialog")`;
+  const FOOT = (word) =>
+    `[...${DIALOG}.querySelectorAll(".modal-foot button")].find((b) => b.textContent === "${word}")`;
+  const DEFAULT_ROW = ["Team at its best", "More actions", "Destroy"];
+  const openChooser = async () => {
+    await app.click(MORE, "More actions");
+    const items = await app.waitFor(`${MENU}.length > 0 && ${MENU}.map((item) => item.textContent)`, "the menu");
+    await app.click(`${MENU}.at(-1)`, "Choose buttons…");
+    await app.waitFor(DIALOG, "the Choose buttons dialog");
+    return items;
+  };
+  const closeChooser = async () => {
+    await app.click(FOOT("Close"), "Close");
+    await app.waitFor(`!${DIALOG}`, "the dialog to close");
+  };
+  if (await app.js(`!${MORE} || ${MORE}.disabled`)) {
+    report.skip("Choose buttons…", "More actions waits: the game cannot be written to");
+  } else {
+    const items = await openChooser();
+    report.check("More actions ends with Choose buttons…", items.at(-1) === "Choose buttons…", items.join(" | "));
+    const refresh = `${DIALOG}.querySelector('input[value="refresh"]')`;
+    if (!(await app.js(`${refresh}.checked`))) {
+      await app.click(refresh, "Refresh all's box");
+    }
+    await closeChooser();
+    const row = await app.waitFor(`${ROW}.includes("Refresh all") && ${ROW}`, "a Refresh all button", 5000)
+      .catch(() => app.js(ROW));
+    await app.click(MORE, "More actions");
+    const menu = await app.waitFor(`${MENU}.length > 0 && ${MENU}.map((item) => item.textContent)`, "the menu");
+    await app.press("Escape");
+    report.check("checked, Refresh all is a button in the row and leaves the menu",
+      row.includes("Refresh all") && !menu.includes("Refresh all"), `${row.join(" | ")}; menu: ${menu.join(" | ")}`);
+    await openChooser();
+    await app.click(FOOT("Reset"), "Reset");
+    await closeChooser();
+    const back = await app.js(ROW);
+    report.check("Reset puts the row back", JSON.stringify(back) === JSON.stringify(DEFAULT_ROW), back.join(" | "));
+    await app.js(
+      kept === null ? `localStorage.removeItem(${KEY})` : `localStorage.setItem(${KEY}, ${JSON.stringify(kept)})`,
+    );
   }
 
   const log = await app.must("change_log");

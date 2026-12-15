@@ -2937,6 +2937,14 @@ export const fr: Strings = {
     },
     moreActions: "Plus d'actions",
     moreActionsTitle: "Les actions sur toute l'équipe, une par une",
+    chooseButtons: "Choisir les boutons…",
+    chooseButtonsTitle: "Quelles actions sont des boutons dans la rangée",
+    buttonsDialog: {
+      title: "Boutons de la rangée",
+      note: "Une action cochée est un bouton, les autres sont dans Plus d'actions.",
+      reset: "Réinitialiser",
+      close: "Fermer",
+    },
     destroyDialog: {
       title: "Mettre l'équipe au plus bas\u00a0?",
       doesHeading: "Pour chaque joueur de la liste, y compris ceux prêtés ailleurs",

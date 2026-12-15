@@ -230,12 +230,13 @@ export async function run({ app, report, probe }) {
     "the More actions menu",
   );
   report.check(
-    "More actions lists the seven single actions, then Set tactics and Batch traits",
-    items.length === 9 &&
+    "More actions lists the seven single actions, then Set tactics, Batch traits and Choose buttons…",
+    items.length === 10 &&
       items[0].startsWith("Heal all") &&
       items[6] === "Max tactics" &&
       items[7] === "Set tactics" &&
-      items[8] === "Batch traits",
+      items[8] === "Batch traits" &&
+      items[9] === "Choose buttons…",
     items.join(" | "),
   );
   await app.press("Escape");

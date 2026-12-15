@@ -3312,6 +3312,15 @@ export const en = {
     /** The menu with the actions on the whole team one at a time: Heal all to Max tactics. */
     moreActions: "More actions",
     moreActionsTitle: "The actions on the whole team, one at a time",
+    /** The last item of More actions, and its dialog: which of the team's actions are buttons in the row. */
+    chooseButtons: "Choose buttons…",
+    chooseButtonsTitle: "Pick which actions are buttons in the row",
+    buttonsDialog: {
+      title: "Buttons in the row",
+      note: "A checked action is a button; the others are in More actions.",
+      reset: "Reset",
+      close: "Close",
+    },
     /** Destroy's question, asked before anything is written. */
     destroyDialog: {
       title: "Destroy this team?",

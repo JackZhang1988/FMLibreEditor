@@ -1,8 +1,9 @@
 // The More actions menu of a squad: the actions on the whole team one at a time, Heal all to Max tactics, which Team at
-// its best does together, then Set tactics and Batch traits, which open their dialogs. The tab's controls sit in a box
-// that scrolls, which would cut a menu off at its edge, so the menu is drawn over the window, under its button (above
-// it where the window has no room below). The Recipes button of a player's and a club's profile is the same button
-// and menu, with its own name (see `RecipeMenu`).
+// its best does together, then Set tactics and Batch traits, which open their dialogs, less those the user made
+// buttons in the row, and last Choose buttons, which picks those (see `SquadTab`). The tab's controls sit in a box that
+// scrolls, which would cut a menu off at its edge, so the menu is drawn over the window, under its button (above it
+// where the window has no room below). The Recipes button of a player's and a club's profile is the same button and
+// menu, with its own name (see `RecipeMenu`).
 //
 // What an item does is its note (see `Tips`), which shows beside the menu while the pointer is on the item or the keys
 // have reached it.
@@ -43,6 +44,8 @@ export interface MenuAction<A extends string = MenuItemAction> {
   dialog?: boolean;
   /** The heading of the section it starts or is part of, such as Templates in the Recipes menu; none for the first. */
   section?: string;
+  /** Whether a rule without a heading stands above it, such as over Choose buttons at the end of More actions. */
+  rule?: boolean;
 }
 
 interface TeamActionMenuProps<A extends string> {
@@ -243,6 +246,7 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
                     {item.section}
                   </div>
                 )}
+                {item.rule && at > 0 && <div className="squad-menu-rule" role="separator" />}
                 <button
                   type="button"
                   role="menuitem"

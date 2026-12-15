@@ -3097,6 +3097,14 @@ export const ptPT: Strings = {
     },
     moreActions: "Mais ações",
     moreActionsTitle: "As ações sobre a equipa toda, uma de cada vez",
+    chooseButtons: "Escolher botões…",
+    chooseButtonsTitle: "Que ações ficam como botões na linha",
+    buttonsDialog: {
+      title: "Botões da linha",
+      note: "Uma ação marcada é um botão; as outras ficam em Mais ações.",
+      reset: "Repor",
+      close: "Fechar",
+    },
     destroyDialog: {
       title: "Destruir esta equipa?",
       doesHeading: "Para todos os jogadores da lista, inclusive os emprestados",

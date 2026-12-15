@@ -1,10 +1,11 @@
 // The Squad tab of a club's profile: the players of each of its teams with the values a squad screen shows, the actions
 // on a whole team (Team at its best, Destroy after a question, and the single actions in a menu: heal everyone, lift
-// every ban, give everyone the best morale, rest everyone and more), the boxes that freeze the whole team, and the
-// captains. What it writes is logged like any change, and undone from the Changes view, or at once from the line under
-// the buttons. A player's name opens his profile over the squad, which stays as it was behind it.
+// every ban, give everyone the best morale, rest everyone and more; the user picks which of them are buttons), the
+// boxes that freeze the whole team, and the captains. What it writes is logged like any change, and undone from the
+// Changes view, or at once from the line under the buttons. A player's name opens his profile over the squad, which
+// stays as it was behind it.
 
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { Ability } from "./Ability";
 import { BatchTraitsDialog } from "./BatchTraitsDialog";
 import { CaptainMenu } from "./CaptainMenu";
@@ -46,7 +47,9 @@ import { AbilityChange, useEarlierAbilities } from "./PlayerProgress";
 import type { Loaded, PanelIds } from "./ProfileParts";
 import { SkeletonRows } from "./Skeleton";
 import { SortHeader } from "./SortHeader";
-import { TeamActionMenu, type MenuAction, type MenuItemAction } from "./TeamActionMenu";
+import { TeamActionMenu, type MenuAction } from "./TeamActionMenu";
+import { TeamButtonsDialog } from "./TeamButtonsDialog";
+import { useTeamButtons, type TeamButton } from "./teamButtons";
 import type {
   BatchUndo,
   CaptainRole,
@@ -248,12 +251,14 @@ export interface OverviewTools {
 export function SquadTab({ clubUid, clubName, version, panel, label, overview }: SquadTabProps) {
   const { editable, onEdited } = useContext(EditorContext);
   const loaded = useSquads(clubUid, version);
-  // The team Destroy's question is up for, and the button that asked it, which takes focus back.
+  // The team Destroy's question is up for.
   const [destroying, setDestroying] = useState<ClubTeam | null>(null);
-  const destroyButton = useRef<HTMLButtonElement>(null);
   const wasDestroying = useRef(false);
-  // The More actions button, whose menu opens Set tactics and Batch traits: it takes focus back once either is closed.
+  // The actions' buttons in the row, and the More actions button, whose menu holds the others: a dialog an action
+  // opened gives focus back to its button, or to More actions where the action is in the menu.
+  const actionButtons = useRef(new Map<TeamButton, HTMLButtonElement>());
   const moreButton = useRef<HTMLButtonElement>(null);
+  const focusBack = (action: TeamButton) => (actionButtons.current.get(action) ?? moreButton.current)?.focus();
   // Whether the Batch traits dialog is up.
   const [batchTraitsOpen, setBatchTraitsOpen] = useState(false);
   const wasBatchTraitsOpen = useRef(false);
@@ -320,23 +325,23 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
   // So does Destroy's question, to its button, whichever the answer.
   useEffect(() => {
     if (wasDestroying.current && destroying === null) {
-      destroyButton.current?.focus();
+      focusBack("destroy");
     }
     wasDestroying.current = destroying !== null;
   }, [destroying]);
 
-  // And so does the Batch traits dialog, to More actions, whether it applied or was closed.
+  // And so does the Batch traits dialog, to its button or More actions, whether it applied or was closed.
   useEffect(() => {
     if (wasBatchTraitsOpen.current && !batchTraitsOpen) {
-      moreButton.current?.focus();
+      focusBack("batchTraits");
     }
     wasBatchTraitsOpen.current = batchTraitsOpen;
   }, [batchTraitsOpen]);
 
-  // And the Set tactics dialog, to More actions too.
+  // And the Set tactics dialog too.
   useEffect(() => {
     if (wasTactics.current && tacticsTeam === null) {
-      moreButton.current?.focus();
+      focusBack("setTactics");
     }
     wasTactics.current = tacticsTeam !== null;
   }, [tacticsTeam]);
@@ -568,7 +573,7 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
               onAction={(action) => void act(team, action)}
               onTactics={() => setTacticsTeam(team)}
               onDestroy={() => setDestroying(team)}
-              destroyRef={destroyButton}
+              buttonsRef={actionButtons}
               onBatchTraits={() => setBatchTraitsOpen(true)}
               moreRef={moreButton}
             />
@@ -791,21 +796,27 @@ interface TeamActionsProps {
   onTactics: () => void;
   /** Destroy asks first: this opens its question. */
   onDestroy: () => void;
-  /** The Destroy button, which takes focus back once the question is answered. */
-  destroyRef: Ref<HTMLButtonElement>;
+  /** The actions' buttons in the row, by action: the one that opened a dialog takes focus back once it is closed. */
+  buttonsRef: RefObject<Map<TeamButton, HTMLButtonElement>>;
   /** Opens the batch traits dialog for the shown team. */
   onBatchTraits: () => void;
-  /** The More actions button, whose menu opens Set tactics and Batch traits, which takes focus back once they close. */
-  moreRef: Ref<HTMLButtonElement>;
+  /**
+   * The More actions button, which takes focus back once a dialog one of its items opened is closed: Set tactics, Batch
+   * traits or Destroy's question where they are not buttons, and Choose buttons.
+   */
+  moreRef: RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * Team at its best (Heal all, Inspire all, Refresh all, Max cohesion and Max tactics in one go), the More actions menu
  * with each action on its own (those five, Lift bans and Max attributes), then Set tactics and Batch traits, which open
- * their dialogs, and Destroy in red, for the shown team: three buttons, which fit one line in every language. Heal all
- * and Lift bans say how many players are injured or banned and wait until somebody is, Max cohesion until somebody's
- * cohesion can be read and Max tactics and Set tactics until somebody's familiarity with the tactic can; every one
- * waits while the game cannot be written to, and says why.
+ * their dialogs, and Destroy in red, for the shown team: three buttons by the app's own choice, which fit one line in
+ * every language. The user picks which actions are buttons with Choose buttons at the end of the menu (see
+ * `teamButtons.ts`): those stand in the row in the dialog's order, Destroy after More actions as ever, and the row
+ * wraps when they are more than a line holds; the menu keeps the others. Heal all and Lift bans say how many players
+ * are injured or banned and wait until somebody is, Max cohesion until somebody's cohesion can be read and Max tactics
+ * and Set tactics until somebody's familiarity with the tactic can; every one waits while the game cannot be written
+ * to, and says why, as a button or as an item of the menu.
  */
 function TeamActions({
   team,
@@ -814,11 +825,21 @@ function TeamActions({
   onAction,
   onTactics,
   onDestroy,
-  destroyRef,
+  buttonsRef,
   onBatchTraits,
   moreRef,
 }: TeamActionsProps) {
   const { readOnlyNote } = useContext(EditorContext);
+  const chosen = useTeamButtons();
+  // Whether the Choose buttons dialog is up; once it closes, focus goes back to More actions, which opened it.
+  const [choosing, setChoosing] = useState(false);
+  const wasChoosing = useRef(false);
+  useEffect(() => {
+    if (wasChoosing.current && !choosing) {
+      moreRef.current?.focus();
+    }
+    wasChoosing.current = choosing;
+  }, [choosing, moreRef]);
   const injured = team.players.filter((player) => player.injuries > 0).length;
   const banned = team.players.filter((player) => player.bans > 0).length;
   // Those whose cohesion with the club the editor can read, and so set.
@@ -828,13 +849,15 @@ function TeamActions({
   const empty = team.players.length === 0;
   // What a button's hover text says: why it waits, or else what it does.
   const hover = (does: string, waiting: string | null) => (!editable ? readOnlyNote : (waiting ?? does));
-  const single = (action: MenuItemAction, label: string, does: string, waiting: string | null): MenuAction => ({
+  const single = (action: TeamButton, label: string, does: string, waiting: string | null): MenuAction<TeamButton> => ({
     action,
     label,
     title: hover(does, waiting),
     waiting: !editable || waiting !== null,
   });
-  const singles = [
+  // Every action, in the order of `TEAM_BUTTONS`.
+  const actions: MenuAction<TeamButton>[] = [
+    single("atItsBest", text.atItsBest, text.atItsBestTitle, empty ? text.empty : null),
     single("heal", text.healAll(injured), text.healAllTitle, injured === 0 ? text.healNone : null),
     single("liftBans", text.liftAll(banned), text.liftAllTitle, banned === 0 ? text.liftNone : null),
     single("inspire", text.inspireAll, text.inspireAllTitle, empty ? text.empty : null),
@@ -847,37 +870,67 @@ function TeamActions({
       dialog: true,
     },
     { ...single("batchTraits", text.batchTraits, text.batchTraitsTitle, empty ? text.empty : null), dialog: true },
+    // Destroy asks first, as a button and as an item of the menu.
+    { ...single("destroy", text.destroy, text.destroyTitle, empty ? text.empty : null), dialog: true },
   ];
-  const pick = (action: MenuItemAction) => {
-    if (action === "setTactics") {
-      onTactics();
-    } else if (action === "batchTraits") {
-      onBatchTraits();
-    } else {
-      onAction(action);
+  const buttons = actions.filter((item) => chosen.includes(item.action));
+  const destroy = buttons.find((item) => item.action === "destroy");
+  const menu: MenuAction<TeamButton | "chooseButtons">[] = [
+    ...actions.filter((item) => !chosen.includes(item.action)),
+    {
+      action: "chooseButtons",
+      label: text.chooseButtons,
+      title: text.chooseButtonsTitle,
+      waiting: false,
+      dialog: true,
+      rule: true,
+    },
+  ];
+  const pick = (action: TeamButton | "chooseButtons") => {
+    switch (action) {
+      case "setTactics":
+        onTactics();
+        break;
+      case "batchTraits":
+        onBatchTraits();
+        break;
+      case "destroy":
+        onDestroy();
+        break;
+      case "chooseButtons":
+        setChoosing(true);
+        break;
+      default:
+        onAction(action);
     }
   };
+  // A button is kept by its action, for focus to come back to it once the dialog it opened is closed (see `SquadTab`).
+  const button = (item: MenuAction<TeamButton>) => (
+    <ActionButton
+      key={item.action}
+      ref={(node: HTMLButtonElement | null) => {
+        if (node) {
+          buttonsRef.current.set(item.action, node);
+        } else {
+          buttonsRef.current.delete(item.action);
+        }
+      }}
+      className={item.action === "destroy" ? "destroy" : undefined}
+      dialog={item.dialog}
+      label={item.label}
+      title={item.title}
+      waiting={item.waiting}
+      busy={busy}
+      onPress={() => pick(item.action)}
+    />
+  );
 
   return (
     <div className="squad-buttons" role="group" aria-label={text.actionsLabel}>
-      <ActionButton
-        label={text.atItsBest}
-        title={hover(text.atItsBestTitle, empty ? text.empty : null)}
-        waiting={!editable || empty}
-        busy={busy}
-        onPress={() => onAction("atItsBest")}
-      />
-      <TeamActionMenu actions={singles} editable={editable} busy={busy} onPick={pick} buttonRef={moreRef} />
-      <ActionButton
-        ref={destroyRef}
-        className="destroy"
-        dialog
-        label={text.destroy}
-        title={hover(text.destroyTitle, empty ? text.empty : null)}
-        waiting={!editable || empty}
-        busy={busy}
-        onPress={onDestroy}
-      />
+      {buttons.filter((item) => item !== destroy).map(button)}
+      <TeamActionMenu actions={menu} editable={editable} busy={busy} onPick={pick} buttonRef={moreRef} />
+      {destroy && button(destroy)}
+      {choosing && <TeamButtonsDialog onClose={() => setChoosing(false)} />}
     </div>
   );
 }

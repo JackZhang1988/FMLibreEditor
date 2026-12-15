@@ -406,5 +406,11 @@ of the B club. That is the shape of a loan, but the club lists the B club's team
 Checked on Windows, Game Pass 0.9.2667.0, 3 to 5 September 2033: Aitor (2002106581), Real Madrid Castilla, arranged
 to Sevilla F.C. for £2,000,000 on 3 September, for the 4th. On the 5th he is Sevilla's: his contract was signed on
 4 September 2033, Castilla's list no longer holds him and Sevilla's does; the game's own Transfer History of Sevilla
-lists him among Transfers In, from "CAS", at €2.3M. Not checked: Steam, macOS, a loan arranged for a B team's player,
-a save and load after the move.
+lists him among Transfers In, from "CAS", at €2.3M.
+
+Checked on macOS, Steam build 27154886 (Apple silicon), 18 to 19 July 2027: Sergio Mestre (2000164447), R. Madrid B,
+arranged to Sevilla for £2,000,000 on 18 July, for the 19th. On the 19th he is Sevilla's: his contract was signed on
+19 July 2027, his last club is R. Madrid B, R. Madrid B's list no longer holds him and Sevilla's does, and the game
+holds no loan for him.
+
+Not checked: Steam on Windows, a loan arranged for a B team's player, a save and load after the move.

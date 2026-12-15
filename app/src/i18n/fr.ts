@@ -1086,14 +1086,11 @@ export const fr: Strings = {
     nav: "Joueurs",
     count: (total) => playerCount(total),
     search: "Rechercher des joueurs par nom ou UID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = playerCount(total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · les ${shown} premiers par niveau actuel`
-        : `${count} · les ${shown} premiers par ${sorted.by}, ordre ${sorted.ascending ? "croissant" : "décroissant"}`;
+        ? `${count} · triés par niveau actuel`
+        : `${count} · triés par ${sorted.by}, ordre ${sorted.ascending ? "croissant" : "décroissant"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1226,14 +1223,11 @@ export const fr: Strings = {
     nav: "Staff",
     count: (total) => counted(total, "membre du staff", "membres du staff"),
     search: "Rechercher le staff par nom ou ID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = counted(total, "membre du staff", "membres du staff");
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · les ${shown} premiers par niveau actuel`
-        : `${count} · les ${shown} premiers par ${sorted.by}, ordre ${sorted.ascending ? "croissant" : "décroissant"}`;
+        ? `${count} · triés par niveau actuel`
+        : `${count} · triés par ${sorted.by}, ordre ${sorted.ascending ? "croissant" : "décroissant"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1481,10 +1475,7 @@ export const fr: Strings = {
     nav: "Clubs",
     count: (total) => counted(total, "club", "clubs"),
     search: "Rechercher des clubs par nom ou UID",
-    summary: (total, shown) =>
-      total > shown
-        ? `${counted(total, "club", "clubs")} · les ${shown} premiers par réputation`
-        : counted(total, "club", "clubs"),
+    summary: (total) => `${counted(total, "club", "clubs")} · triés par réputation`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Aucun club ne correspond à ce filtre." : "Aucun club trouvé.";
@@ -1523,8 +1514,7 @@ export const fr: Strings = {
     nav: "Sélections",
     switchLabel: "Clubs ou sélections",
     search: "Rechercher des sélections par nom, code ou UID",
-    summary: (total, shown) =>
-      total > shown ? `Sélections\u00a0: ${format(total)} · les ${shown} premières par réputation` : `Sélections\u00a0: ${format(total)}`,
+    summary: (total) => `Sélections\u00a0: ${format(total)} · triées par réputation`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

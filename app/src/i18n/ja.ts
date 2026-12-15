@@ -974,14 +974,11 @@ export const ja: Strings = {
     nav: "選手",
     count: (total: number) => `選手${format(total)}人`,
     search: "名前またはUIDで選手を検索",
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `選手${format(total)}人`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 現在能力の上位${shown}人を表示`
-        : `${count} · ${sorted.by}の${sorted.ascending ? "昇順" : "降順"}で先頭${shown}人を表示`;
+        ? `${count} · 現在能力順`
+        : `${count} · ${sorted.by}の${sorted.ascending ? "昇順" : "降順"}`;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1113,14 +1110,11 @@ export const ja: Strings = {
     nav: "スタッフ",
     count: (total: number) => `スタッフ${format(total)}人`,
     search: "名前またはIDでスタッフを検索",
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `スタッフ${format(total)}人`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 現在能力の上位${shown}人を表示`
-        : `${count} · ${sorted.by}の${sorted.ascending ? "昇順" : "降順"}で先頭${shown}人を表示`;
+        ? `${count} · 現在能力順`
+        : `${count} · ${sorted.by}の${sorted.ascending ? "昇順" : "降順"}`;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1359,8 +1353,7 @@ export const ja: Strings = {
     nav: "クラブ",
     count: (total: number) => `${format(total)}クラブ`,
     search: "名前またはUIDでクラブを検索",
-    summary: (total: number, shown: number) =>
-      total > shown ? `${format(total)}クラブ · 評価の上位${shown}クラブを表示` : `${format(total)}クラブ`,
+    summary: (total: number) => `${format(total)}クラブ · 評価順`,
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
         return filtered ? "このフィルターに一致するクラブはありません。" : "クラブが見つかりません。";
@@ -1399,8 +1392,7 @@ export const ja: Strings = {
     nav: "代表チーム",
     switchLabel: "クラブまたは代表チーム",
     search: "名前、コード、UIDで代表チームを検索",
-    summary: (total: number, shown: number) =>
-      total > shown ? `代表チーム：${format(total)} · 評価の上位${shown}チームを表示` : `代表チーム：${format(total)}`,
+    summary: (total: number) => `代表チーム：${format(total)} · 評価順`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {

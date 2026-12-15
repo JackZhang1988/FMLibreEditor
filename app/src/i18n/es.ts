@@ -996,14 +996,11 @@ export const es: Strings = {
     nav: "Jugadores",
     count: (total) => entityCount("player", total),
     search: "Buscar jugadores por nombre o UID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = entityCount("player", total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · se muestran los ${shown} mejores por habilidad actual`
-        : `${count} · se muestran los ${shown} primeros por ${sorted.by}, en orden ` +
+        ? `${count} · ordenados por habilidad actual`
+        : `${count} · ordenados por ${sorted.by}, en orden ` +
             (sorted.ascending ? "ascendente" : "descendente");
     },
     empty: (query, filtered) => {
@@ -1137,14 +1134,11 @@ export const es: Strings = {
     nav: "Personal",
     count: (total) => entityCount("staff", total),
     search: "Buscar personal por nombre o ID",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = entityCount("staff", total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · se muestran los ${shown} mejores por habilidad actual`
-        : `${count} · se muestran los ${shown} primeros por ${sorted.by}, en orden ` +
+        ? `${count} · ordenados por habilidad actual`
+        : `${count} · ordenados por ${sorted.by}, en orden ` +
             (sorted.ascending ? "ascendente" : "descendente");
     },
     empty: (query, filtered) => {
@@ -1389,10 +1383,7 @@ export const es: Strings = {
     nav: "Clubes",
     count: (total) => entityCount("club", total),
     search: "Buscar clubes por nombre o UID",
-    summary: (total, shown) =>
-      total > shown
-        ? `${entityCount("club", total)} · se muestran los ${shown} primeros por reputación`
-        : entityCount("club", total),
+    summary: (total) => `${entityCount("club", total)} · ordenados por reputación`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Ningún club coincide con este filtro." : "No se han encontrado clubes.";
@@ -1431,8 +1422,7 @@ export const es: Strings = {
     nav: "Selecciones",
     switchLabel: "Clubes o selecciones",
     search: "Buscar selecciones por nombre, código o UID",
-    summary: (total, shown) =>
-      total > shown ? `Selecciones: ${format(total)} · se muestran las ${shown} primeras por reputación` : `Selecciones: ${format(total)}`,
+    summary: (total) => `Selecciones: ${format(total)} · ordenadas por reputación`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

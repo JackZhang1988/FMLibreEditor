@@ -77,13 +77,13 @@ export const ClubBrowser = memo(ClubBrowserView);
 function ClubCells({ club: c }: { club: ClubSummary }) {
   return (
     <>
-      <td className="col-name" title={c.name}>
+      {/* A row is one line: the hover text has the short name. */}
+      <td className="col-name" title={c.shortName && c.shortName !== c.name ? `${c.name}\n${c.shortName}` : c.name}>
         <WithPicture picture={<ClubLogo uid={c.uid} name={c.name} size={PICTURE_SIZE.clubRowLogo} />}>
           <div className="name">
             <span className="name-text">{c.name}</span>
             {c.women && <span className="tag women">{clubListText.women}</span>}
           </div>
-          {c.shortName && c.shortName !== c.name && <div className="sub">{c.shortName}</div>}
         </WithPicture>
       </td>
       {/* The hover text has what a long nation or league is cut to. */}

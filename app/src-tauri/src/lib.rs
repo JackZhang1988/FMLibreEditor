@@ -218,6 +218,11 @@ struct Connection {
     /// with that day: none where they cannot be read. Read again on another day, as the game arranges matches as it
     /// goes on.
     fixtures: Option<(FmDate, Option<Fixtures>)>,
+    /// How many changes this connection has written to the game or undone: an order a list's search kept before may be
+    /// wrong once this has moved on. The data read again makes a new connection, which keeps no orders.
+    writes: u64,
+    /// The order of each list's last search, by its command (see `KeptOrder`).
+    orders: BTreeMap<&'static str, KeptOrder>,
     /// How long reading the game took when the app connected or read it again, in milliseconds.
     load_ms: u128,
 }
@@ -1181,6 +1186,8 @@ impl Connection {
             rules: None,
             boosts_over: Vec::new(),
             fixtures: None,
+            writes: 0,
+            orders: BTreeMap::new(),
             load_ms: 0,
         };
         // The game has loaded a save since the log's own changes were written: it says so, or, where it cannot, the
@@ -2593,6 +2600,14 @@ impl Connection {
         }
     }
 
+    /// Keeps `kept`, the order the last search of the list behind `command` put its rows in, for its next pages (see
+    /// `page`), which took it from `orders`.
+    fn keep_order(&mut self, command: &'static str, kept: Option<KeptOrder>) {
+        if let Some(kept) = kept {
+            self.orders.insert(command, kept);
+        }
+    }
+
     /// The players, staff or clubs a search and its filter select, as edit targets with names.
     fn select(&mut self, entity: Entity, query: &str, filters: Filters) -> Vec<(Target, String)> {
         match entity {
@@ -2658,6 +2673,7 @@ impl Connection {
     fn push_log(&mut self, logged: LoggedChange) -> LoggedChange {
         self.history.add(&HistoryLine::Change(Box::new(StoredChange::of(&logged, &self.history.session))));
         self.log.push(logged.clone());
+        self.writes += 1;
         logged
     }
 
@@ -3913,6 +3929,7 @@ impl Connection {
         let logged = self.log.iter_mut().find(|logged| logged.id == id).expect("in the log");
         logged.undone_at = Some(at);
         let logged = logged.clone();
+        self.writes += 1;
         let StoredKey { session, id } = self.history.key(&logged);
         self.history.add(&HistoryLine::Undone { session, id, at });
         logged
@@ -5262,18 +5279,66 @@ struct Page<T> {
     rows: Vec<T>,
 }
 
-/// Searches `index`, keeps the hits `keep` accepts and returns at most `limit` of them.
+/// The most rows a page asked for from an `offset` has: a list asks for the rows it scrolls to, a page at a time.
+const MOST_PAGE_ROWS: usize = 500;
+
+/// The order a list's last search put its rows in, kept so that the pages it scrolls to are cut from it instead of
+/// searching again.
+struct KeptOrder {
+    /// The query and the other arguments the search was asked with, written out: a request with others searches again.
+    asked: String,
+    /// The connection's writes and the searched index's changes when it searched (see `Connection::writes` and
+    /// `SearchIndex::changes`): once either has moved on, the rows may be in another order, or no longer selected.
+    stamp: (u64, u64),
+    /// The UIDs of every row the search and its filter selected, in order.
+    uids: Vec<u32>,
+}
+
+/// What a list asks of its search besides the query and the filter: where its page starts, how long it is, and the
+/// arguments and the moment it is asked at, which tell whether the order kept from its last search is still right.
+struct PageAsk {
+    /// The first row to answer with; none for a search that answers from the top and never from a kept order.
+    offset: Option<usize>,
+    limit: usize,
+    /// The query and the other arguments, written out (see `KeptOrder::asked`).
+    asked: String,
+    stamp: (u64, u64),
+}
+
+impl PageAsk {
+    /// A page from `offset` of the search for `query` with the other arguments `args`, asked at `stamp`.
+    fn new(offset: Option<usize>, limit: usize, query: &str, args: impl std::fmt::Debug, stamp: (u64, u64)) -> Self {
+        Self { offset, limit, asked: format!("{query:?} {args:?}"), stamp }
+    }
+}
+
+/// Searches `index`, keeps the hits `keep` accepts and returns at most `limit` of them from the offset on (at most
+/// `MOST_PAGE_ROWS` when an offset is asked for). Asked with an offset and the arguments and stamp of the order in
+/// `kept`, it answers from that order instead, leaving out a row that is gone; whatever searches keeps its order there.
 fn page<T: Listed + Clone>(
+    kept: &mut Option<KeptOrder>,
+    ask: PageAsk,
     index: &SearchIndex<T>,
     query: &str,
-    limit: usize,
     keep: impl Fn(&T) -> bool,
     sort: impl FnOnce(&mut Vec<&T>),
 ) -> Page<T> {
+    let (offset, limit) = match ask.offset {
+        Some(offset) => (offset, ask.limit.min(MOST_PAGE_ROWS)),
+        None => (0, ask.limit),
+    };
+    if let Some(order) = kept.as_ref().filter(|order| order.asked == ask.asked && order.stamp == ask.stamp)
+        && ask.offset.is_some()
+    {
+        let rows = order.uids.iter().skip(offset).take(limit).filter_map(|&uid| index.get(uid).cloned()).collect();
+        return Page { total: order.uids.len(), rows };
+    }
     let mut hits = index.search(query);
     hits.retain(|item| keep(item));
     sort(&mut hits);
-    Page { total: hits.len(), rows: hits.into_iter().take(limit).cloned().collect() }
+    let rows = hits.iter().skip(offset).take(limit).map(|&item| item.clone()).collect();
+    *kept = Some(KeptOrder { asked: ask.asked, stamp: ask.stamp, uids: hits.iter().map(|item| item.uid()).collect() });
+    Page { total: hits.len(), rows }
 }
 
 /// What a command reports when it fails: a code the window says in its own language, the
@@ -5529,13 +5594,15 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
     .await?
 }
 
-/// Players matching `query`, highest current ability first; at most `limit` rows. Off the window's thread, as a
-/// search is asked while typing: a record being taken in the background must not hold the window up while it waits.
+/// Players matching `query`, highest current ability first; at most `limit` rows from `offset` on (see `page`). Off the
+/// window's thread, as a search is asked while typing: a record being taken in the background must not hold the window
+/// up while it waits.
 #[tauri::command]
 async fn search_players(
     app: tauri::AppHandle,
     query: String,
     limit: usize,
+    offset: Option<usize>,
     filter: Option<PlayerListFilter>,
     order: Option<PlayerOrder>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
@@ -5545,60 +5612,76 @@ async fn search_players(
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
         connection.prepare_player_filter(&mut filter);
-        Ok(page(
+        let ask =
+            PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.players.changes()));
+        let mut kept = connection.orders.remove("search_players");
+        let found = page(
+            &mut kept,
+            ask,
             &connection.players,
             &query,
-            limit,
             |p| filter.matches(p),
             |hits| {
                 if let Some(order) = order {
                     sort_players(hits, order);
                 }
             },
-        ))
+        );
+        connection.keep_order("search_players", kept);
+        Ok(found)
     })
     .await?
 }
 
 /// Staff matching `query`, the human manager first, then by current ability, unless `order` sorts them otherwise; at
-/// most `limit` rows. Off the window's thread, as in `search_players`.
+/// most `limit` rows from `offset` on (see `page`). Off the window's thread, as in `search_players`.
 #[tauri::command]
 async fn search_staff(
     app: tauri::AppHandle,
     query: String,
     limit: usize,
+    offset: Option<usize>,
     filter: Option<StaffFilter>,
     order: Option<StaffOrder>,
 ) -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.lock()?;
-        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let mut guard = state.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
         let filter = filter.unwrap_or_default();
-        Ok(page(
+        let ask =
+            PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.staff.changes()));
+        let mut kept = connection.orders.remove("search_staff");
+        let found = page(
+            &mut kept,
+            ask,
             &connection.staff,
             &query,
-            limit,
             |s| filter.matches(s),
             |hits| {
                 if let Some(order) = order {
                     sort_staff(hits, order);
                 }
             },
-        ))
+        );
+        connection.keep_order("search_staff", kept);
+        Ok(found)
     })
     .await?
 }
 
-/// Clubs matching `query`, highest reputation first; at most `limit` rows. `kind_of` keeps to the clubs of the same kind
-/// as the club with that UID, men's or women's: those its players and staff can move to. `kind_of_player` does the same
-/// for the player with that UID, for one with no club: the clubs a free agent can sign for; `kind_of_staff` for the
-/// member of staff with that id, for one with no club. Off the window's thread, as in `search_players`.
+/// Clubs matching `query`, highest reputation first; at most `limit` rows from `offset` on (see `page`). `kind_of`
+/// keeps to the clubs of the same kind as the club with that UID, men's or women's: those its players and staff can
+/// move to. `kind_of_player` does the same for the player with that UID, for one with no club: the clubs a free agent
+/// can sign for; `kind_of_staff` for the member of staff with that id, for one with no club. Off the window's thread,
+/// as in `search_players`.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn search_clubs(
     app: tauri::AppHandle,
     query: String,
     limit: usize,
+    offset: Option<usize>,
     filter: Option<ClubFilter>,
     kind_of: Option<u32>,
     kind_of_player: Option<u32>,
@@ -5606,8 +5689,8 @@ async fn search_clubs(
 ) -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::ClubSummary>, Failure> {
         let state = app.state::<AppState>();
-        let guard = state.lock()?;
-        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        let mut guard = state.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
         if let Some(club) = kind_of.and_then(|uid| connection.clubs.get(uid)) {
             filter.women = Some(club.women);
@@ -5619,7 +5702,11 @@ async fn search_clubs(
         if let Some(woman) = kind_of_staff.and_then(|uid| connection.staff.get(uid)).and_then(|member| member.woman) {
             filter.women = Some(woman);
         }
-        Ok(page(&connection.clubs, &query, limit, |c| filter.matches(c), |_| {}))
+        let ask = PageAsk::new(offset, limit, &query, &filter, (connection.writes, connection.clubs.changes()));
+        let mut kept = connection.orders.remove("search_clubs");
+        let found = page(&mut kept, ask, &connection.clubs, &query, |c| filter.matches(c), |_| {});
+        connection.keep_order("search_clubs", kept);
+        Ok(found)
     })
     .await?
 }
@@ -6273,19 +6360,24 @@ struct NationalStatus {
     teams: usize,
 }
 
-/// Nations' national teams matching `query` (a name or a code), the best known first; at most `limit` rows. `women`
-/// keeps to the men's or the women's teams.
+/// Nations' national teams matching `query` (a name or a code), the best known first; at most `limit` rows from
+/// `offset` on (see `page`). `women` keeps to the men's or the women's teams.
 #[tauri::command(async)]
 fn search_national_teams(
     state: State<'_, AppState>,
     query: String,
     limit: usize,
+    offset: Option<usize>,
     women: Option<bool>,
 ) -> Result<Page<NationalTeamSummary>, Failure> {
-    let guard = state.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let mut kept = connection.orders.remove("search_national_teams");
     let nationals = national_teams_of(connection)?;
-    Ok(page(nationals, &query, limit, |team| women.is_none_or(|women| team.women == women), |_| {}))
+    let ask = PageAsk::new(offset, limit, &query, women, (connection.writes, nationals.changes()));
+    let found = page(&mut kept, ask, nationals, &query, |team| women.is_none_or(|women| team.women == women), |_| {});
+    connection.keep_order("search_national_teams", kept);
+    Ok(found)
 }
 
 /// The nations' index, or the failure that says this build has none.
@@ -9265,6 +9357,88 @@ mod tests {
             }
         }
         assert_eq!(on_window, ["restart_app"]);
+    }
+
+    /// A row of a list in the tests of `page`: the higher its UID, the earlier it comes.
+    #[derive(Clone, Debug, PartialEq)]
+    struct Row(u32);
+
+    impl Listed for Row {
+        fn uid(&self) -> u32 {
+            self.0
+        }
+        fn names(&self) -> String {
+            format!("row {}", self.0)
+        }
+        fn display_name(&self) -> &str {
+            "row"
+        }
+        fn rank(&self) -> i32 {
+            self.0 as i32
+        }
+    }
+
+    /// The rows 1 to `count`, which a search lists from `count` down.
+    fn rows(count: u32) -> SearchIndex<Row> {
+        SearchIndex::new((1..=count).map(Row).collect())
+    }
+
+    #[test]
+    fn a_page_starts_at_its_offset_and_a_long_one_is_cut_only_when_one_is_asked_for() {
+        let index = rows(10);
+        let ask = |offset, limit| PageAsk::new(offset, limit, "", (), (0, 0));
+        let found = page(&mut None, ask(Some(3), 2), &index, "", |_| true, |_| {});
+        assert_eq!((found.total, found.rows), (10, vec![Row(7), Row(6)]));
+        let found = page(&mut None, ask(Some(9), 5), &index, "", |_| true, |_| {});
+        assert_eq!((found.total, found.rows), (10, vec![Row(1)]));
+        let found = page(&mut None, ask(Some(10), 5), &index, "", |_| true, |_| {});
+        assert_eq!((found.total, found.rows), (10, vec![]));
+        // The filter and the order count before the offset.
+        let found = page(&mut None, ask(Some(1), 2), &index, "", |row| row.0 % 2 == 0, |hits| hits.reverse());
+        assert_eq!((found.total, found.rows), (5, vec![Row(4), Row(6)]));
+        // Without an offset, a search answers as it did before there were offsets.
+        let index = rows(700);
+        assert_eq!(page(&mut None, ask(None, 1000), &index, "", |_| true, |_| {}).rows.len(), 700);
+        assert_eq!(page(&mut None, ask(Some(0), 1000), &index, "", |_| true, |_| {}).rows.len(), MOST_PAGE_ROWS);
+    }
+
+    #[test]
+    fn the_kept_order_answers_until_the_arguments_a_write_or_a_changed_row_make_it_stale() {
+        let mut index = rows(10);
+        let mut kept = None;
+        let ask = |offset, args: &str, writes, index: &SearchIndex<Row>| {
+            PageAsk::new(offset, 3, "", args, (writes, index.changes()))
+        };
+        let found = page(&mut kept, ask(Some(0), "a", 0, &index), &index, "", |_| true, |_| {});
+        assert_eq!(found.rows, vec![Row(10), Row(9), Row(8)]);
+        assert_eq!(kept.as_ref().map(|order| order.uids.len()), Some(10));
+
+        // The same arguments at the same moment answer from the kept order: a filter that keeps nobody is not asked.
+        let found = page(&mut kept, ask(Some(3), "a", 0, &index), &index, "", |_| false, |_| {});
+        assert_eq!((found.total, found.rows), (10, vec![Row(7), Row(6), Row(5)]));
+        // A search without an offset searches again, and so do other arguments.
+        assert_eq!(page(&mut kept, ask(None, "a", 0, &index), &index, "", |_| false, |_| {}).total, 0);
+        assert_eq!(page(&mut kept, ask(Some(0), "a", 0, &index), &index, "", |_| false, |_| {}).total, 0);
+        page(&mut kept, ask(Some(0), "a", 0, &index), &index, "", |_| true, |_| {});
+        assert_eq!(page(&mut kept, ask(Some(3), "b", 0, &index), &index, "", |_| false, |_| {}).total, 0);
+
+        // A write to the game makes it stale.
+        page(&mut kept, ask(Some(0), "a", 0, &index), &index, "", |_| true, |_| {});
+        assert_eq!(page(&mut kept, ask(Some(3), "a", 1, &index), &index, "", |_| false, |_| {}).total, 0);
+
+        // So does a row changed in the list, e.g. by an undo or the hold of a frozen value.
+        page(&mut kept, ask(Some(0), "a", 1, &index), &index, "", |_| true, |_| {});
+        assert!(index.update(4, |_| {}));
+        assert_eq!(page(&mut kept, ask(Some(3), "a", 1, &index), &index, "", |_| false, |_| {}).total, 0);
+
+        // A row that is gone is left out of the page.
+        kept = Some(KeptOrder {
+            asked: ask(None, "a", 1, &index).asked,
+            stamp: (1, index.changes()),
+            uids: vec![10, 99, 9],
+        });
+        let found = page(&mut kept, ask(Some(0), "a", 1, &index), &index, "", |_| true, |_| {});
+        assert_eq!(found.rows, vec![Row(10), Row(9)]);
     }
 
     #[test]

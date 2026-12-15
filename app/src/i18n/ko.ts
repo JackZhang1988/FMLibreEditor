@@ -1003,14 +1003,11 @@ export const ko: Strings = {
     nav: "선수",
     count: (total) => playerCount(total),
     search: "이름 또는 UID로 선수 검색",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = playerCount(total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 현재 능력 상위 ${shown}명 표시`
-        : `${count} · ${sorted.by} ${sorted.ascending ? "오름차순" : "내림차순"}으로 처음 ${shown}명 표시`;
+        ? `${count} · 현재 능력순`
+        : `${count} · ${sorted.by} ${sorted.ascending ? "오름차순" : "내림차순"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1140,14 +1137,11 @@ export const ko: Strings = {
     nav: "스태프",
     count: (total) => entityCount("staff", total),
     search: "이름 또는 ID로 스태프 검색",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = entityCount("staff", total);
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · 현재 능력 상위 ${shown}명 표시`
-        : `${count} · ${sorted.by} ${sorted.ascending ? "오름차순" : "내림차순"}으로 처음 ${shown}명 표시`;
+        ? `${count} · 현재 능력순`
+        : `${count} · ${sorted.by} ${sorted.ascending ? "오름차순" : "내림차순"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1382,10 +1376,7 @@ export const ko: Strings = {
     nav: "구단",
     count: (total) => entityCount("club", total),
     search: "이름 또는 UID로 구단 검색",
-    summary: (total, shown) =>
-      total > shown
-        ? `${entityCount("club", total)} · 명성 상위 ${shown}개 표시`
-        : entityCount("club", total),
+    summary: (total) => `${entityCount("club", total)} · 명성순`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "이 필터에 맞는 구단이 없습니다." : "구단을 찾지 못했습니다.";
@@ -1422,8 +1413,7 @@ export const ko: Strings = {
     nav: "국가대표",
     switchLabel: "구단 또는 국가대표",
     search: "이름, 코드 또는 UID로 국가대표 검색",
-    summary: (total, shown) =>
-      total > shown ? `국가대표: ${format(total)} · 명성 상위 ${shown}개 표시` : `국가대표: ${format(total)}`,
+    summary: (total) => `국가대표: ${format(total)} · 명성순`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

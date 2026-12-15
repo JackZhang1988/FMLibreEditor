@@ -398,10 +398,15 @@ export async function run({ app, report, probe }) {
   await app.waitFor(`[...${BAR}.querySelectorAll(".league-select option")].some((o) => o.value === ${option})`,
     `${club.league} among the leagues offered`);
   await app.setInput(`${BAR}.querySelector(".league-select")`, String(club.leagueUid));
-  const shown = Math.min(byLeague.total, 200);
-  await app.waitFor(`${ROWS}.length === ${shown} && ${ROWS}.every((tr) => tr.querySelector(".col-league")?.title === ${JSON.stringify(club.league)})`,
-    `the ${shown} clubs of ${club.league}`, 20000);
-  report.check("the list shows that league's clubs of that nation", true, `${shown} rows`);
+  // The list draws as many rows as fit in its box; its summary has how many there are.
+  const total = byLeague.total;
+  const summary = `(${VIS}(".toolbar .count")?.textContent ?? "")`;
+  const counted = `Number((${summary}.match(/\\d[\\d,.\\s\\u00a0\\u202f]*/)?.[0] ?? "").replace(/\\D/g, ""))`;
+  await app.waitFor(`${ROWS}.length > 0 && ${ROWS}.length <= ${total} && ${counted} === ${total}
+    && ${ROWS}.every((tr) => tr.querySelector(".col-league")?.title === ${JSON.stringify(club.league)})`,
+    `the ${total} clubs of ${club.league}`, 20000);
+  report.check("the list shows that league's clubs of that nation", true,
+    `${await app.js(`${ROWS}.length`)} rows of ${total}: ${await app.js(summary)}`);
   const count = await app.js(`${BAR}.querySelector(".filter-count")?.textContent`);
   report.check("the filter button counts two filters", count === "2", String(count));
   await app.shot("clubs");

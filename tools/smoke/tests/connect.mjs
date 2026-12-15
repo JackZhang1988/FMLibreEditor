@@ -50,6 +50,7 @@ export async function run({ app, report, connection: c }) {
   await app.shot("connect-player");
   await app.press("Escape");
   await sleep(300);
+  await wholeList(app, report, rows);
 
   // The newgens (#304), where the build's layout places the game's mark of the players it made.
   if (c.madeByGameKnown) {
@@ -91,6 +92,39 @@ export async function run({ app, report, connection: c }) {
   report.check("a club's logo opens the club", (await app.js(activeTab)) === "Clubs" && shownClub.includes(clubName),
     `${shownClub} (expected ${clubName})`);
   await app.openTab("Players");
+}
+
+/** The UIDs of the rows on show that are loaded, in order (a row whose page is still asked for has none). */
+const shownUids = (rows) => `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).filter(Boolean)`;
+
+/**
+ * Whether the rows on show are the first of `uids`, the UIDs a command answered with, in order: a list draws only the
+ * rows that fit in its box, and a new search or filter starts at the top.
+ */
+const showsFirst = (rows, uids) =>
+  `((shown) => shown.length > 0 && shown.join(",") === ${JSON.stringify(uids)}.slice(0, shown.length).join(","))(${shownUids(rows)})`;
+
+/**
+ * The players' list shows every player, not only the best: its summary says as many as the command finds, and its box
+ * scrolled to the end shows the last of them, which the command gives from the last place. Writes nothing.
+ */
+async function wholeList(app, report, rows) {
+  const { total } = await app.must("search_players", { query: "", limit: 1 });
+  const [last] = (await app.must("search_players", { query: "", limit: 1, offset: total - 1 })).rows;
+  const summary = await app.js(`${VIS}(".toolbar .count")?.textContent ?? ""`);
+  const counted = Number((summary.match(/\d[\d,.\s  ]*/)?.[0] ?? "").replace(/\D/g, ""));
+  report.check("the players' summary says how many there are", counted === total, `${summary} (${total} found)`);
+
+  const box = `${VIS}(".table-wrap")`;
+  await app.js(`(${box}.scrollTop = ${box}.scrollHeight, true)`);
+  const lastShown = `${shownUids(rows)}.at(-1)`;
+  await app.waitFor(`${lastShown} === ${JSON.stringify(String(last?.uid))}`, "the last player's row", 15000).catch(() => {});
+  const seen = await app.js(`${lastShown} ?? "none"`);
+  report.check("the players' box scrolled to its end shows the last player", seen === String(last?.uid),
+    `${seen} (expected ${last?.uid}, ${last?.name}, of ${total})`);
+  await app.shot("connect-players-end");
+  await app.js(`(${box}.scrollTop = 0, true)`);
+  await app.waitFor(`${rows}[0]?.querySelector(".col-uid")`, "the first players' rows again");
 }
 
 /**
@@ -142,11 +176,10 @@ async function newgens(app, report, c, rows) {
   }
   const select = `${bar}.querySelector(".newgens-select")`;
   await app.waitFor(select, "the Newgens select");
-  const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).join(",")`;
   for (const [choice, madeByGame] of [["only", true], ["excluded", false]]) {
-    const expected = await search({ madeByGame }, 200, `(page) => page.rows.map((p) => String(p.uid)).join(",")`);
+    const expected = await search({ madeByGame }, 200, `(page) => page.rows.map((p) => String(p.uid))`);
     await app.setInput(select, choice);
-    await app.waitFor(`${shownUids} === ${JSON.stringify(expected)}`, `the rows of newgens ${choice}`, 20000);
+    await app.waitFor(showsFirst(rows, expected), `the rows of newgens ${choice}`, 20000);
     const counted = await app.js(`${bar}.querySelector(".filter-count")?.textContent`);
     report.check(`Newgens: ${choice} shows the rows the command gives, as one filter`, counted === "1",
       `${await app.js(`${rows}.length`)} rows, ${counted} filter`);
@@ -194,7 +227,7 @@ async function wonderkids(app, report, rows) {
   const expected = await app.js(
     `window.__TAURI_INTERNALS__.invoke("search_players", ${JSON.stringify(args)}).then((page) => ({
       total: page.total,
-      uids: page.rows.map((p) => String(p.uid)).join(","),
+      uids: page.rows.map((p) => String(p.uid)),
       fit: page.rows.every((p) => p.age != null && p.age <= ${maxAge} && p.potentialAbility >= ${minPotentialAbility}),
       best: page.rows.every((p, i, all) => i === 0 || all[i - 1].potentialAbility >= p.potentialAbility),
     }))`,
@@ -203,8 +236,7 @@ async function wonderkids(app, report, rows) {
     expected.total > 0 && expected.fit && expected.best, `${expected.total} players`);
 
   await app.setInput(select, "ready:wonderkids");
-  const shownUids = `${rows}.map((tr) => tr.querySelector(".col-uid")?.textContent).join(",")`;
-  await app.waitFor(`${shownUids} === ${JSON.stringify(expected.uids)}`, "the wonderkids' rows", 20000);
+  await app.waitFor(showsFirst(rows, expected.uids), "the wonderkids' rows", 20000);
   const counted = await app.js(`${bar}.querySelector(".filter-count")?.textContent`);
   const shown = await app.js(`${select}.value`);
   const seen = `${await app.js(`${rows}.length`)} rows, ${counted} filters, ${shown} picked`;

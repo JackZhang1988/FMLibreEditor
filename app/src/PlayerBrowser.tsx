@@ -98,8 +98,8 @@ function PlayerBrowserView({
       version={version}
       active={active}
       placeholder={text.search}
-      summary={(total, shown) =>
-        text.summary(total, shown, order && { by: text.sortNames[order.by], ascending: order.ascending })
+      summary={(total) =>
+        text.summary(total, order && { by: text.sortNames[order.by], ascending: order.ascending })
       }
       empty={(query) => text.empty(query, filterCount > 0)}
       filterBar={
@@ -149,10 +149,9 @@ function PlayerBrowserView({
       }
       cells={(p) => (
         <>
-          {/* The hover text has what a long name, nation or club is cut to. */}
+          {/* A row is one line: the hover text has what a long name, nation or club is cut to, and the full name. */}
           <td className="col-name" title={p.fullName && p.fullName !== p.name ? `${p.name}\n${p.fullName}` : p.name}>
             <div className="name">{p.name}</div>
-            {p.fullName && p.fullName !== p.name && <div className="sub">{p.fullName}</div>}
           </td>
           <td className="num col-age">{p.age ?? profileText.none}</td>
           <PositionsCell positions={p.positions} />

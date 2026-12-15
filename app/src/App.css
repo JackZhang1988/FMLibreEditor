@@ -1896,8 +1896,35 @@ input::placeholder {
   white-space: nowrap;
 }
 
-.grid tbody tr:nth-child(even) td {
+/* The lists that draw only the rows in view stripe them by their place in the list instead (below). */
+.grid:where(:not(.list-grid)) tbody tr:nth-child(even) td {
   background: var(--zebra);
+}
+
+/*
+ * A list that draws only the rows in view (see `ListBrowser`): every row is one line of the same height, so that a
+ * row's place in the list says where it is. A text too long for its cell is cut short; the cell's hover has it whole.
+ * The stripes go by the row's place in the list, so that they stay put as it scrolls.
+ */
+.list-grid {
+  --list-row-height: 34px;
+}
+
+.list-grid td {
+  height: var(--list-row-height);
+  padding-block: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-grid tbody tr.even td {
+  background: var(--zebra);
+}
+
+/* A row whose page is not loaded yet: empty, and nothing to pick. */
+.list-grid tbody tr.unloaded {
+  cursor: default;
 }
 
 .grid tbody tr {
@@ -2004,13 +2031,9 @@ input::placeholder {
   }
 }
 
-/* Narrower still, as beside an open profile: one line a row. The second name goes, and names and clubs are cut
-   short (their whole text is in the cell's hover) rather than wrap or push CA and PA out of view. */
+/* Narrower still, as beside an open profile: names and clubs are cut short (their whole text is in the cell's hover)
+   rather than push CA and PA out of view. */
 @container (max-width: 560px) {
-  .player-grid .col-name .sub {
-    display: none;
-  }
-
   .player-grid :is(th, td) {
     padding-inline: 8px;
   }
@@ -2143,7 +2166,7 @@ input::placeholder {
 
 /*
  * The staff table has one more text column, so its columns drop out sooner, whether or not a
- * profile is open: Born and ID, then Nation, then Age and PA, and the text columns wrap.
+ * profile is open: Born and ID, then Nation, then Age and PA. Its text is cut short, never wrapped.
  */
 .staff-grid :is(.col-job, .col-club) {
   max-width: 16rem;
@@ -2203,10 +2226,6 @@ input::placeholder {
 @container (max-width: 680px) {
   .staff-grid :is(.col-age, .col-pa) {
     display: none;
-  }
-
-  .staff-grid :is(.col-name, .col-job, .col-club) {
-    white-space: normal;
   }
 }
 

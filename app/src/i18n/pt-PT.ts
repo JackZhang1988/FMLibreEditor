@@ -941,14 +941,11 @@ export const ptPT: Strings = {
      * The line beside the search box. `sorted` is the order a column header was clicked for, or null while the
      * list is in its default order (best current ability first); its `by` is a name from `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} jogadores`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · a mostrar os ${shown} primeiros por capacidade atual`
-        : `${count} · a mostrar os ${shown} primeiros por ${sorted.by}, ordem ${sorted.ascending ? "crescente" : "decrescente"}`;
+        ? `${count} · ordenados por capacidade atual`
+        : `${count} · ordenados por ${sorted.by}, ordem ${sorted.ascending ? "crescente" : "decrescente"}`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1107,14 +1104,11 @@ export const ptPT: Strings = {
      * list is in its default order (the human manager first, then the best current ability); its `by` is a name from
      * `sortNames`.
      */
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} funcionários`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · a mostrar os ${shown} primeiros por capacidade atual`
-        : `${count} · a mostrar os ${shown} primeiros por ${sorted.by}, ordem ${sorted.ascending ? "crescente" : "decrescente"}`;
+        ? `${count} · ordenados por capacidade atual`
+        : `${count} · ordenados por ${sorted.by}, ordem ${sorted.ascending ? "crescente" : "decrescente"}`;
     },
     /** The message under an empty table; `filtered` is whether any filter is in effect. */
     empty: (query: string, filtered: boolean) => {
@@ -1418,10 +1412,7 @@ export const ptPT: Strings = {
     /** In the status line, once connected. */
     count: (total: number) => `${format(total)} clubes`,
     search: "Pesquisar clubes por nome ou UID",
-    summary: (total: number, shown: number) =>
-      total > shown
-        ? `${format(total)} clubes · a mostrar os ${shown} primeiros por reputação`
-        : `${format(total)} clubes`,
+    summary: (total: number) => `${format(total)} clubes · ordenados por reputação`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1466,8 +1457,7 @@ export const ptPT: Strings = {
     /** The name of the Clubs tab's switch between the clubs and the national teams, for assistive technology. */
     switchLabel: "Clubes ou seleções",
     search: "Pesquisar países por nome, código ou UID",
-    summary: (total: number, shown: number) =>
-      total > shown ? `${format(total)} seleções · a mostrar as ${shown} primeiras por reputação` : `${format(total)} seleções`,
+    summary: (total: number) => `${format(total)} seleções · ordenadas por reputação`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {

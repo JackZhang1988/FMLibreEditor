@@ -70,8 +70,8 @@ function StaffBrowserView({ version, active, genderKnown, request }: StaffBrowse
       version={version}
       active={active}
       placeholder={text.search}
-      summary={(total, shown) =>
-        text.summary(total, shown, order && { by: text.sortNames[order.by], ascending: order.ascending })
+      summary={(total) =>
+        text.summary(total, order && { by: text.sortNames[order.by], ascending: order.ascending })
       }
       empty={(query) => text.empty(query, filterCount > 0)}
       filterBar={
@@ -126,12 +126,12 @@ export const StaffBrowser = memo(StaffBrowserView);
 function StaffCells({ staff: s }: { staff: StaffSummary }) {
   return (
     <>
-      <td className="col-name">
+      {/* A row is one line: the hover text has the full name. */}
+      <td className="col-name" title={s.fullName && s.fullName !== s.name ? `${s.name}\n${s.fullName}` : s.name}>
         <div className="name">
           {s.name}
           {s.isHuman && <HumanBadge />}
         </div>
-        {s.fullName && s.fullName !== s.name && <div className="sub">{s.fullName}</div>}
       </td>
       <td className="num col-age">{s.age ?? profileText.none}</td>
       {/* A long job or club is cut short with an ellipsis (see App.css); the hover text has all of it. */}

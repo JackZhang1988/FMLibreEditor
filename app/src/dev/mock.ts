@@ -5152,6 +5152,14 @@ function matchesPlayerFilter(p: PlayerSummary, f: PlayerFilter): boolean {
   );
 }
 
+/**
+ * The rows of a search's page from `offset` on, as the real commands answer: at most `limit` of them, and at most 500
+ * when an offset is asked for.
+ */
+function pageOf<Row>(hits: Row[], offset: number, limit: number, args: Record<string, unknown> | undefined): Row[] {
+  return hits.slice(offset, offset + (args?.offset === undefined ? limit : Math.min(limit, 500)));
+}
+
 /** The search's own order, as the real index has it: best current ability first, then by name without accents or case. */
 function bySearchRank(a: PlayerSummary, b: PlayerSummary): number {
   const x = fold(a.name);
@@ -5829,6 +5837,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "search_players": {
       const query = String(args?.query ?? "");
       const limit = Number(args?.limit ?? 200);
+      const offset = Number(args?.offset ?? 0);
       const filter = (args?.filter ?? {}) as PlayerFilter;
       // Without an order the best current ability comes first, as with the real command.
       const order = (args?.order ?? { by: "currentAbility", ascending: false }) as PlayerOrder;
@@ -5838,12 +5847,13 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         .filter((p) => matchesPlayerFilter(p, filter))
         .sort(bySearchRank)
         .sort(playerComparator(order));
-      const page: PlayerPage = { total: hits.length, rows: hits.slice(0, limit) };
+      const page: PlayerPage = { total: hits.length, rows: pageOf(hits, offset, limit, args) };
       return page as T;
     }
     case "search_clubs": {
       const query = String(args?.query ?? "");
       const limit = Number(args?.limit ?? 200);
+      const offset = Number(args?.offset ?? 0);
       const filter = (args?.filter ?? {}) as ClubFilter;
       const kindOf = clubs.find((c) => c.uid === args?.kindOf);
       // A free agent's kind is his own, and so is that of a member of staff with no club.
@@ -5855,7 +5865,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         .filter((c) => String(c.uid) === query.trim() || words.every((w) => fold(`${c.name} ${c.shortName ?? ""}`).includes(w)))
         .filter((c) => clubMatches(c, { ...filter, women }))
         .sort((a, b) => (b.reputation ?? -1) - (a.reputation ?? -1) || a.name.localeCompare(b.name));
-      const page: ClubPage = { total: hits.length, rows: hits.slice(0, limit) };
+      const page: ClubPage = { total: hits.length, rows: pageOf(hits, offset, limit, args) };
       return page as T;
     }
     case "national_status":
@@ -5863,12 +5873,13 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "search_national_teams": {
       const query = String(args?.query ?? "");
       const limit = Number(args?.limit ?? 200);
+      const offset = Number(args?.offset ?? 0);
       const words = fold(query).split(/\s+/).filter(Boolean);
       const hits = nationals
         .filter((n) => String(n.uid) === query.trim() || words.every((w) => fold(`${n.name} ${n.code ?? ""}`).includes(w)))
         .filter((n) => args?.women === undefined || args?.women === null || n.women === args.women)
         .sort((a, b) => (b.reputation ?? -1) - (a.reputation ?? -1) || a.name.localeCompare(b.name));
-      return { total: hits.length, rows: hits.slice(0, limit) } as T;
+      return { total: hits.length, rows: pageOf(hits, offset, limit, args) } as T;
     }
     case "national_squad":
       return nationalProfile(Number(args?.uid), args?.kind === undefined || args?.kind === null ? null : Number(args.kind)) as T;
@@ -5901,6 +5912,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "search_staff": {
       const query = String(args?.query ?? "");
       const limit = Number(args?.limit ?? 200);
+      const offset = Number(args?.offset ?? 0);
       const filter = (args?.filter ?? {}) as StaffFilter;
       // Without an order the human manager comes first, then the best current ability, as with the real command.
       const order = args?.order as StaffOrder | undefined;
@@ -5912,7 +5924,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       if (order) {
         hits.sort(staffComparator(order));
       }
-      const page: StaffPage = { total: hits.length, rows: hits.slice(0, limit) };
+      const page: StaffPage = { total: hits.length, rows: pageOf(hits, offset, limit, args) };
       return page as T;
     }
     case "staff_details": {

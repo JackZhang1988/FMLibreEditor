@@ -979,14 +979,11 @@ export const tr: Strings = {
     nav: "Oyuncular",
     count: (total) => `${format(total)} oyuncu`,
     search: "İsim veya UID ile oyuncu ara",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} oyuncu`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · mevcut yeteneğe göre ilk ${shown} gösteriliyor`
-        : `${count} · ilk ${shown} gösteriliyor, sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
+        ? `${count} · mevcut yeteneğe göre sıralı`
+        : `${count} · sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1121,14 +1118,11 @@ export const tr: Strings = {
     nav: "Personel",
     count: (total) => `${format(total)} personel`,
     search: "İsim veya ID ile personel ara",
-    summary: (total, shown, sorted) => {
+    summary: (total, sorted) => {
       const count = `${format(total)} personel`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · mevcut yeteneğe göre ilk ${shown} gösteriliyor`
-        : `${count} · ilk ${shown} gösteriliyor, sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
+        ? `${count} · mevcut yeteneğe göre sıralı`
+        : `${count} · sıralama: ${sorted.by} (${sorted.ascending ? "artan" : "azalan"})`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1369,10 +1363,7 @@ export const tr: Strings = {
     nav: "Kulüpler",
     count: (total) => `${format(total)} kulüp`,
     search: "İsim veya UID ile kulüp ara",
-    summary: (total, shown) =>
-      total > shown
-        ? `${format(total)} kulüp · itibara göre ilk ${shown} gösteriliyor`
-        : `${format(total)} kulüp`,
+    summary: (total) => `${format(total)} kulüp · itibara göre sıralı`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Bu filtreye uyan kulüp yok." : "Kulüp bulunamadı.";
@@ -1411,8 +1402,7 @@ export const tr: Strings = {
     nav: "Milli takımlar",
     switchLabel: "Kulüpler veya milli takımlar",
     search: "Ada, koda veya UID'ye göre milli takım ara",
-    summary: (total, shown) =>
-      total > shown ? `Milli takımlar: ${format(total)} · itibara göre ilk ${shown} gösteriliyor` : `Milli takımlar: ${format(total)}`,
+    summary: (total) => `Milli takımlar: ${format(total)} · itibara göre sıralı`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {

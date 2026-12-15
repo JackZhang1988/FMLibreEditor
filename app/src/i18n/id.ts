@@ -954,14 +954,11 @@ export const id: Strings = {
     nav: "Pemain",
     count: (total: number) => `${format(total)} pemain`,
     search: "Cari pemain berdasarkan nama atau UID",
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} pemain`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · ${shown} teratas menurut kemampuan saat ini`
-        : `${count} · ${shown} pertama menurut ${sorted.by}, ${sorted.ascending ? "naik" : "turun"}`;
+        ? `${count} · diurutkan menurut kemampuan saat ini`
+        : `${count} · diurutkan menurut ${sorted.by}, ${sorted.ascending ? "naik" : "turun"}`;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1093,14 +1090,11 @@ export const id: Strings = {
     nav: "Staf",
     count: (total: number) => `${format(total)} staf`,
     search: "Cari staf berdasarkan nama atau ID",
-    summary: (total: number, shown: number, sorted: { by: string; ascending: boolean } | null) => {
+    summary: (total: number, sorted: { by: string; ascending: boolean } | null) => {
       const count = `${format(total)} staf`;
-      if (total <= shown) {
-        return count;
-      }
       return sorted === null
-        ? `${count} · ${shown} teratas menurut kemampuan saat ini`
-        : `${count} · ${shown} pertama menurut ${sorted.by}, ${sorted.ascending ? "naik" : "turun"}`;
+        ? `${count} · diurutkan menurut kemampuan saat ini`
+        : `${count} · diurutkan menurut ${sorted.by}, ${sorted.ascending ? "naik" : "turun"}`;
     },
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
@@ -1335,10 +1329,7 @@ export const id: Strings = {
     nav: "Klub",
     count: (total: number) => `${format(total)} klub`,
     search: "Cari klub berdasarkan nama atau UID",
-    summary: (total: number, shown: number) =>
-      total > shown
-        ? `${format(total)} klub · ${shown} teratas menurut reputasi`
-        : `${format(total)} klub`,
+    summary: (total: number) => `${format(total)} klub · diurutkan menurut reputasi`,
     empty: (query: string, filtered: boolean) => {
       if (query === "") {
         return filtered ? "Tidak ada klub yang cocok dengan filter ini." : "Tidak ada klub.";
@@ -1377,8 +1368,7 @@ export const id: Strings = {
     nav: "Tim nasional",
     switchLabel: "Klub atau tim nasional",
     search: "Cari tim nasional berdasarkan nama, kode, atau UID",
-    summary: (total: number, shown: number) =>
-      total > shown ? `Tim nasional: ${format(total)} · ${shown} teratas menurut reputasi` : `Tim nasional: ${format(total)}`,
+    summary: (total: number) => `Tim nasional: ${format(total)} · diurutkan menurut reputasi`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query: string, filtered: boolean) => {
       if (query === "") {

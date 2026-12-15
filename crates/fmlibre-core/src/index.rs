@@ -20,6 +20,8 @@ pub struct SearchIndex<T> {
     /// Each item's display name, folded for ordering, so "Özil" sorts with the O's.
     sort_names: Vec<String>,
     by_uid: HashMap<u32, usize>,
+    /// How many times an item was changed since the index was built (see `changes`).
+    changes: u64,
 }
 
 impl<T: Listed> SearchIndex<T> {
@@ -27,7 +29,7 @@ impl<T: Listed> SearchIndex<T> {
         let folded = items.iter().map(|item| fold(&item.names())).collect();
         let sort_names = items.iter().map(|item| fold(item.display_name())).collect();
         let by_uid = items.iter().enumerate().map(|(i, item)| (item.uid(), i)).collect();
-        Self { items, folded, sort_names, by_uid }
+        Self { items, folded, sort_names, by_uid, changes: 0 }
     }
 
     pub fn len(&self) -> usize {
@@ -47,11 +49,18 @@ impl<T: Listed> SearchIndex<T> {
         self.by_uid.get(&uid).map(|&i| &self.items[i])
     }
 
+    /// How many times an item was changed in place since the index was built: an order of its items kept from an
+    /// earlier search may be wrong once this has moved on.
+    pub fn changes(&self) -> u64 {
+        self.changes
+    }
+
     /// Changes the item with `uid` in place, e.g. after an edit; its names must stay the same.
     pub fn update(&mut self, uid: u32, change: impl FnOnce(&mut T)) -> bool {
         match self.by_uid.get(&uid) {
             Some(&i) => {
                 change(&mut self.items[i]);
+                self.changes += 1;
                 true
             }
             None => false,
@@ -65,6 +74,7 @@ impl<T: Listed> SearchIndex<T> {
                 change(&mut self.items[i]);
                 self.folded[i] = fold(&self.items[i].names());
                 self.sort_names[i] = fold(self.items[i].display_name());
+                self.changes += 1;
                 true
             }
             None => false,

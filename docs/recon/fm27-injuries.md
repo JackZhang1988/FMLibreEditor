@@ -63,8 +63,22 @@ its daily work goes through. I did not find it. What I looked at:
 - Nothing in the two players' objects (the first `0x600` bytes) that a healthy player has as zero looks like a count
   of days left.
 
-Until that is found, giving an injury would leave a player injured for good unless the editor heals him, so the
-editor does not offer it. The code that built the record is on the branch `give-injury`.
+A second try, with three cases set up on one day and read three days later:
+
+- One of the game's own injuries, with its days at the latest and at the soonest rewritten so that it was due the
+  next day: still there. So the game does not end an injury by the days in its record; it wrote them when it made the
+  injury, and keeps the day he is back somewhere else.
+- A copy, byte for byte, of one of the game's own records, due the next day, given to a healthy player: still there.
+- A record as the editor lays one out, due the next day: still there.
+
+Over two more days, the game's own injured players lost match sharpness day by day (the `u16` at `+0x258` of the
+player object went down by 107 to 236), and the two players given an injury did not: the game does not take them for
+injured in its daily work, whatever their lists hold. Nothing else in a player's object (`0x800` bytes), his record,
+its lists or what the record points at moved in step with the days in the injured players only; I found no count of
+days left there, and no day of the coming weeks beside any pointer to an injured player or his UID.
+
+Until that is found, giving an injury would leave a player marked injured for good, with the game not treating him
+as injured, so the editor does not offer it. The code that built the record is on the branch `give-injury`.
 
 ## Not known
 

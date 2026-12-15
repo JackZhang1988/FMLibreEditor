@@ -8,6 +8,7 @@ import { describeError, formatDate, formatMoney, formatNumber } from "./format";
 import { appText, PERSONALITY_LABELS, PERSONALITY_TYPE_LABELS, profileText, type PersonalityKey } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import { FIRST_NEWGEN_UID, personalityType, type PersonalityValues } from "./personality";
+import { SkeletonProfile } from "./Skeleton";
 import type { Attribute, FmDate, PlayerDetails, Reputation } from "./types";
 import { useModal } from "./useModal";
 import {
@@ -211,9 +212,12 @@ export function ProfileFrame(props: ProfileFrameProps) {
 
         <div className="profile-body">
           {!loaded && (
-            <p className="profile-status" role="status">
-              {profileText.loading}
-            </p>
+            <>
+              <SkeletonProfile />
+              <p className="profile-status sr-only" role="status">
+                {profileText.loading}
+              </p>
+            </>
           )}
           {loaded?.error !== undefined && (
             <div className="banner" role="alert">

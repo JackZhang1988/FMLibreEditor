@@ -43,6 +43,7 @@ import { percentText } from "./MedicalGroup";
 import { PlayerDialog } from "./PlayerProfile";
 import { AbilityChange, useEarlierAbilities } from "./PlayerProgress";
 import type { Loaded, PanelIds } from "./ProfileParts";
+import { SkeletonRows } from "./Skeleton";
 import { SortHeader } from "./SortHeader";
 import { TeamActionMenu, type MenuAction, type MenuItemAction } from "./TeamActionMenu";
 import type {
@@ -97,6 +98,10 @@ interface SquadOrder {
 
 /** What the table is in until a column header is clicked: the best players first. */
 const DEFAULT_ORDER: SquadOrder = { by: "currentAbility", ascending: false };
+
+/** The rows and columns of the table's skeleton while the squad is read: a first team's worth, the main columns. */
+const SKELETON_ROWS = 18;
+const SKELETON_COLUMNS = 8;
 
 /** The columns whose first click sorts from A to Z or from the goalkeepers; the numbers start with the highest. */
 const FIRST_ASCENDING: ReadonlySet<SquadSort> = new Set<SquadSort>(["name", "position"]);
@@ -499,9 +504,12 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
       aria-busy={loaded === null || undefined}
     >
       {loaded === null && (
-        <p className="profile-status" role="status">
-          {text.loading}
-        </p>
+        <>
+          <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />
+          <p className="profile-status sr-only" role="status">
+            {text.loading}
+          </p>
+        </>
       )}
       {loaded?.error !== undefined && (
         <div className="banner" role="alert">

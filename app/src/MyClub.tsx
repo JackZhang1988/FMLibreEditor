@@ -12,6 +12,7 @@ import { clubProfileText, homeText as text, profileText, squadText } from "./lab
 import { percentText } from "./MedicalGroup";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { ReputationMeter, useProfileDetails } from "./ProfileParts";
+import { SkeletonBlocks, SkeletonHead } from "./Skeleton";
 import { SquadTab } from "./SquadTab";
 import type { ClubDetails, ClubPage, ClubSummary, ClubTeam, FmDate, SquadPlayer, StaffPage, StaffSummary } from "./types";
 
@@ -32,6 +33,9 @@ const CONTRACT_MONTHS = 6;
 
 /** How many players a card names before it says how many more there are. */
 const NAMES_SHOWN = 4;
+
+/** How many cards stand in the page's skeleton while the clubs are read: all of them, with the game's date. */
+const CARD_COUNT = 6;
 
 /** The UID of the club picked to follow; null when none is, or the storage cannot be read. */
 function followedUid(): number | null {
@@ -144,9 +148,13 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty }: MyClubProps) 
     <div className="workspace">
       <section className="home" aria-label={text.nav} aria-busy={found === null || undefined}>
         {found === null && (
-          <p className="profile-status" role="status">
-            {text.loading}
-          </p>
+          <>
+            <SkeletonHead />
+            <SkeletonBlocks count={CARD_COUNT} />
+            <p className="profile-status sr-only" role="status">
+              {text.loading}
+            </p>
+          </>
         )}
         {found?.error !== undefined && (
           <div className="banner" role="alert">

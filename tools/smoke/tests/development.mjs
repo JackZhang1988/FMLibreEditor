@@ -162,6 +162,15 @@ async function throughTheSquad({ app, report, club, team, player }) {
       "the Squad tab",
     );
     const tab = `${VIS}(".squad-tab")`;
+    // The tab shows the team shown last, which a test before this one may have left on another: the first team's.
+    const squads = await app.must("club_squads", { uid: club.uid });
+    const slot = squads.findIndex((t) => t.clubUid === team.clubUid && t.index === team.index);
+    const button = `${tab}?.querySelectorAll(".squad-teams button")[${slot}]`;
+    if (squads.length > 1) {
+      await app.waitFor(button, "the first team's button", 30000);
+      if (!(await app.js(`${button}.getAttribute("aria-pressed") === "true"`))) await app.click(button, "the first team");
+      await app.waitFor(`${button}.getAttribute("aria-pressed") === "true"`, "the first team shown", 10000);
+    }
     const label = `${tab}?.querySelector(".squad-freezes label.development-speed")`;
     const select = `${label}?.querySelector("select")`;
     await app.waitFor(`${select} && !${select}.disabled`, "Development speed", 30000);

@@ -2091,6 +2091,11 @@ input::placeholder {
   text-overflow: ellipsis;
 }
 
+/* An ability takes the room its column has, so that its three digits fit a narrow one. */
+.list-grid.arranged .ability {
+  min-width: 0;
+}
+
 /* The handle on a head's right edge that resizes its column. */
 .col-resize {
   position: absolute;

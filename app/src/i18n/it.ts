@@ -4054,6 +4054,8 @@ export const it: Strings = {
     copyUid: "Copia UID",
     copyName: "Copia nome",
     massEdit: "Modifica multipla…",
+    cellChanges: "Modifiche nell'elenco",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

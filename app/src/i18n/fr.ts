@@ -4140,6 +4140,8 @@ export const fr: Strings = {
     copyUid: "Copier l'UID",
     copyName: "Copier le nom",
     massEdit: "Modification groupée…",
+    cellChanges: "Modifications dans la liste",
+    cellProblem: (name, problem) => `${name}\u00a0: ${problem}`,
   },
 
   appearance: {

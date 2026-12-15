@@ -66,6 +66,11 @@ export interface ListColumn<Row> {
   sort?: string;
   /** Whether its values come from the search's `extra`, which is asked for them only while the column is shown. */
   extra: boolean;
+  /**
+   * The key of the field of the editor's field table (`edit_fields`) it shows, whose input a double click on its cell
+   * opens (see `useCellEditing`): its id for an attribute or a position rating; none for a column of no such field.
+   */
+  field?: string;
   /** The class of its head and cells, by which App.css hides it in a narrow box: "col-ca". */
   className: string;
   /** A row's cell: a `<td>` with the column's class, on one line (see `.list-grid`). */
@@ -1107,6 +1112,7 @@ function ratingColumn<Row>(id: string, label: string, name: string, group: strin
       numeric: true,
       extra: true,
       sort: id,
+      field: id,
       className: "col-extra",
       cell: (_, extra) => ratingCell(extra[id], LOWER_IS_BETTER.has(key)),
     },
@@ -1197,6 +1203,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       group: general,
       width: 104,
       sort: "contractExpires",
+      field: "contract.expires",
       className: "col-contract",
       cell: (p) => <td className="date col-contract">{formatDate(p.contractExpires) || none}</td>,
     },
@@ -1219,6 +1226,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       width: 64,
       numeric: true,
       sort: "currentAbility",
+      field: "current_ability",
       className: "col-ca",
       cell: (p) => (
         <td className="num col-ca">
@@ -1238,6 +1246,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       width: 64,
       numeric: true,
       sort: "potentialAbility",
+      field: "potential_ability",
       className: "col-pa",
       cell: (p) => (
         <td className="num col-pa">
@@ -1293,6 +1302,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       numeric: true,
       extra: true,
       sort: "height",
+      field: "height",
       className: "col-extra",
       cell: (_, extra) => extraCell(extra.height, profileText.height),
     },
@@ -1308,6 +1318,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       numeric: true,
       extra: true,
       sort: "wage",
+      field: "contract.wage",
       className: "col-extra",
       cell: (_, extra) => extraCell(extra.wage, (wage) => formatMoney(wage)),
     },
@@ -1322,6 +1333,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
         width: 72,
         extra: true,
         sort: id,
+        field: id === "transferListed" ? "contract.transfer_listed" : "contract.loan_listed",
         className: "col-extra",
         cell: (_, extra) => extraCell(extra[id], (listed) => (listed ? "✓" : ""), "col-extra"),
       },
@@ -1536,6 +1548,7 @@ export const STAFF_COLUMNS: readonly ListColumn<StaffSummary>[] = [
       width: 64,
       numeric: true,
       sort: "currentAbility",
+      field: "current_ability",
       className: "col-ca",
       cell: (s) => (
         <td className="num col-ca">
@@ -1555,6 +1568,7 @@ export const STAFF_COLUMNS: readonly ListColumn<StaffSummary>[] = [
       width: 64,
       numeric: true,
       sort: "potentialAbility",
+      field: "potential_ability",
       className: "col-pa",
       cell: (s) => (
         <td className="num col-pa">
@@ -1593,6 +1607,7 @@ export const STAFF_COLUMNS: readonly ListColumn<StaffSummary>[] = [
       width: 104,
       extra: true,
       sort: "contractExpires",
+      field: "contract.expires",
       className: "col-contract",
       cell: (_, extra) => extraCell(extra.contractExpires, (date) => formatDate(dateOf(date)), "date col-contract"),
     },

@@ -3949,6 +3949,8 @@ export const tr: Strings = {
     copyUid: "UID'yi kopyala",
     copyName: "Adı kopyala",
     massEdit: "Toplu düzenleme…",
+    cellChanges: "Listedeki değişiklikler",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

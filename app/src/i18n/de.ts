@@ -4107,6 +4107,8 @@ export const de: Strings = {
     copyUid: "UID kopieren",
     copyName: "Namen kopieren",
     massEdit: "Massenbearbeitung…",
+    cellChanges: "Änderungen in der Liste",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

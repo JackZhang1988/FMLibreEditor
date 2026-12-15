@@ -3915,6 +3915,8 @@ export const ru: Strings = {
     copyUid: "Копировать UID",
     copyName: "Копировать имя",
     massEdit: "Массовое редактирование…",
+    cellChanges: "Изменения в списке",
+    cellProblem: (name, problem) => `${name}: ${problem}`,
   },
 
   appearance: {

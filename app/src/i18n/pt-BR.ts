@@ -4284,6 +4284,8 @@ export const ptBR: Strings = {
     copyUid: "Copiar UID",
     copyName: "Copiar nome",
     massEdit: "Edição em massa…",
+    cellChanges: "Alterações na lista",
+    cellProblem: (name: string, problem: string) => `${name}: ${problem}`,
   },
 
   appearance: {

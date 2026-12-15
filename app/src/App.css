@@ -2042,6 +2042,37 @@ input::placeholder {
   box-shadow: inset 3px 0 0 var(--on-accent);
 }
 
+/* A value kept in its cell and not applied yet (see `useCellEditing`): marked with the highlighter, inside an ink frame,
+   as a changed input is in a profile, whatever the row's stripe or mark. */
+.list-grid tbody tr:is(*, .even, .selected, .picked) td.cell-pending {
+  background: var(--pending-soft);
+  color: var(--on-pending);
+  box-shadow: inset 0 0 0 1px var(--text);
+  font-weight: 600;
+}
+
+/* The cell whose input is open: the input fills it, on one line. */
+.list-grid td.cell-edit {
+  padding-inline: 2px;
+}
+
+.list-grid td.cell-edit :is(.edit-money, .edit-percent) {
+  display: flex;
+  width: 100%;
+}
+
+.list-grid td.cell-edit .edit-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding-block: 0;
+}
+
+/* The bar of the values waiting in a list's cells, between the filters and the table; no room while it is empty. */
+.cell-bar:has(.edit-footer, .edit-report:not(:empty)) {
+  margin-bottom: 12px;
+}
+
 /* Beside the list's summary: how many rows are picked, and Clear as a quiet word. */
 .list-picked {
   display: inline-flex;

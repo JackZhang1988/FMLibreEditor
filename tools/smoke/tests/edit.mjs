@@ -3,8 +3,9 @@
 // numbers of two players of one team, where the undo that would give both one number is refused; a national team's
 // reputation and one of its youth teams', the youth rating and settings of its men's and women's teams, and Heal all,
 // Inspire all and Refresh all on its senior team's players, where the build has national teams; one amount of a league's
-// prize money, where the build shows it; then one attribute through his profile's Edit mode, undone from the Changes tab.
-import { SHOWN, VIS } from "../lib/app.mjs";
+// prize money, where the build shows it; one attribute in his cell of the Players list, applied from the bar over the
+// table and undone; then one attribute through his profile's Edit mode, undone from the Changes tab.
+import { SHOWN, sleep, VIS } from "../lib/app.mjs";
 import { clubPlayers, topClubs } from "../lib/witness.mjs";
 import { PROFILE as NATIONAL_PROFILE, ROWS as NATIONAL_ROWS, showTeams } from "./nationals.mjs";
 import { leagueWitnesses, openGroup, probeStages, stageKey } from "./prizes.mjs";
@@ -51,6 +52,7 @@ export async function run({ app, report, probe }) {
   await nationalSettings({ app, report, probe });
   await nationalActions({ app, report, probe });
   await leaguePrizeMoney({ app, report, probe });
+  await cellEdit({ app, report, probe, player });
 
   // The same through his profile.
   await app.openTab("Players");
@@ -80,6 +82,115 @@ export async function run({ app, report, probe }) {
   const back = probe.get("player", uid, ["attribute.finishing"])["attribute.finishing"];
   report.check("the Changes tab undoes it", back === seen["attribute.finishing"], `back to ${back}`);
   await app.openTab("Players");
+  await app.press("Escape");
+}
+
+/** Where the players' list keeps the layout of its columns (see columns.tsx in the app). */
+const PLAYER_LAYOUT = "fmlibre.table.players";
+
+/** Double-clicks the element `elementExpression` finds as a person would: scrolled to, and at its middle at rest. */
+async function doubleClick(app, elementExpression, what) {
+  const { x, y } = await app.middle(elementExpression, what);
+  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  for (const clickCount of [1, 2]) {
+    await app.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount });
+    await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount });
+  }
+  await sleep(150);
+}
+
+/**
+ * A value edited in its cell (CellEditing.tsx in the app), on `player`, of a club no human manages: with Finishing
+ * added to the Players list, a double click on his cell opens its input; a value a point (five stored) from his own,
+ * kept with Enter, waits in the bar over the table and is not written; Apply writes it and logs it, and the undo puts
+ * the old value back. A value out of range marks the input, and nothing waits. The columns are left as the test found
+ * them.
+ */
+async function cellEdit({ app, report, probe, player }) {
+  const uid = player.uid;
+  const field = "attribute.finishing";
+  const was = probe.get("player", uid, [field])[field];
+  const kept = await app.js(`localStorage.getItem(${JSON.stringify(PLAYER_LAYOUT)})`);
+  await app.openTab("Players");
+  const head = `${VIS}("table.grid thead")`;
+  const menu = `document.querySelector(".column-menu")`;
+  const openMenu = async () => {
+    await app.click(`${head}.querySelector(".column-menu-button")`, "the columns button");
+    await app.waitFor(menu, "the columns menu");
+  };
+  const reset = async () => {
+    await openMenu();
+    await app.click(`${menu}.querySelector(".column-menu-reset")`, "Reset columns");
+    await app.waitFor(`!${menu}`, "the columns menu to close");
+  };
+  // From the list's own columns, whatever the user made of them, with Finishing at the end.
+  await reset();
+  await openMenu();
+  const item = `[...${menu}.querySelectorAll("[role=menuitemcheckbox]")]` +
+    '.find((i) => i.textContent.trim() === "Finishing")';
+  await app.click(item, "Finishing in the columns menu");
+  await app.press("Escape");
+  const finishingHead = `${head}.querySelector('th[data-column="${field}"]')`;
+  await app.waitFor(finishingHead, "the head of Finishing");
+
+  // His row alone, his profile open beside it, so that the table no longer narrows between the two clicks.
+  await app.setInput(`${VIS}(".search input")`, String(uid));
+  const rows = `[...document.querySelectorAll("table.grid tbody tr")].filter(${SHOWN})`;
+  const his = `${rows}.length === 1 && ${rows}[0].textContent.includes(${JSON.stringify(player.name)})`;
+  await app.waitFor(his, "his row");
+  await app.click(`${rows}[0]`, "his row");
+  const profile = `${VIS}(".profile:not(.popup)")`;
+  await app.waitFor(`${profile} && ${profile}.getAttribute("aria-busy") === "false"`, "his profile", 30000);
+  const cell = `${rows}[0]?.cells[[...${finishingHead}.parentElement.cells].indexOf(${finishingHead})]`;
+  await app.js(`(${cell}.scrollIntoView({ block: "nearest", inline: "center" }), true)`);
+  await doubleClick(app, cell, "his Finishing cell");
+  const input = `${cell}?.querySelector('.edit-input[data-field="${field}"]')`;
+  await app.waitFor(input, "the Finishing input in his cell");
+  const shown = Number(await app.js(`${input}.value`));
+  const to = shown < 20 ? shown + 1 : shown - 1;
+  await app.setInput(input, to);
+  await app.press("Enter");
+  const bar = `${VIS}(".cell-bar")`;
+  const count = `${bar}?.querySelector(".edit-count.pending")?.textContent`;
+  await app.waitFor(`${count} === "1 change" && !${input}`, "one change waiting in the bar");
+  const waiting = probe.get("player", uid, [field])[field];
+  report.check("Enter keeps the value in its cell: the bar says one change waits, and nothing is written",
+    waiting === was && (await app.js(`${cell}.classList.contains("cell-pending")`)),
+    `${await app.js(count)}; the probe reads ${waiting} (was ${was})`);
+  await app.shot("edit-cell-waiting");
+
+  await app.click(`${bar}.querySelector(".edit-footer button.primary")`, "Apply");
+  await app.waitFor(`!${bar}.querySelector(".edit-footer") && ${bar}.querySelector(".edit-report")?.textContent`,
+    "the bar's report", 30000);
+  const written = probe.get("player", uid, [field])[field];
+  const logged = (await app.must("change_log")).find((change) => change.undoneAt == null &&
+    change.entity === "player" && change.uid === uid && change.field === field);
+  report.check("Apply in the bar writes it, and the change is in the log", written === to * 5 && logged != null,
+    `${was} → ${written}; ${await app.js(`${bar}.querySelector(".edit-report").textContent`)}`);
+  if (logged) await app.must("undo_change", { id: logged.id });
+  const back = probe.get("player", uid, [field])[field];
+  report.check("its undo puts the old value back", back === was, `back to ${back}`);
+
+  // A value the field does not take: marked as a profile marks it, and not kept.
+  await app.waitFor(`${cell} && !${cell}.querySelector("input")`, "his cell again");
+  await doubleClick(app, cell, "his Finishing cell");
+  await app.waitFor(input, "the Finishing input in his cell again");
+  await app.setInput(input, 21);
+  await app.press("Enter");
+  const marked = await app.js(
+    `${input}?.getAttribute("aria-invalid") === "true" && ${input}.classList.contains("invalid")`,
+  );
+  const note = await app.js(`${input}?.title ?? ""`);
+  report.check("a value out of range marks the input, with the profile's note, and nothing waits",
+    marked && note.includes("1 to 20") && (await app.js(`!${bar}.querySelector(".edit-footer")`)), note);
+  await app.press("Escape");
+  await app.waitFor(`!${input}`, "the input closed");
+
+  await app.setInput(`${VIS}(".search input")`, "");
+  await reset();
+  if (kept !== null) {
+    await app.js(`(localStorage.setItem(${JSON.stringify(PLAYER_LAYOUT)}, ${JSON.stringify(kept)}), true)`);
+  }
   await app.press("Escape");
 }
 

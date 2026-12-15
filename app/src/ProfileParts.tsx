@@ -5,7 +5,7 @@ import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
 import { describeError, formatDate, formatMoney, formatNumber } from "./format";
-import { PERSONALITY_LABELS, PERSONALITY_TYPE_LABELS, profileText, type PersonalityKey } from "./labels";
+import { appText, PERSONALITY_LABELS, PERSONALITY_TYPE_LABELS, profileText, type PersonalityKey } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import { FIRST_NEWGEN_UID, personalityType, type PersonalityValues } from "./personality";
 import type { Attribute, FmDate, PlayerDetails, Reputation } from "./types";
@@ -226,6 +226,51 @@ export function ProfileFrame(props: ProfileFrameProps) {
         {editing && <EditBar editing={editing} />}
       </section>
     </SessionContext.Provider>
+  );
+}
+
+/** How long a UID that was copied says so. */
+const COPIED_MS = 1500;
+
+/**
+ * A UID in the small print of a profile, "UID 1009102": a click copies the number, and the words say so for a moment,
+ * in the room they had, so that the line does not move.
+ */
+export function CopyUid({ label, uid }: { label: string; uid: number }) {
+  const [copied, setCopied] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const width = useRef<number | undefined>(undefined);
+  const words = appText.connect.bridge;
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async () => {
+    width.current = button.current?.getBoundingClientRect().width;
+    try {
+      await navigator.clipboard.writeText(String(uid));
+      setCopied(true);
+    } catch {
+      // The clipboard can be refused: the number is still there to read.
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      ref={button}
+      className="uid-copy"
+      data-tip={copied ? undefined : words.copy}
+      style={copied ? { minWidth: width.current } : undefined}
+      onClick={() => void copy()}
+    >
+      {copied ? words.copied : `${label} ${uid}`}
+    </button>
   );
 }
 

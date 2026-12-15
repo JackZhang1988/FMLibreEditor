@@ -118,6 +118,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Esta regra de substituição não pode ser escolhida.",
   "subs.noSettings": () => "Nenhuma fase iniciada desta competição tem regras de substituição.",
   "team.nobodyInjured": () => "Ninguém nesta equipa está lesionado.",
+  "development.targetDate": () => "Escolha uma data depois da data do jogo.",
+  "development.targetLow": (p) =>
+    p.ability ? `Já tem ${p.ability} de capacidade atual: escolha mais.` : "Já tem essa capacidade atual.",
+  "development.targetHigh": (p) =>
+    p.potential ? `Isso ultrapassa o potencial dele, ${p.potential}.` : "Isso ultrapassa o potencial dele.",
+  "development.targetFast": () => "Seria preciso mais de +20 por mês: escolha uma data mais distante ou um objetivo mais baixo.",
   "team.noCohesion": () =>
     "O editor não consegue ler o coesão desta equipa: esta versão do jogo ainda não foi verificada para isso, ou nenhum jogador tem registo no clube.",
   "boost.noDate": () =>
@@ -3865,6 +3871,9 @@ export const ptPT: Strings = {
     valueTitle: "Valor",
     attributesTitle: "Atributos que mudaram",
     noAttributeChanges: (date: string) => `Nenhum atributo mudou desde ${date}.`,
+    gameGave: "Jogo",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Jogo ${game} · editor ${editor}`,
     emptyTitle: "Nada para comparar ainda",
     emptyText:
       "Enquanto a app está aberta, anota as capacidades, o valor e os atributos de cada jogador uma vez por semana do tempo do jogo. Continue a jogar com a app aberta e a evolução deste jogador aparece aqui.",
@@ -3881,21 +3890,25 @@ export const ptPT: Strings = {
   development: {
     label: "Velocidade de evolução",
     normal: "Normal",
-    times: (speed: number) => `×${speed}`,
+    perMonth: (amount: string) => `+${amount} por mês`,
     mixed: "Misto",
-    title: "Cada aumento de CA dado pelo jogo vale tantas vezes, até à POT, com a app aberta",
+    title: "A CA que ganha no mínimo todos os meses, até à POT, com a app aberta",
     info: {
       label: "Como funciona a velocidade de evolução?",
-      note:
-        "Quando o jogo aumenta a capacidade atual de um jogador, a app multiplica o aumento pela velocidade, até ao " +
-        "potencial dele. O jogo distribui-o pelos atributos no passo de evolução seguinte, cerca de uma vez por mês. " +
-        "Funciona com a app aberta e ligada e é memorizado para este jogo gravado.",
+      note: "Ganha pelo menos esta capacidade atual por mês; o que o jogo dá conta para isso. Para no potencial dele.",
     },
-    set: (count: number, speed: number) => `Velocidade de evolução ×${speed} para ${playerCount(count)}`,
+    set: (count: number, amount: string) => `Evolução +${amount} por mês para ${playerCount(count)}`,
     normalAgain: (count: number) => `Evolução normal para ${playerCount(count)}`,
-    tagTitle: (speed: number) => `Evolui ${speed} vezes mais depressa com a app aberta`,
+    tagTitle: (amount: string) => `Ganha pelo menos ${amount} de capacidade atual por mês com a app aberta`,
     nationLabel: "Velocidade de evolução dos jogadores",
     nationTitle: (count: number) => `Vale para ${playerCount(count)} da nação no jogo, onde quer que joguem`,
+    target: {
+      label: "Objetivo",
+      ability: "Capacidade atual a atingir",
+      date: "Data para a atingir",
+      set: "Definir",
+      title: "Define a velocidade que o leva a esta capacidade atual nesta data",
+    },
   },
 
   palette: {

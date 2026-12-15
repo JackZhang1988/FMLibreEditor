@@ -17,20 +17,20 @@ use fmlibre_core::TransferShares;
 use fmlibre_core::{
     Arranged, ArrangedPlan, ArraySource, Buyer, COHESION_RANGE, CaptainRole, CaptainSet, Change, ChangeRow, Check,
     Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex, ClubMove, ClubSummary, Coded, CohesionSet,
-    CompetitionPrizes, CompetitionRules, DIRECTOR_OF_FOOTBALL, Earlier, EditError, Entity, EntityArrays, ExportFormat,
-    ExportHeader, Exported, FeePlan, Field, FixtureError, Fixtures, FmDate, GAME_EXE, GAME_PLUGIN, GameInfo,
-    GamePictures, GraphicsCounts, GraphicsIndex, HOMEGROWN_RULES, Healed, Health, Kind, LOAN_EXPIRES, LOAN_OPTION_FEE,
-    Lifted, Listed, Loan, LoanDeal, Lock, MANAGER, MoveError, MovePlan, MoveTerms, NameChange, NameKind, Nation,
-    NationalIndex, NationalSide, NationalTeamSummary, NationalUnavailable, NewContract, NewStaffContract, Operation,
-    Paid, People, PersonNames, Picture, Planned, PlayerDetails, PlayerIndex, PlayerListFilter, PlayerOrder,
-    PlayerSummary, PrizeAmount, PrizeChange, PrizeError, PrizeMoney, PrizeReadError, PrizeUnavailable, Progress,
-    RECIPES, ROLES, Recipe, RecipeError, RecipePlan, RelationSet, RetirementSet, Role, RuleChange, RuleError,
-    RuleReadError, RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, SaveFile, ScoutError, ScoutPosition, ScoutRequest,
-    Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship, SponsorshipReadError,
-    SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename, StaffChange, StaffDetails,
-    StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet, Target, Tie, TieTarget,
-    Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, nations, secondary_nation_names,
-    sort_players, sort_staff, timeline_values, trained_names,
+    CompetitionPrizes, CompetitionRules, DEVELOPMENT_GIVEN, DIRECTOR_OF_FOOTBALL, Earlier, EditError, Entity,
+    EntityArrays, ExportFormat, ExportHeader, Exported, FeePlan, Field, FixtureError, Fixtures, FmDate, GAME_EXE,
+    GAME_PLUGIN, GameInfo, GamePictures, GraphicsCounts, GraphicsIndex, HOMEGROWN_RULES, Healed, Health, Kind,
+    LOAN_EXPIRES, LOAN_OPTION_FEE, Lifted, Listed, Loan, LoanDeal, Lock, MANAGER, MoveError, MovePlan, MoveTerms,
+    NameChange, NameKind, Nation, NationalIndex, NationalSide, NationalTeamSummary, NationalUnavailable, NewContract,
+    NewStaffContract, Operation, Paid, People, PersonNames, Picture, Planned, PlayerDetails, PlayerIndex,
+    PlayerListFilter, PlayerOrder, PlayerSummary, PrizeAmount, PrizeChange, PrizeError, PrizeMoney, PrizeReadError,
+    PrizeUnavailable, Progress, RECIPES, ROLES, Recipe, RecipeError, RecipePlan, RelationSet, RetirementSet, Role,
+    RuleChange, RuleError, RuleReadError, RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, SaveFile, ScoutError,
+    ScoutPosition, ScoutRequest, Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship,
+    SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
+    StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
+    Target, Tie, TieTarget, Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, nations,
+    secondary_nation_names, sort_players, sort_staff, timeline_values, trained_names,
 };
 use fmlibre_core::{
     CompetitionSubstitutes, SUBSTITUTION_RULES, SubstitutionChange, SubstitutionError, SubstitutionRule, offered,
@@ -43,7 +43,7 @@ use tauri::{Manager, State};
 
 use crate::boost::{Boost, Seen, Settle};
 use crate::careers::{Career, Careers};
-use crate::development::Sped;
+use crate::development::{Pace, day_number};
 
 /// The environment variable that names the graphics folder to read packs from, instead of
 /// `Documents\Sports Interactive\Football Manager 27\graphics` on Windows and
@@ -232,10 +232,6 @@ const SAVE_SETTLES: Duration = Duration::from_secs(180);
 const SAVE_RECHECK: Duration = Duration::from_secs(5);
 const SAVE_RECHECK_LATER: Duration = Duration::from_secs(60);
 
-/// How often the hold reads the abilities of the players whose development the editor speeds up (see
-/// `Connection::hold_development`): the game raises a player's at some hour of its day, and a day can pass in a second.
-const DEVELOPMENT_EVERY: Duration = Duration::from_secs(10);
-
 /// How often the app looks whether a record of the players is due while it stays connected (see
 /// `Connection::record_as_game_moves_on`): a week of the game's time can pass in less than a minute.
 const RECORD_CHECK_EVERY: Duration = Duration::from_secs(30);
@@ -281,8 +277,8 @@ fn best_value(field: &Field) -> i64 {
 /// The fields of a player that freezing his fitness holds: his energy and his match sharpness.
 const FITNESS: [&str; 2] = ["condition", "match_sharpness"];
 
-/// The fields of a player that speeding up his development reads: his current ability, which it writes, and his
-/// potential, which it stops at (see `Connection::hold_development`).
+/// The fields of a player that pacing his development reads: his current ability, which it writes, and his potential,
+/// which it stops at (see `Connection::hold_development`).
 const ABILITY: &str = "current_ability";
 const POTENTIAL: &str = "potential_ability";
 
@@ -318,10 +314,11 @@ struct Frozen {
     /// Whether the boosts wait to be settled, as the lists were read while nothing could be written (see
     /// `Connection::settle_boosts`): the hold settles them first, once it can, and holds or puts back nothing before.
     boosts_unsettled: bool,
-    /// The players whose development the editor speeds up, by UID (see `Connection::hold_development`).
-    development: BTreeMap<u32, Sped>,
-    /// When the hold last read their abilities (see `DEVELOPMENT_EVERY`); none to read them at its next turn.
-    development_read: Option<Instant>,
+    /// The players whose development the editor paces, by UID (see `Connection::hold_development`).
+    development: BTreeMap<u32, Pace>,
+    /// The game's day (see `day_number`) the hold last looked at them on: it looks again once the game is on another
+    /// day. None to look at its next turn, as after a pace was set.
+    development_read: Option<i64>,
 }
 
 /// Which squad rule: of which competition (the one of the lowest UID among those played under the same lists, as the
@@ -400,13 +397,19 @@ impl Frozen {
             && self.development.is_empty()
     }
 
-    /// Has each sped-up player count his next rise from the ability he has when the hold next reads him: after a save
-    /// was loaded, which may be of an earlier day than what the hold last read.
+    /// Starts the line of each paced player again from the ability he has when the hold next looks at him: after a save
+    /// was loaded, which may be of an earlier day than what the hold last looked at.
     fn restart_development(&mut self) {
-        for sped in self.development.values_mut() {
-            sped.base = None;
+        for pace in self.development.values_mut() {
+            pace.restart();
         }
         self.development_read = None;
+    }
+
+    /// All the current ability the editor has given the player `uid` under his pace, for the records; none for a
+    /// player without one, whose records keep what they last held.
+    fn given(&self, uid: u32) -> Option<i32> {
+        self.development.get(&uid).map(|pace| i32::try_from(pace.given).unwrap_or(i32::MAX))
     }
 
     /// Whether the player `uid`'s boost holds now.
@@ -437,12 +440,12 @@ impl Frozen {
     /// A value the editor just wrote to a frozen field becomes what it is held at, so it is not taken back as if the
     /// game had changed it.
     fn note(&mut self, change: &Change, value: i64) {
-        // An ability the editor wrote is no rise of the game's to speed up: the next one counts from it.
+        // An ability the user wrote starts the player's line again from it.
         if change.entity == Entity::Player
             && change.field == ABILITY
-            && let Some(sped) = self.development.get_mut(&change.uid)
+            && let Some(pace) = self.development.get_mut(&change.uid)
         {
-            sped.written(value);
+            pace.written(value);
         }
         let held = match change.entity {
             Entity::Club if change.field == "finance.balance" => self.money.get_mut(&change.uid),
@@ -495,19 +498,24 @@ struct RememberedSave {
     /// The players boosted for a day of the game (see `Frozen::boosts`); not in the files of versions before it.
     #[serde(default)]
     boosts: BTreeMap<u32, Boost>,
-    /// The players whose development the editor speeds up, with their speeds (see `Frozen::development`); not in the
-    /// files of versions before it.
+    /// The players whose development the editor sped up, with their speeds, as versions before paces kept them: read,
+    /// and made paces when the save is next connected to (see `Connection::restore_frozen`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     development: BTreeMap<u32, u8>,
+    /// The players whose development the editor paces, with their paces and lines (see `Frozen::development`); not in
+    /// the files of versions before it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    paces: BTreeMap<u32, Pace>,
 }
 
 impl RememberedSave {
     /// How many freezes it holds (of players' attributes, energy and positions, of staff's attributes, of clubs'
-    /// money), and how many development speeds.
+    /// money), and how many development paces, old speeds among them.
     fn counts(&self) -> (usize, usize) {
         let frozen =
             self.players.len() + self.staff.len() + self.clubs.len() + self.fitness.len() + self.positions.len();
-        (frozen, self.development.len())
+        let old = self.development.keys().filter(|uid| !self.paces.contains_key(uid)).count();
+        (frozen, self.paces.len() + old)
     }
 
     fn is_empty(&self) -> bool {
@@ -520,6 +528,7 @@ impl RememberedSave {
             && self.rules.is_empty()
             && self.boosts.is_empty()
             && self.development.is_empty()
+            && self.paces.is_empty()
     }
 
     /// The players frozen in the way `kind` names.
@@ -989,7 +998,7 @@ struct Refrozen {
     boosted: Vec<String>,
     /// The players whose attributes were put back as they were before their boost, its day being over, by name.
     put_back: Vec<String>,
-    /// The players whose development the editor speeds up again, by name.
+    /// The players whose development the editor paces again, by name.
     development: Vec<String>,
     /// How many are left for later, still remembered: the editor has no profile for this version of the game, or a
     /// check did not pass.
@@ -1229,7 +1238,10 @@ impl Connection {
             return;
         }
         if let Some(date) = self.session.game_date().filter(|_| self.records_players()) {
-            self.records.take(date, self.players.iter().map(|player| (player.uid, timeline_values(player))));
+            let frozen = &self.frozen;
+            let values =
+                self.players.iter().map(|player| (player.uid, timeline_values(player, frozen.given(player.uid))));
+            self.records.take(date, values);
         }
     }
 
@@ -1530,12 +1542,15 @@ impl Connection {
         on.max(waiting)
     }
 
-    /// Gives every player of this career the game's own pace of development again, also those whose speed waits for
-    /// the user's word. How many had a speed.
+    /// Gives every player of this career the game's own pace of development again, also those whose pace waits for
+    /// the user's word. How many had a pace.
     fn normal_development(&mut self, path: Option<&Path>) -> usize {
         let waiting = self.remembered(path).map_or(0, |entry| entry.counts().1);
         let on = std::mem::take(&mut self.frozen.development).len();
-        self.remember(path, |save| save.development.clear());
+        self.remember(path, |save| {
+            save.development.clear();
+            save.paces.clear();
+        });
         self.settle_held_back(path);
         on.max(waiting)
     }
@@ -1567,22 +1582,29 @@ impl Connection {
             + entry.fitness.len()
             + entry.positions.len()
             + entry.stadiums.len()
-            + entry.development.len();
+            + entry.paces.len();
+        // The speeds of versions before paces become the paces they about gave, unless a player has one already.
+        let converted = !entry.development.is_empty();
+        for (uid, speed) in std::mem::take(&mut entry.development) {
+            if let Some(per_month) = development::pace_of_speed(speed) {
+                entry.paces.entry(uid).or_insert_with(|| Pace::new(per_month));
+            }
+        }
         entry.players.retain(|&uid| self.players.get(uid).is_some());
         entry.staff.retain(|&uid| self.staff.get(uid).is_some());
         entry.clubs.retain(|&uid| self.clubs.get(uid).is_some());
         entry.fitness.retain(|&uid| self.players.get(uid).is_some());
         entry.positions.retain(|&uid| self.players.get(uid).is_some());
         entry.stadiums.retain(|&uid, _| self.clubs.get(uid).is_some());
-        entry.development.retain(|&uid, &mut speed| self.players.get(uid).is_some() && development::offered(speed));
+        entry.paces.retain(|&uid, pace| self.players.get(uid).is_some() && development::offered(pace.per_month));
         let (players, staff) = (entry.players.clone(), entry.staff.clone());
         let (clubs, fitness, positions) = (entry.clubs.clone(), entry.fitness.clone(), entry.positions.clone());
         let stadiums = entry.stadiums.clone();
         let rules = entry.rules.clone();
-        let development = entry.development.clone();
+        let paces = entry.paces.clone();
         self.frozen.boosts = entry.boosts.clone();
         let kept = players.len() + staff.len() + clubs.len() + fitness.len() + positions.len() + stadiums.len();
-        if kept + development.len() < count {
+        if converted || kept + paces.len() < count {
             remembered.saves.retain(|_, save| !save.is_empty());
             let _ = remembered.write(path);
         }
@@ -1632,12 +1654,12 @@ impl Connection {
         } else {
             refrozen.waiting += rules.len();
         }
-        // The players whose development was sped up are sped up again, each counting his rises from the ability he has
-        // now: what the game gave him while the editor was not connected is not known, and is not sped up.
+        // The players whose development was paced are paced again, each line going on from where it was: a line that
+        // was started counts the days the game played while the editor was not connected, and lifts him to it at once.
         let ability_writable = safe && self.ability_field().is_ok();
-        for (uid, speed) in development {
+        for (uid, pace) in paces {
             if ability_writable {
-                self.frozen.development.insert(uid, Sped::new(speed));
+                self.frozen.development.insert(uid, pace);
                 refrozen.development.push(self.player_name(uid));
             } else {
                 refrozen.waiting += 1;
@@ -1648,42 +1670,81 @@ impl Connection {
         refrozen
     }
 
-    /// Gives each of the players `uids` the development speed `speed`: while the app is connected, each rise of his
-    /// current ability that the game gives him counts that many times, up to his potential, and the game spreads it over
-    /// his attributes at his next step of development (see `development.rs`). A speed of 1 takes it away: he develops at
-    /// the game's own pace again. Refused while abilities may not be written. The file at `path` remembers it for this
-    /// save, and the app speeds them up again when it connects to the save another time. Returns how many of them have
-    /// that speed now: those no longer in the lists are left out.
-    fn speed_up(&mut self, path: Option<&Path>, uids: Vec<u32>, speed: u8) -> Result<usize, Failure> {
-        if speed != 1 {
-            if !development::offered(speed) {
-                let failure = Failure::new("development.speed", format!("No development speed {speed}."));
-                return Err(failure.with("speed", speed));
+    /// Gives each of the players `uids` the development pace `per_month`, in hundredths of a point of current ability a
+    /// month: while the app is connected, he has at least as much as a line rising by it from what he has now says, up
+    /// to his potential, and the game spreads what he is given over his attributes at his next step of development (see
+    /// `development.rs`). A pace of 0 takes it away: he develops at the game's own pace again. Refused while abilities
+    /// may not be written. The file at `path` remembers it for this save, and the app paces them again when it connects
+    /// to the save another time. Returns how many of them have that pace now: those no longer in the lists are left out.
+    fn speed_up(&mut self, path: Option<&Path>, uids: Vec<u32>, per_month: u16) -> Result<usize, Failure> {
+        if per_month != 0 {
+            if !development::offered(per_month) {
+                let failure = Failure::new("development.speed", format!("No development pace {per_month}."));
+                return Err(failure.with("speed", per_month));
             }
             self.ability_field()?;
         }
         let uids: Vec<u32> = uids.into_iter().filter(|&uid| self.players.get(uid).is_some()).collect();
-        let development = &mut self.frozen.development;
+        let latest = |uid: u32| self.records.timeline.latest(uid, DEVELOPMENT_GIVEN).map_or(0, i64::from);
+        let mut paces = BTreeMap::new();
         for &uid in &uids {
-            if speed == 1 {
-                development.remove(&uid);
-            } else {
-                // A player sped up already keeps counting from where he was.
-                development.entry(uid).and_modify(|sped| sped.speed = speed).or_insert_with(|| Sped::new(speed));
+            if per_month == 0 {
+                self.frozen.development.remove(&uid);
+                continue;
             }
+            // A player paced already keeps what he was given, and his line starts again from what he has. One paced
+            // before and let go of goes on from what the records say he was given, so that the game's share stays true.
+            let pace =
+                self.frozen.development.entry(uid).or_insert_with(|| Pace { given: latest(uid), ..Pace::new(1) });
+            pace.per_month = per_month;
+            pace.restart();
+            paces.insert(uid, *pace);
         }
-        // The hold reads them at once, which gives those new to it their ability now to count from.
+        // The hold looks at them at once, which starts their lines from what they have now.
         self.frozen.development_read = None;
         self.remember(path, |save| {
             for &uid in &uids {
-                if speed == 1 {
-                    save.development.remove(&uid);
-                } else {
-                    save.development.insert(uid, speed);
-                }
+                save.development.remove(&uid);
+                match paces.get(&uid) {
+                    Some(pace) => save.paces.insert(uid, *pace),
+                    None => save.paces.remove(&uid),
+                };
             }
         });
         Ok(uids.len())
+    }
+
+    /// Paces the player `uid` so that he has `ability` on the day `by`: from what he has now, at the pace that gets him
+    /// there (see `development::pace_to`). Refused when `by` is not after the game's date, when `ability` is not above
+    /// what he has or is above his potential, and when it needs a pace faster than the fastest. Returns the pace set.
+    fn pace_to_target(&mut self, path: Option<&Path>, uid: u32, ability: i64, by: FmDate) -> Result<u16, Failure> {
+        let field = self.ability_field()?;
+        let today = self.session.game_date().ok_or_else(no_game_date)?;
+        let days = day_number(by) - day_number(today);
+        if days <= 0 {
+            return Err(Failure::new("development.targetDate", "The date is not after the game's date."));
+        }
+        let target =
+            self.players.get(uid).map(|player| player.target()).ok_or_else(|| not_found(Entity::Player, uid))?;
+        let potential = self.session.field(Entity::Player, POTENTIAL)?;
+        let values = self.session.read_fields(&target, &[field, potential])?;
+        let (Some(now), Some(most)) = (values[0], values[1]) else {
+            return Err(Failure::new("development.targetLow", "His current ability cannot be read."));
+        };
+        if ability <= now {
+            let failure = Failure::new("development.targetLow", "He has that much current ability already.");
+            return Err(failure.with("ability", now));
+        }
+        if ability > most.min(200) {
+            let failure = Failure::new("development.targetHigh", "That is above his potential.");
+            return Err(failure.with("potential", most));
+        }
+        let pace = development::pace_to(now, ability, days);
+        let per_month = u16::try_from(pace).ok().filter(|&pace| development::offered(pace)).ok_or_else(|| {
+            Failure::new("development.targetFast", "That needs more than 20 a month.").with("pace", pace)
+        })?;
+        self.speed_up(path, vec![uid], per_month)?;
+        Ok(per_month)
     }
 
     /// The field of a player's current ability, which speeding up his development writes; refused, with why, while it
@@ -1749,17 +1810,21 @@ impl Connection {
         }
     }
 
-    /// Speeds up the development of the players the editor was given a speed for (see `development.rs`): every little
-    /// while (`DEVELOPMENT_EVERY`), each one's current ability is read, and a rise the game gave him since gets his
-    /// speed less one times as much on top, up to his potential; the game spreads it over his attributes at his next
-    /// step of development. Not while the game may have loaded another save since the lists were read: reading them again
-    /// has each player count his rises from what he has then. A write the game got in the way of is tried again at the
-    /// next read.
-    fn hold_development(&mut self) {
+    /// Paces the development of the players the editor was given a pace for (see `development.rs`): once the game is on
+    /// another day, and at once after a pace was set, each one's current ability is read, and one who has less than his
+    /// line says is given what he lacks, up to his potential; the game spreads it over his attributes at his next step
+    /// of development. A player whose line waits to start has it start from what he has. Not while the game may have
+    /// loaded another save since the lists were read: reading them again starts each line from what he has then. A
+    /// write the game got in the way of is tried again the next day. The file at `path` remembers the lines as they are
+    /// after the look, once for all of them.
+    fn hold_development(&mut self, path: Option<&Path>) {
         if self.frozen.development.is_empty() || self.session.save_changed() {
             return;
         }
-        if self.frozen.development_read.is_some_and(|read| read.elapsed() < DEVELOPMENT_EVERY) {
+        let Some(today) = self.session.game_date().map(day_number) else {
+            return;
+        };
+        if self.frozen.development_read == Some(today) {
             return;
         }
         let (Ok(ability), Ok(potential)) =
@@ -1768,8 +1833,9 @@ impl Connection {
             return;
         };
         let fields = [ability.clone(), potential];
+        let before = self.frozen.development.clone();
         let mut raised = Vec::new();
-        for (&uid, sped) in &mut self.frozen.development {
+        for (&uid, pace) in &mut self.frozen.development {
             let Some(target) = self.players.get(uid).map(|player| player.target()) else {
                 continue;
             };
@@ -1779,10 +1845,10 @@ impl Connection {
             let (Some(now), Some(most)) = (values[0], values[1]) else {
                 continue;
             };
-            if let Some(to) = sped.target(now, most)
+            if let Some(to) = pace.look(today, now, most)
                 && self.session.write_field_if(&target, &ability, now, to).is_ok()
             {
-                sped.written(to);
+                pace.gave(now, to);
                 raised.push((uid, to));
             }
         }
@@ -1790,7 +1856,21 @@ impl Connection {
         for (uid, to) in raised {
             self.players.update(uid, |player| player.note_change(ABILITY, to));
         }
-        self.frozen.development_read = Some(Instant::now());
+        self.frozen.development_read = Some(today);
+        if self.frozen.development != before {
+            self.remember_paces(path);
+        }
+    }
+
+    /// Has the file at `path` remember the paces of this save as they are, their lines and what they gave.
+    fn remember_paces(&self, path: Option<&Path>) {
+        let paces = self.frozen.development.clone();
+        self.remember(path, |save| {
+            for (uid, pace) in paces {
+                save.development.remove(&uid);
+                save.paces.insert(uid, pace);
+            }
+        });
     }
 
     /// Holds the attributes of each player boosted today at their best, and puts back those of each player whose day
@@ -2184,7 +2264,9 @@ impl Connection {
         if self.frozen.boosts.values().any(|boost| boost.active) {
             return;
         }
-        self.records.take(date, players.iter().map(|player| (player.uid, timeline_values(player))));
+        let frozen = &self.frozen;
+        self.records
+            .take(date, players.iter().map(|player| (player.uid, timeline_values(player, frozen.given(player.uid)))));
         for now in players {
             self.players.update(now.uid, |listed| listed.take_values(now));
         }
@@ -4257,8 +4339,8 @@ struct SquadRow {
     positions_frozen: bool,
     /// Whether his attributes are at their best until the game's day is over (see `boost_team`).
     boosted: bool,
-    /// His development speed, when the editor speeds it up (see `set_development_speed`).
-    development_speed: Option<u8>,
+    /// His development pace in hundredths of a point a month, when the editor paces him (see `set_development_speed`).
+    development_speed: Option<u16>,
 }
 
 /// A player a move can release to make room: his list row, and what makes him a worse choice.
@@ -5268,7 +5350,7 @@ async fn reload(
             connection.career = career;
             connection.held_back = held_back;
             if loaded {
-                // The save loaded may be of an earlier day: each sped-up player counts his rises from what he has now.
+                // The save loaded may be of an earlier day: each paced player's line starts again from what he has now.
                 connection.frozen.restart_development();
             }
             // A save loaded again has its stadiums' own names back: the ones the editor gave are given again now. So
@@ -6173,7 +6255,7 @@ fn national_squad(state: State<'_, AppState>, uid: u32, kind: Option<u8>) -> Res
                     fitness_frozen: connection.frozen.fitness.contains_key(&member.uid),
                     positions_frozen: connection.frozen.positions.contains_key(&member.uid),
                     boosted: connection.frozen.boosted(member.uid),
-                    development_speed: connection.frozen.development.get(&member.uid).map(|sped| sped.speed),
+                    development_speed: connection.frozen.development.get(&member.uid).map(|pace| pace.per_month),
                 })
             })
             .collect(),
@@ -6272,7 +6354,12 @@ async fn player_progress(app: tauri::AppHandle, uid: u32) -> Result<PlayerProgre
         let connection = guard.as_ref().ok_or_else(not_connected)?;
         let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
         let progress = match connection.session.game_date() {
-            Some(today) => connection.records.timeline.progress(uid, today, &timeline_values(player)),
+            Some(today) => {
+                // One whose pace was taken away keeps what he was given, as his records do.
+                let timeline = &connection.records.timeline;
+                let given = connection.frozen.given(uid).or_else(|| timeline.latest(uid, DEVELOPMENT_GIVEN));
+                timeline.progress(uid, today, &timeline_values(player, given))
+            }
             None => Progress { dates: Vec::new(), series: BTreeMap::new() },
         };
         Ok(PlayerProgress { progress, recording: connection.records_players() })
@@ -6380,39 +6467,54 @@ fn freeze_attributes(
     Ok(connection.frozen.attributes.keys().copied().collect())
 }
 
-/// The development speed of each of the players `uids` that the editor speeds up (see `development.rs`); those left out
-/// develop at the game's own pace.
+/// The development pace, in hundredths of a point of current ability a month, of each of the players `uids` that the
+/// editor paces (see `development.rs`); those left out develop at the game's own pace.
 #[tauri::command(async)]
-fn development_speeds(state: State<'_, AppState>, uids: Vec<u32>) -> Result<BTreeMap<u32, u8>, Failure> {
+fn development_speeds(state: State<'_, AppState>, uids: Vec<u32>) -> Result<BTreeMap<u32, u16>, Failure> {
     let guard = state.lock()?;
     let Some(connection) = guard.as_ref() else {
         return Ok(BTreeMap::new());
     };
-    let speeds = &connection.frozen.development;
-    Ok(uids.into_iter().filter_map(|uid| speeds.get(&uid).map(|sped| (uid, sped.speed))).collect())
+    let paces = &connection.frozen.development;
+    Ok(uids.into_iter().filter_map(|uid| paces.get(&uid).map(|pace| (uid, pace.per_month))).collect())
 }
 
-/// Gives each of the players `uids` the development speed `speed` (see `Connection::speed_up`). Returns how many of them
-/// have that speed now: those no longer in the lists are left out.
+/// Gives each of the players `uids` the development pace `speed`, in hundredths of a point a month; 0 takes it away
+/// (see `Connection::speed_up`). Returns how many of them have that pace now: those no longer in the lists are left out.
 #[tauri::command(async)]
 fn set_development_speed(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     uids: Vec<u32>,
-    speed: u8,
+    speed: u16,
 ) -> Result<usize, Failure> {
     let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     connection.speed_up(file.0.as_deref(), uids, speed)
 }
 
+/// Paces the player `uid` so that he has `ability` current ability on the day `by` (see `Connection::pace_to_target`).
+/// Returns the pace set, in hundredths of a point a month.
+#[tauri::command(async)]
+fn set_development_target(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+    uid: u32,
+    ability: i64,
+    by: FmDate,
+) -> Result<u16, Failure> {
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.pace_to_target(file.0.as_deref(), uid, ability, by)
+}
+
 /// How the players of a nation develop: how many of them the lists hold, and how many of those have each development
-/// speed the editor gives (see `set_nation_development_speed`); those at the game's own pace are left out.
+/// pace the editor gives (see `set_nation_development_speed`); those at the game's own pace are left out.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct NationDevelopment {
     players: usize,
-    speeds: BTreeMap<u8, usize>,
+    speeds: BTreeMap<u16, usize>,
 }
 
 /// The players of the nation `nation` (its UID) in the lists: the women where `women`, else the men, as its national
@@ -6433,23 +6535,23 @@ fn nation_development(state: State<'_, AppState>, nation: u32, women: bool) -> R
     let uids = nation_players(connection, nation, women);
     let mut speeds = BTreeMap::new();
     for uid in &uids {
-        if let Some(sped) = connection.frozen.development.get(uid) {
-            *speeds.entry(sped.speed).or_insert(0) += 1;
+        if let Some(pace) = connection.frozen.development.get(uid) {
+            *speeds.entry(pace.per_month).or_insert(0) += 1;
         }
     }
     Ok(NationDevelopment { players: uids.len(), speeds })
 }
 
 /// Gives every player of the nation `nation` the lists hold, the women's or the men's as `women` says, the
-/// development speed `speed`, wherever they play (see `Connection::speed_up`). Players the game makes later are not
-/// covered. Returns how many have that speed now.
+/// development pace `speed`, in hundredths of a point a month, wherever they play (see `Connection::speed_up`). Players
+/// the game makes later are not covered. Returns how many have that pace now.
 #[tauri::command(async)]
 fn set_nation_development_speed(
     state: State<'_, AppState>,
     file: State<'_, FrozenFile>,
     nation: u32,
     women: bool,
-    speed: u8,
+    speed: u16,
 ) -> Result<usize, Failure> {
     let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
@@ -8034,7 +8136,7 @@ async fn club_squads(app: tauri::AppHandle, uid: u32) -> Result<Vec<TeamView>, F
                                     .frozen
                                     .development
                                     .get(&member.uid)
-                                    .map(|sped| sped.speed),
+                                    .map(|pace| pace.per_month),
                             })
                         })
                         .collect(),
@@ -8731,8 +8833,8 @@ pub fn run() {
             // macOS: after an update, the game is to load the bridge that came with this version.
             bridge::refresh(app.handle());
             // Frozen money, attributes, energy and sharpness: every little while, what the game took is put back. So are
-            // boosted attributes, until the day is over and they go back as they were. And every 10 seconds, the players
-            // whose development is sped up get more ability on top of each rise the game gave them.
+            // boosted attributes, until the day is over and they go back as they were. And on each day of the game's, the
+            // players whose development is paced are lifted to their lines.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 loop {
@@ -8746,7 +8848,7 @@ pub fn run() {
                         let started = Instant::now();
                         connection.hold_frozen();
                         connection.hold_boosts(file.0.as_deref());
-                        connection.hold_development();
+                        connection.hold_development(file.0.as_deref());
                         handle.state::<Background>().hold.note(started.elapsed());
                     }
                 }
@@ -8834,6 +8936,7 @@ pub fn run() {
             frozen_players,
             development_speeds,
             set_development_speed,
+            set_development_target,
             nation_development,
             set_nation_development_speed,
             freeze_staff_attributes,

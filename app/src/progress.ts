@@ -17,8 +17,23 @@ export const DEFAULT_RANGE: ProgressRange = "year";
 export const CURRENT_ABILITY = "current_ability";
 export const POTENTIAL_ABILITY = "potential_ability";
 export const VALUE = "value";
+/** All the current ability the app had given him under a development pace by then (see development.rs). */
+export const DEVELOPMENT_GIVEN = "development_given";
 
-const NOT_ATTRIBUTES = new Set([CURRENT_ABILITY, POTENTIAL_ABILITY, VALUE]);
+const NOT_ATTRIBUTES = new Set([CURRENT_ABILITY, POTENTIAL_ABILITY, VALUE, DEVELOPMENT_GIVEN]);
+
+/**
+ * What the app had given him by each date of `progress`: 0 before it gave anything, and what it had given last on a
+ * date the records hold nothing for. Null where it never gave him anything.
+ */
+export function givenOf(progress: PlayerProgress): number[] | null {
+  const values = progress.series[DEVELOPMENT_GIVEN];
+  if (!values?.some((value) => value !== null && value > 0)) {
+    return null;
+  }
+  let last = 0;
+  return values.map((value) => (last = value ?? last));
+}
 
 /** A date as days since 1970, to tell how far apart two are. */
 export const dayOf = (date: FmDate) => Math.round(Date.UTC(date.year, date.month - 1, date.day) / 86_400_000);

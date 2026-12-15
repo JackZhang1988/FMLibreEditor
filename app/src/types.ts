@@ -198,7 +198,7 @@ export interface Refrozen {
   boosted: string[];
   /** The players whose attributes went back as they were, the day of their boost being over. */
   putBack: string[];
-  /** The players whose development is sped up again (see `set_development_speed`). */
+  /** The players whose development is paced again (see `set_development_speed`). */
   development: string[];
   waiting: number;
 }
@@ -247,7 +247,8 @@ export interface CareerCleared {
 
 
 /** How the players of a nation develop (see `nation_development`): how many the lists hold, and how many of them have
- * each development speed the app gives, by speed; those at the game's own pace are left out. */
+ * each development pace the app gives, by pace in hundredths of a point a month; those at the game's own pace are
+ * left out. */
 export interface NationDevelopment {
   players: number;
   speeds: Record<string, number>;
@@ -867,8 +868,9 @@ export interface PlayerProgress {
    */
   dates: FmDate[];
   /**
-   * For each field that has a value ("current_ability", "potential_ability", "value" in pounds, and the attributes
-   * by key, 1–20), its value on each of the dates; null before the first record that holds one.
+   * For each field that has a value ("current_ability", "potential_ability", "value" in pounds, the attributes by
+   * key, 1–20, and "development_given", all the current ability the app had given him under a pace), its value on
+   * each of the dates; null before the first record that holds one.
    */
   series: Record<string, (number | null)[]>;
   /** Whether the app keeps records of this career. */
@@ -1594,7 +1596,10 @@ export interface SquadPlayer extends PlayerSummary {
   positionsFrozen: boolean;
   /** Whether his attributes are at their best until the game's day is over (see `boost_team`). */
   boosted: boolean;
-  /** His development speed, when the app speeds it up (see `set_development_speed`); null at the game's own pace. */
+  /**
+   * His development pace in hundredths of a point of current ability a month, when the app paces him (see
+   * `set_development_speed`); null at the game's own pace.
+   */
   developmentSpeed: number | null;
 }
 

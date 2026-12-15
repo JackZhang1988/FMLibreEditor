@@ -90,8 +90,9 @@ export async function run({ app, report }) {
     await second.waitFor(`!${NOTICE}`, "the notice gone", 30000);
     const frozen = await second.must("frozen_players");
     const speeds = await second.must("development_speeds", { uids: [spedOne.uid] });
-    report.check("continuing the career freezes and speeds up again what was in it",
-      frozen.includes(frozenOne.uid) && speeds[spedOne.uid] === 5, `frozen ${frozen.join(",")}, speeds ${JSON.stringify(speeds)}`);
+    // An earlier version's speed ×5 comes back as the pace it about gave: +1.5 a month.
+    report.check("continuing the career freezes and paces again what was in it",
+      frozen.includes(frozenOne.uid) && speeds[spedOne.uid] === 150, `frozen ${frozen.join(",")}, speeds ${JSON.stringify(speeds)}`);
     const moved = read(join(data, "frozen.json")).saves;
     report.check("what was kept is this save's now, and no longer the managers' alone",
       moved[key]?.players?.includes(frozenOne.uid) && !(managers in moved), Object.keys(moved).join(", "));

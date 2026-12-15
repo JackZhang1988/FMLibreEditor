@@ -262,6 +262,15 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Diese Wechselregel kann nicht ausgewählt werden.",
   "subs.noSettings": () => "Für diesen Wettbewerb sind keine Wechselregeln laufender Phasen verfügbar.",
   "team.nobodyInjured": () => "Niemand in dieser Mannschaft ist verletzt.",
+  "development.targetDate": () => "Wählen Sie ein Datum nach dem Datum des Spiels.",
+  "development.targetLow": (p) =>
+    p.ability
+      ? `Er hat schon ${p.ability} Derzeitige Fähigkeit: Wählen Sie mehr.`
+      : "So viel Derzeitige Fähigkeit hat er schon.",
+  "development.targetHigh": (p) =>
+    p.potential ? `Das liegt über seinem Potenzial von ${p.potential}.` : "Das liegt über seinem Potenzial.",
+  "development.targetFast": () =>
+    "Dafür braucht es mehr als +20 pro Monat: Wählen Sie ein späteres Datum oder ein niedrigeres Ziel.",
   "team.noCohesion": () =>
     "Der Editor kann das Teambuilding dieser Mannschaft nicht lesen: Diese Version des Spiels wurde dafür nicht " +
     "geprüft, oder keiner ihrer Spieler hat einen Eintrag für den Verein.",
@@ -3656,6 +3665,9 @@ export const de: Strings = {
     valueTitle: "Wert",
     attributesTitle: "Geänderte Attribute",
     noAttributeChanges: (date: string) => `Seit ${date} hat sich kein Attribut geändert.`,
+    gameGave: "Spiel",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Spiel ${game} · Editor ${editor}`,
     emptyTitle: "Noch nichts zum Vergleichen",
     emptyText:
       "Solange die App geöffnet ist, hält sie einmal pro Woche der Spielzeit Fähigkeiten, Wert und Attribute aller Spieler fest. Spielen Sie mit geöffneter App weiter: Dann zeigt sich hier, wie sich dieser Spieler entwickelt.",
@@ -3668,22 +3680,25 @@ export const de: Strings = {
   development: {
     label: "Entwicklungstempo",
     normal: "Normal",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `+${amount} pro Monat`,
     mixed: "Gemischt",
-    title: "Jeder Zuwachs der Derzeitigen Fähigkeit, den das Spiel gibt, zählt so oft (bis PA), solange die App offen ist",
+    title: "So viel Derzeitige Fähigkeit gewinnt er mindestens pro Monat (bis PA), solange die App offen ist",
     info: {
       label: "Wie funktioniert das Entwicklungstempo?",
-      note:
-        "Wenn das Spiel die Derzeitige Fähigkeit eines Spielers erhöht, vervielfacht die App den Zuwachs mit dem " +
-        "Tempo, höchstens bis zu seinem Potenzial. Das Spiel verteilt ihn beim nächsten Entwicklungsschritt, etwa " +
-        "einmal im Monat, auf seine Attribute. Es wirkt, solange die App geöffnet und verbunden ist, und wird für " +
-        "diesen Spielstand gemerkt.",
+      note: "Er gewinnt mindestens so viel Derzeitige Fähigkeit pro Monat; was das Spiel gibt, zählt mit. Bei seinem Potenzial ist Schluss.",
     },
-    set: (count, speed) => `Entwicklungstempo ×${speed} für ${playerCount(count)}`,
+    set: (count, amount) => `Entwicklung +${amount} pro Monat für ${playerCount(count)}`,
     normalAgain: (count) => `Normale Entwicklung für ${playerCount(count)}`,
-    tagTitle: (speed) => `Entwickelt sich ${speed}-mal so schnell, solange die App geöffnet ist`,
+    tagTitle: (amount) => `Gewinnt mindestens ${amount} Derzeitige Fähigkeit pro Monat, solange die App geöffnet ist`,
     nationLabel: "Entwicklungstempo seiner Spieler",
     nationTitle: (count) => `Gilt für ${playerCount(count)} der Nation im Spiel, egal wo sie spielen`,
+    target: {
+      label: "Ziel",
+      ability: "Zu erreichende Derzeitige Fähigkeit",
+      date: "Datum, bis zu dem er sie erreicht",
+      set: "Setzen",
+      title: "Das Tempo setzen, das ihn bis zu diesem Datum auf diese Derzeitige Fähigkeit bringt",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

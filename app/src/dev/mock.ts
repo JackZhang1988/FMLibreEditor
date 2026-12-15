@@ -5137,18 +5137,24 @@ const frozenPositions = new Set<number>();
 /** The players boosted for the match of the day in this page, likewise. */
 const boostedPlayers = new Set<number>();
 
-/** The development speed of each player the page speeds up, by UID; the fixtures have no game days to speed up. */
+/**
+ * The development pace of each player the page paces, by UID, in hundredths of a point of current ability a month;
+ * the fixtures have no game days for a line to rise over.
+ */
 const developmentSpeeds = new Map<number, number>();
 
+/** The fastest pace there is, as in development.rs: +20 a month. */
+const MOST_PACE = 2000;
+
 /**
- * `set_development_speed`: each of `uids` (those the fixtures have) at `speed`, 1 taking it away. Under `?failedchecks`
- * the abilities do not check out, so it is refused, as the real command refuses it.
+ * `set_development_speed`: each of `uids` (those the fixtures have) at the pace `speed`, 0 taking it away. Under
+ * `?failedchecks` the abilities do not check out, so it is refused, as the real command refuses it.
  */
 function setDevelopmentSpeeds(uids: number[], speed: number): number {
-  if (speed !== 1 && ![2, 3, 5, 10].includes(speed)) {
-    throw failure("development.speed", `No development speed ${speed}.`, { speed });
+  if (speed !== 0 && !(Number.isInteger(speed) && speed >= 1 && speed <= MOST_PACE)) {
+    throw failure("development.speed", `No development pace ${speed}.`, { speed });
   }
-  if (speed !== 1 && failedChecks) {
+  if (speed !== 0 && failedChecks) {
     throw failure(
       "guard.failed",
       "current_ability is left unchanged: players did not check out in this version of the game",
@@ -5157,13 +5163,47 @@ function setDevelopmentSpeeds(uids: number[], speed: number): number {
   }
   const known = uids.filter((uid) => players.some((player) => player.uid === uid));
   for (const uid of known) {
-    if (speed === 1) {
+    if (speed === 0) {
       developmentSpeeds.delete(uid);
     } else {
       developmentSpeeds.set(uid, speed);
     }
   }
   return known.length;
+}
+
+/**
+ * `set_development_target`: the pace that takes the player `uid` from what he has to `ability` by `by`, worked out as
+ * development.rs does (30.44 days a month, rounded up), and set; refused as the real command refuses it.
+ */
+function setDevelopmentTarget(uid: number, ability: number, by: FmDate): number {
+  const player = players.find((p) => p.uid === uid);
+  if (!player) {
+    throw notFound("player", uid);
+  }
+  if (gameDate === null) {
+    throw failure("app.noGameDate", "The game's date cannot be read.");
+  }
+  const day = (date: FmDate) => Math.round(Date.UTC(date.year, date.month - 1, date.day) / 86_400_000);
+  const days = day(by) - day(gameDate);
+  if (days <= 0) {
+    throw failure("development.targetDate", "The date is not after the game's date.");
+  }
+  const now = details(player);
+  if (ability <= now.currentAbility) {
+    throw failure("development.targetLow", "He has that much current ability already.", {
+      ability: now.currentAbility,
+    });
+  }
+  if (ability > Math.min(now.potentialAbility, 200)) {
+    throw failure("development.targetHigh", "That is above his potential.", { potential: now.potentialAbility });
+  }
+  const pace = Math.max(1, Math.ceil(((ability - now.currentAbility) * 3044) / days));
+  if (pace > MOST_PACE) {
+    throw failure("development.targetFast", "That needs more than 20 a month.", { pace });
+  }
+  setDevelopmentSpeeds([uid], pace);
+  return pace;
 }
 
 /** The fixture players of the nation `nation`, the women or the men. */
@@ -5365,6 +5405,10 @@ function playerProgress(player: PlayerSummary): PlayerProgress {
     // The value follows the ability, steeply.
     value: ability.map((value) => Math.round((value / 100) ** 5 * 900_000)),
   };
+  // A paced player: the app gave most of what he gained, as it did in the game.
+  if (developmentSpeeds.has(player.uid)) {
+    series.development_given = ability.map((value) => Math.max(0, Math.round((value - ability[0]) * 0.8)));
+  }
   for (const key of ATTRIBUTES) {
     const today = now.attributes[key]?.value;
     if (today === undefined) {
@@ -5484,10 +5528,11 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       stadiumNames.set(clubs[0].uid, `${clubs[0].shortName} Arena`);
       // The game on the day of a boost: the third player's holds again; two others had theirs put back.
       boostedPlayers.add(players[2].uid);
-      // Two players developing five times as fast.
+      // Two players gaining at least 2 current ability a month, and one at a pace a target set.
       for (const player of players.slice(5, 7)) {
-        developmentSpeeds.set(player.uid, 5);
+        developmentSpeeds.set(player.uid, 200);
       }
+      developmentSpeeds.set(players[7].uid, 251);
       const again: Refrozen = {
         players: players.slice(0, 2).map((p) => p.name),
         staff: staff.slice(0, 2).map((s) => s.name),
@@ -5762,6 +5807,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     }
     case "set_development_speed":
       return setDevelopmentSpeeds((args?.uids as number[] | undefined) ?? [], Number(args?.speed)) as T;
+    case "set_development_target":
+      return setDevelopmentTarget(Number(args?.uid), Number(args?.ability), args?.by as FmDate) as T;
     case "nation_development": {
       const uids = nationPlayers(Number(args?.nation), Boolean(args?.women));
       const speeds: Record<string, number> = {};

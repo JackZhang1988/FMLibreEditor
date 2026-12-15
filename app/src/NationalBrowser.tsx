@@ -263,8 +263,8 @@ function NationDevelopmentLine({ nation, women, version }: { nation: number; wom
       ({ players, speeds }) => {
         const counts = Object.entries(speeds);
         const sped = counts.reduce((sum, [, count]) => sum + count, 0);
-        // One speed for all of them, the game's own pace for none of them, or different ones.
-        const speed = sped === 0 ? 1 : counts.length === 1 && sped === players ? Number(counts[0][0]) : null;
+        // One pace for all of them, the game's own for none of them, or different ones.
+        const speed = sped === 0 ? 0 : counts.length === 1 && sped === players ? Number(counts[0][0]) : null;
         if (current) {
           setState({ players, speed });
         }

@@ -124,6 +124,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Bu yedek kuralı seçilemez.",
   "subs.noSettings": () => "Bu organizasyonun başlamış aşamalarında yedek ayarı bulunamadı.",
   "team.nobodyInjured": () => "Bu takımda sakat oyuncu yok.",
+  "development.targetDate": () => "Oyunun tarihinden sonraki bir tarih seç.",
+  "development.targetLow": (p) =>
+    p.ability ? `Zaten ${p.ability} mevcut yeteneği var: daha yükseğini seç.` : "Zaten bu kadar mevcut yeteneği var.",
+  "development.targetHigh": (p) =>
+    p.potential ? `Bu, ${p.potential} olan potansiyelinin üstünde.` : "Bu, potansiyelinin üstünde.",
+  "development.targetFast": () => "Bunun için ayda +20'den fazlası gerekiyor: daha geç bir tarih ya da daha düşük bir hedef seç.",
   "team.noCohesion": () =>
     "Editör bu takımın uyumunu okuyamıyor: oyunun bu sürümü bunun için kontrol edilmedi ya da oyuncuların hiçbirinin " +
     "kulüple uyumu yok.",
@@ -3512,6 +3518,9 @@ export const tr: Strings = {
     valueTitle: "Değer",
     attributesTitle: "Değişen özellikler",
     noAttributeChanges: (date: string) => `${date} tarihinden beri hiçbir özellik değişmedi.`,
+    gameGave: "Oyun",
+    editorGave: "Editör",
+    shares: (game: string, editor: string) => `Oyun ${game} · editör ${editor}`,
     emptyTitle: "Henüz karşılaştırılacak ölçüm yok",
     emptyText:
       "Uygulama açıkken, oyun zamanıyla haftada bir, bütün oyuncuların yeteneklerini, değerini ve özelliklerini ölçer. Uygulamayı kapatmadan oyunda ilerleyin; bu oyuncunun gelişimi burada görünür.",
@@ -3524,21 +3533,25 @@ export const tr: Strings = {
   development: {
     label: "Gelişim hızı",
     normal: "Normal",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `Ayda +${amount}`,
     mixed: "Karışık",
-    title: "Oyunun verdiği her MY artışı, PY'ye kadar bu kadar katına çıkar; uygulama açıkken çalışır",
+    title: "Uygulama açıkken ayda en az bu kadar MY kazanır, PY'ye kadar",
     info: {
       label: "Gelişim hızı nasıl çalışır?",
-      note:
-        "Oyun bir oyuncunun mevcut yeteneğini artırdığında uygulama bu artışı hız kadar katlar, potansiyeline kadar. " +
-        "Oyun yeni yeteneği oyuncunun bir sonraki gelişim adımında, yaklaşık ayda bir, özelliklerine dağıtır. " +
-        "Uygulama açık ve oyuna bağlıyken çalışır; bu kayıt için hatırlanır.",
+      note: "Ayda en az bu kadar mevcut yetenek kazanır; oyunun verdiği buna sayılır. Potansiyelinde durur.",
     },
-    set: (count, speed) => `${format(count)} oyuncunun gelişim hızı ×${speed}`,
+    set: (count, amount) => `${format(count)} oyuncunun gelişimi ayda +${amount}`,
     normalAgain: (count) => `${format(count)} oyuncu yeniden normal hızda gelişiyor`,
-    tagTitle: (speed) => `Uygulama açıkken ${speed} kat hızlı gelişir`,
+    tagTitle: (amount) => `Uygulama açıkken ayda en az ${amount} mevcut yetenek kazanır`,
     nationLabel: "Oyuncularının gelişim hızı",
     nationTitle: (count) => `Bu ülkenin oyundaki ${format(count)} oyuncusunu kapsar, nerede oynarlarsa oynasınlar`,
+    target: {
+      label: "Hedef",
+      ability: "Ulaşacağı mevcut yetenek",
+      date: "Ulaşacağı tarih",
+      set: "Kur",
+      title: "Onu bu tarihe kadar bu mevcut yeteneğe götüren hızı kur",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

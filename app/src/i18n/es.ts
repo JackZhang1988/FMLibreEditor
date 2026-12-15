@@ -236,6 +236,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "No se puede seleccionar esta regla de sustitución.",
   "subs.noSettings": () => "Ninguna fase iniciada de esta competición tiene reglas de sustitución.",
   "team.nobodyInjured": () => "Nadie en este equipo está lesionado.",
+  "development.targetDate": () => "Elige una fecha posterior a la del juego.",
+  "development.targetLow": (p) =>
+    p.ability ? `Ya tiene ${p.ability} de habilidad actual: elige más.` : "Ya tiene esa habilidad actual.",
+  "development.targetHigh": (p) =>
+    p.potential ? `Supera su potencial de ${p.potential}.` : "Supera su potencial.",
+  "development.targetFast": () => "Necesita más de +20 al mes: elige una fecha posterior o un objetivo menor.",
   "team.noCohesion": () =>
     "El editor no puede leer la cohesión de este equipo: esta versión del juego no se ha comprobado, o ninguno de " +
     "sus jugadores tiene cohesión con el club.",
@@ -3591,6 +3597,9 @@ export const es: Strings = {
     valueTitle: "Valor",
     attributesTitle: "Atributos que han cambiado",
     noAttributeChanges: (date: string) => `Ningún atributo ha cambiado desde el ${date}.`,
+    gameGave: "Juego",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Juego ${game} · editor ${editor}`,
     emptyTitle: "Todavía no hay con qué comparar",
     emptyText:
       "Mientras la aplicación está abierta, anota las habilidades, el valor y los atributos de todos los jugadores una vez por semana del juego. Sigue jugando con la aplicación abierta y aquí verás cómo progresa este jugador.",
@@ -3603,21 +3612,25 @@ export const es: Strings = {
   development: {
     label: "Ritmo de progresión",
     normal: "Normal",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `+${amount} al mes`,
     mixed: "Mixto",
-    title: "Cada subida de habilidad actual que da el juego cuenta tantas veces, hasta HP, con la app abierta",
+    title: "La habilidad actual que gana como mínimo cada mes, hasta HP, con la app abierta",
     info: {
       label: "¿Cómo funciona el ritmo de progresión?",
-      note:
-        "Cuando el juego sube la habilidad actual de un jugador, la app multiplica la subida por el ritmo, hasta su " +
-        "potencial. El juego la reparte entre sus atributos en su siguiente paso de progresión, cada mes más o menos. " +
-        "Funciona con la app abierta y conectada, y se recuerda para esta partida.",
+      note: "Gana al menos esta habilidad actual al mes; lo que da el juego cuenta para ello. Se detiene en su potencial.",
     },
-    set: (count, speed) => `Ritmo de progresión ×${speed} para ${entityCount("player", count)}`,
+    set: (count, amount) => `Progresión +${amount} al mes para ${entityCount("player", count)}`,
     normalAgain: (count) => `Progresión normal para ${entityCount("player", count)}`,
-    tagTitle: (speed) => `Progresa ${speed} veces más rápido con la app abierta`,
+    tagTitle: (amount) => `Gana al menos ${amount} de habilidad actual al mes con la app abierta`,
     nationLabel: "Ritmo de progresión de sus jugadores",
     nationTitle: (count) => `Abarca a ${entityCount("player", count)} de la nación en el juego, juegue donde juegue`,
+    target: {
+      label: "Objetivo",
+      ability: "Habilidad actual a alcanzar",
+      date: "Fecha para alcanzarla",
+      set: "Fijar",
+      title: "Fija el ritmo que lo lleva a esta habilidad actual en esta fecha",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

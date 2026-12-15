@@ -140,6 +140,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "无法选择此换人规则。",
   "subs.noSettings": () => "该赛事没有已开始且设有换人规则的阶段。",
   "team.nobodyInjured": () => "这支球队没有受伤球员。",
+  "development.targetDate": () => "请选择游戏日期之后的日期。",
+  "development.targetLow": (p) =>
+    p.ability ? `他的当前能力已有 ${p.ability}：请选更高的值。` : "他的当前能力已经达到这个值。",
+  "development.targetHigh": (p) =>
+    p.potential ? `超过了他的潜力（${p.potential}）。` : "超过了他的潜力。",
+  "development.targetFast": () => "需要每月超过 +20：请选更晚的日期或更低的目标。",
   "team.noCohesion": () => "无法读取这支球队的凝聚力：此游戏版本尚未验证该功能，或球员都没有与俱乐部的凝聚力记录。",
   "boost.noDate": () =>
     "编辑器无法读取游戏日期，因此无法判断比赛日何时结束。",
@@ -3843,6 +3849,9 @@ export const zhCN: Strings = {
     valueTitle: "身价",
     attributesTitle: "发生变化的属性",
     noAttributeChanges: (date: string) => `自 ${date} 起没有属性发生变化。`,
+    gameGave: "游戏",
+    editorGave: "编辑器",
+    shares: (game: string, editor: string) => `游戏 ${game} · 编辑器 ${editor}`,
     emptyTitle: "暂时没有可比较的记录",
     emptyText:
       "应用打开期间，会按游戏内时间每周一次记下所有球员的能力、身价和属性。保持应用打开并继续游戏，这名球员的成长就会显示在这里。",
@@ -3855,19 +3864,25 @@ export const zhCN: Strings = {
   development: {
     label: "成长速度",
     normal: "正常",
-    times: (speed: number) => `×${speed}`,
+    perMonth: (amount: string) => `每月 +${amount}`,
     mixed: "不一致",
-    title: "游戏给予的每次当前能力提升按此倍数计算，上限为PA，仅在应用打开时有效",
+    title: "应用打开期间，他每月至少获得这么多当前能力，上限为PA",
     info: {
       label: "成长速度如何运作？",
-      note:
-        "游戏提升球员的当前能力时，应用会把提升幅度乘以该速度，上限为其潜力。游戏会在其下一次成长结算时（约每月一次）分配到各项属性。仅在应用打开并连接时有效，并记录在当前存档中。",
+      note: "他每月至少获得这么多当前能力；游戏给予的也计算在内。达到潜力即停止。",
     },
-    set: (count: number, speed: number) => `已将${playerCount(count)}的成长速度设为 ×${speed}`,
+    set: (count: number, amount: string) => `已将${playerCount(count)}的成长设为每月 +${amount}`,
     normalAgain: (count: number) => `${playerCount(count)}已恢复正常成长`,
-    tagTitle: (speed: number) => `应用打开期间成长速度为 ${speed} 倍`,
+    tagTitle: (amount: string) => `应用打开期间每月至少获得 ${amount} 当前能力`,
     nationLabel: "其球员的成长速度",
     nationTitle: (count: number) => `涵盖游戏中该国的${playerCount(count)}，无论效力何处`,
+    target: {
+      label: "目标",
+      ability: "要达到的当前能力",
+      date: "达到的日期",
+      set: "设定",
+      title: "设定在此日期前让他达到此当前能力的速度",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

@@ -282,6 +282,15 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Cette règle de remplacement ne peut pas être sélectionnée.",
   "subs.noSettings": () => "Aucune phase commencée de cette compétition ne définit de règle de remplacement.",
   "team.nobodyInjured": () => "Personne n'est blessé dans cette équipe.",
+  "development.targetDate": () => "Choisissez une date après celle du jeu.",
+  "development.targetLow": (p) =>
+    p.ability
+      ? `Il a déjà ${p.ability} de niveau actuel : choisissez plus.`
+      : "Il a déjà autant de niveau actuel.",
+  "development.targetHigh": (p) =>
+    p.potential ? `C'est au-dessus de son potentiel de ${p.potential}.` : "C'est au-dessus de son potentiel.",
+  "development.targetFast": () =>
+    "Il faudrait plus de +20 par mois : choisissez une date plus tardive ou un objectif plus bas.",
   "team.noCohesion": () =>
     "L'éditeur ne peut pas lire la cohésion de cette équipe\u00a0: cette version du jeu n'a pas été vérifiée pour " +
     "cela, ou aucun de ses joueurs n'a d'entrée pour le club.",
@@ -3695,6 +3704,9 @@ export const fr: Strings = {
     valueTitle: "Valeur",
     attributesTitle: "Attributs qui ont changé",
     noAttributeChanges: (date: string) => `Aucun attribut n'a changé depuis le ${date}.`,
+    gameGave: "Jeu",
+    editorGave: "Éditeur",
+    shares: (game: string, editor: string) => `Jeu ${game} · éditeur ${editor}`,
     emptyTitle: "Rien à comparer pour l'instant",
     emptyText:
       "Tant que l'application est ouverte, elle note le niveau, la valeur et les attributs de tous les joueurs une fois par semaine du jeu. Continuez à jouer avec l'application ouverte, et la progression de ce joueur s'affichera ici.",
@@ -3707,21 +3719,25 @@ export const fr: Strings = {
   development: {
     label: "Rythme de progression",
     normal: "Normal",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `+${amount} par mois`,
     mixed: "Mixte",
-    title: "Chaque hausse de niveau actuel donnée par le jeu compte autant de fois, jusqu'à PA, appli ouverte",
+    title: "Le niveau actuel qu'il gagne au moins chaque mois, jusqu'à PA, appli ouverte",
     info: {
       label: "Comment fonctionne le rythme de progression\u00a0?",
-      note:
-        "Quand le jeu augmente le niveau actuel d'un joueur, l'application multiplie la hausse par le rythme, jusqu'à " +
-        "son potentiel. Le jeu la répartit sur ses attributs à sa prochaine étape de progression, environ une fois " +
-        "par mois. Cela agit tant que l'application est ouverte et connectée, et s'en souvient pour cette partie.",
+      note: "Il gagne au moins autant de niveau actuel par mois ; ce que donne le jeu y compte. Cela s'arrête à son potentiel.",
     },
-    set: (count, speed) => `Rythme de progression ×${speed} pour ${playerCount(count)}`,
+    set: (count, amount) => `Progression +${amount} par mois pour ${playerCount(count)}`,
     normalAgain: (count) => `Progression normale pour ${playerCount(count)}`,
-    tagTitle: (speed) => `Progresse ${speed} fois plus vite, application ouverte`,
+    tagTitle: (amount) => `Gagne au moins ${amount} de niveau actuel par mois, application ouverte`,
     nationLabel: "Rythme de progression de ses joueurs",
     nationTitle: (count) => `Couvre ${playerCount(count)} de la nation dans le jeu, où qu'ils jouent`,
+    target: {
+      label: "Objectif",
+      ability: "Niveau actuel à atteindre",
+      date: "Date à laquelle l'atteindre",
+      set: "Fixer",
+      title: "Fixer le rythme qui l'amène à ce niveau actuel à cette date",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

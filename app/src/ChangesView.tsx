@@ -4,8 +4,9 @@
 // opens its changes. One mass edit can log thousands of changes, so the list, and the changes of a mass edit that is
 // open, are shown a page at a time. The history can grow long, so the list has a search and filters, and what they
 // leave can be exported to a CSV file; a mass edit with a change they leave is listed, opened on those. A change can
-// have a note of the user's, several can be picked and undone together, an undone one can be written again (Redo), and
-// marks the user puts in the history sit among the changes, each with an Undo of what was written since.
+// have a note of the user's, several can be picked and undone together or saved as a template (see `RecipeMenu`), an
+// undone one can be written again (Redo), and marks the user puts in the history sit among the changes, each with an
+// Undo of what was written since.
 
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "./api";
@@ -30,6 +31,7 @@ import {
   noteChange,
   redoChange,
   removeMark,
+  saveTemplate,
   undoBatch,
   undoChange,
   undoChanges,
@@ -38,7 +40,15 @@ import {
 import { CSV_FORMATS, ExportToggle, type ExportJob } from "./ExportDialog";
 import { fieldTable } from "./fieldTables";
 import { describeError, formatDateTime, formatTime } from "./format";
-import { changesText as text, exportText, fieldLabel, massEditText, profileText, valueChange } from "./labels";
+import {
+  changesText as text,
+  exportText,
+  fieldLabel,
+  massEditText,
+  profileText,
+  recipeText,
+  valueChange,
+} from "./labels";
 import { undoFailureLines } from "./massDraft";
 import { restored, useSnapshot } from "./restore";
 import type { BatchUndo, EditEntity, EditField, ExportReport, LoggedChange, MarkInfo } from "./types";
@@ -119,6 +129,8 @@ const COLUMNS = 8;
 /** The most a note on a change, and a mark's name, hold. */
 const NOTE_LENGTH = 80;
 const MARK_LENGTH = 60;
+/** The most a template's name holds. */
+const TEMPLATE_LENGTH = 50;
 
 /**
  * How many rows the mass edits of a page that open by themselves (see `autoOpened`) may put under their rows at the
@@ -332,6 +344,7 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
   // The changes picked to be undone together, for the log they were picked in: reading the log again drops them.
   const [picks, setPicks] = useState<{ log: LoggedChange[]; ids: ReadonlySet<number> }>({ log, ids: NO_PICKS });
   const picked = picks.log === log ? picks.ids : NO_PICKS;
+  const pickedIds = useMemo(() => [...picked], [picked]);
   const setPicked = (ids: ReadonlySet<number>) => setPicks({ log, ids });
   // What undoing the picked changes did, shown in the toolbar until changes are picked again.
   const [pickedOutcome, setPickedOutcome] = useState<BatchOutcome | null>(null);
@@ -677,9 +690,12 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
               <button type="button" className="primary" disabled={undoing} onClick={() => void undoPicked()}>
                 {text.undoPicked}
               </button>
-              <button type="button" disabled={undoing} onClick={() => setPicked(NO_PICKS)}>
-                {text.clearPicked}
-              </button>
+              {/* The picked changes stay picked: Clear stands between the button and what saving came to. */}
+              <TemplateSave ids={pickedIds} disabled={undoing}>
+                <button type="button" disabled={undoing} onClick={() => setPicked(NO_PICKS)}>
+                  {text.clearPicked}
+                </button>
+              </TemplateSave>
             </>
           ) : (
             pickedOutcome !== null && <BatchOutcomeNote outcome={pickedOutcome} />
@@ -888,6 +904,7 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
                         open={opened}
                         filtering={filtering}
                         undoing={undoing}
+                        template={opened && holdsValues(batch, fields)}
                         outcome={outcomes[batch.id]}
                         onToggle={toggle}
                         onUndo={undoWholeBatch}
@@ -972,10 +989,127 @@ function Pager({ label, page, total, onPage }: PagerProps) {
   );
 }
 
+/**
+ * Whether the changes of `batch` can make a template: values of fields of players, of staff or of clubs, none of them
+ * another of the game's objects. A transfer or a rename is none; the app has the last word (see `save_template`).
+ */
+function holdsValues(batch: Batch, fields: ReadonlyMap<string, EditField> | null): boolean {
+  if (fields === null || !["player", "staff", "club"].includes(batch.entity)) {
+    return false;
+  }
+  return batch.changes.every((change) => {
+    const field = fields.get(`${change.entity}:${change.field}`);
+    return change.entity === batch.entity && field !== undefined && field.kind !== "pointer";
+  });
+}
+
+interface TemplateSaveProps {
+  /** The changes whose values the template gets. */
+  ids: readonly number[];
+  disabled: boolean;
+  /** What stands between the button and what saving came to. */
+  children?: ReactNode;
+}
+
+/**
+ * Save as template: the button, the box for the template's name once it is pressed, and what saving came to, said
+ * until the changes it is made of are others. For the picked changes and for a mass edit that is open; the templates
+ * are used in the profiles (see `RecipeMenu`).
+ */
+function TemplateSave({ ids, disabled, children }: TemplateSaveProps) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  // What the last save came to, and the changes it was about.
+  const [outcome, setOutcome] = useState<{ of: string; saved?: string; error?: string } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const of = ids.join(" ");
+  const said = outcome !== null && outcome.of === of ? outcome : null;
+
+  const close = () => {
+    setOpen(false);
+    setName("");
+    requestAnimationFrame(() => button.current?.focus());
+  };
+
+  const save = async () => {
+    const wanted = name.trim();
+    if (wanted === "") {
+      return;
+    }
+    try {
+      await saveTemplate(wanted, [...ids]);
+      setOutcome({ of, saved: wanted });
+      close();
+    } catch (e) {
+      setOutcome({ of, error: describeError(e) });
+    }
+  };
+
+  return (
+    <>
+      {open ? (
+        <form
+          className="saved-form template-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              close();
+            }
+          }}
+        >
+          <input
+            autoFocus
+            value={name}
+            maxLength={TEMPLATE_LENGTH}
+            placeholder={text.templatePlaceholder}
+            aria-label={text.templatePlaceholder}
+            spellCheck={false}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <button type="submit" disabled={name.trim() === ""}>
+            {text.saveTemplateButton}
+          </button>
+        </form>
+      ) : (
+        <button
+          type="button"
+          ref={button}
+          className="template-button"
+          disabled={disabled}
+          data-tip={text.saveTemplateTitle(recipeText.button)}
+          onClick={() => {
+            setOpen(true);
+            setOutcome(null);
+          }}
+        >
+          {text.saveTemplate}
+        </button>
+      )}
+      {children}
+      {said !== null &&
+        (said.error !== undefined ? (
+          <span className="row-error" role="alert">
+            {said.error}
+          </span>
+        ) : (
+          <span className="template-saved" role="status">
+            {text.templateSaved(said.saved ?? "")}
+          </span>
+        ))}
+    </>
+  );
+}
+
 interface BatchRowProps {
   batch: Batch;
   /** Whether its changes are shown under it. */
   open: boolean;
+  /** Whether Save as template is offered: it is open, and its changes are values a template can hold. */
+  template: boolean;
   /** Whether a search or a filter is on: the row then says how many of its changes they leave. */
   filtering: boolean;
   /** Whether any undo is under way: one at a time. */
@@ -987,7 +1121,8 @@ interface BatchRowProps {
 }
 
 /** A mass edit as one row: what it changed, how much of it is still in place, its Undo and the toggle for its changes. */
-function BatchRow({ batch, open, filtering, undoing, outcome, onToggle, onUndo }: BatchRowProps) {
+function BatchRow({ batch, open, template, filtering, undoing, outcome, onToggle, onUndo }: BatchRowProps) {
+  const ids = useMemo(() => batch.changes.map((change) => change.id), [batch.changes]);
   // The newest change gives the time: the mass edit is as old as its last write.
   const newest = batch.changes[0];
   // A mass edit made before this connection is dated as an old one is: it may be days old.
@@ -1016,6 +1151,11 @@ function BatchRow({ batch, open, filtering, undoing, outcome, onToggle, onUndo }
           <div className="sub batch-matching">{text.batchMatching(batch.matching.length, batch.changes.length)}</div>
         )}
         {batch.notInGame > 0 && <div className="sub in-game missing">{text.batchNotInGame(batch.notInGame)}</div>}
+        {template && (
+          <div className="batch-template">
+            <TemplateSave ids={ids} disabled={undoing} />
+          </div>
+        )}
       </td>
       {/* Its values are those of its changes, shown when it is opened. */}
       <td />

@@ -129,6 +129,10 @@ const errors: ErrorTexts = {
       : "Tim ini tidak bertanding hari ini: penguatan hanya untuk hari laga.",
   "boost.noFixtures": () =>
     "Editor tidak bisa membaca jadwal laga di versi game ini, jadi tidak tahu kapan hari laga.",
+  "template.name": () => "Beri templat sebuah nama.",
+  "template.empty": () => "Tidak ada perubahan terpilih yang berupa nilai yang bisa disimpan templat.",
+  "template.mixed": () => "Templat menyimpan nilai dari satu jenis saja. Pilih perubahan pemain saja, staf saja, atau klub saja.",
+  "template.full": () => "Tidak ada ruang untuk templat lagi. Hapus satu dulu.",
   "team.noTactics": () =>
     "Editor tidak dapat membaca seberapa baik tim ini memahami taktiknya: versi game ini belum diperiksa untuk itu, " +
     "atau tim tidak memainkan taktik yang Anda pilih.",
@@ -1977,6 +1981,11 @@ export const id: Strings = {
     mark: "Tanda",
     markPlaceholder: "Nama tanda",
     addMark: "Tambah",
+    saveTemplate: "Simpan sebagai templat",
+    saveTemplateTitle: (menu: string) => `Menyimpan nilai ini untuk ditulis ke yang lain, dari ${menu} di profil.`,
+    templatePlaceholder: "Nama templat",
+    saveTemplateButton: "Simpan",
+    templateSaved: (name: string) => `Disimpan sebagai "${name}"`,
     markSince: (count: number) => `${changeCount(count)} sejak itu`,
     undoSince: "Urungkan sejak tanda",
     undoSinceTitle: "Mengurungkan yang ditulis editor sejak tanda ini. Yang dilakukan game sejak itu tetap.",
@@ -3415,6 +3424,16 @@ export const id: Strings = {
     leftLabel: "Yang dibiarkan resep",
     undo: "Urungkan resep ini",
     undoTitle: "Tulis kembali ke game semua yang diubah resep ini",
+    templates: "Templat",
+    template: "Templat",
+    templateValues: (count: number) => `${count} nilai`,
+    templateNow: "Sekarang",
+    templateAfter: "Sesudah",
+    templateTable: "Nilai yang akan ditulis templat",
+    templateNothing: "Tidak ada yang ditulis: nilainya sudah sama.",
+    deleteTemplate: "Hapus templat",
+    cancel: "Batal",
+    templateApplied: (written: number, refused: number) => `${written} nilai ditulis, ${refused} ditolak`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

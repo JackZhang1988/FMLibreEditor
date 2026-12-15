@@ -1,7 +1,8 @@
 // The change centre: a note on a change, a mark in the history and undoing back to it, writing an undone change
 // again, undoing several changes at once, and a template made of changes and written to another player. Three
 // attributes of one player of a club no one manages are changed, a team-mate gets them from the template, and
-// everything is undone again: the probe reads the old values at the end.
+// everything is undone again: the probe reads the old values at the end. A mass edit makes a template too: a member
+// of staff's Max attributes, planned for a colleague and offered in his profile.
 import { clubPlayers, topClubs } from "../lib/witness.mjs";
 
 export const name = "centre";
@@ -9,6 +10,8 @@ export const writes = true;
 
 const FIELDS = ["attribute.finishing", "attribute.crossing", "attribute.dribbling"];
 const TEMPLATE = "Smoke template";
+const WINDOW_TEMPLATE = "Smoke window template";
+const STAFF_TEMPLATE = "Smoke staff template";
 const MARK = "Smoke mark";
 
 /** A value five stored points from `now`, within what an attribute holds. */
@@ -94,6 +97,30 @@ export async function run({ app, report, probe }) {
   const left = await app.must("delete_template", { name: TEMPLATE });
   report.check("the template is deleted", !left.some((t) => t.name === TEMPLATE));
 
+  // The same through the window: one of his changes picked in the Changes tab, and Save as template. The view reads
+  // the log again when it is opened, which the commands above changed.
+  await app.openTab("Players");
+  await app.openTab("Changes");
+  const hisRow = `${rows}.find((tr) => tr.querySelector(".col-pick input") && tr.querySelector(".uid")?.textContent.includes(${JSON.stringify(String(player.uid))}))`;
+  await app.waitFor(hisRow, "a row of his with a box to pick it", 15000);
+  await app.click(`${hisRow}.querySelector(".col-pick input")`, "the box of his change");
+  await app.waitFor(`document.querySelector(".changes .toolbar .template-button")`, "Save as template");
+  await app.click(`document.querySelector(".changes .toolbar .template-button")`, "Save as template");
+  await app.waitFor(`document.querySelector(".changes .template-form input")`, "the template's name box");
+  await app.setInput(`document.querySelector(".changes .template-form input")`, WINDOW_TEMPLATE);
+  await app.click(`document.querySelector(".changes .template-form button[type=submit]")`, "Save");
+  const saidSaved = await app.waitFor(`document.querySelector(".changes .template-saved")?.textContent`, "the line that says it is saved");
+  const listed = await app.must("templates", { entity: "player" });
+  const fromWindow = listed.find((t) => t.name === WINDOW_TEMPLATE);
+  report.check("Save as template in the Changes tab saves the picked change as a template",
+    fromWindow?.entity === "player" && fromWindow.values.length === 1 && FIELDS.includes(fromWindow.values[0].field) && saidSaved.includes(WINDOW_TEMPLATE),
+    JSON.stringify({ said: saidSaved, values: fromWindow?.values }));
+  await app.click(`document.querySelector(".changes .toolbar .template-button + button")`, "Clear");
+  const leftAfter = await app.must("delete_template", { name: WINDOW_TEMPLATE });
+  report.check("the window's template is deleted", !leftAfter.some((t) => t.name === WINDOW_TEMPLATE));
+
+  await staffTemplate({ app, report, probe });
+
   // Back to the mark: the third change goes, the two before it stay.
   const since = await app.must("undo_since_mark", { id: mark.id });
   const afterMark = probe.get("player", player.uid, FIELDS);
@@ -117,4 +144,75 @@ export async function run({ app, report, probe }) {
     rest.undone === 3 && rest.failed.length === 0 && FIELDS.every((field) => back[field] === before[field]), JSON.stringify(back));
   const kept = await app.must("remove_mark", { id: mark.id });
   report.check("the mark is taken away", !kept.some((m) => m.name === MARK));
+}
+
+/**
+ * A mass edit's changes make a template as picked ones do: Max attributes of a member of staff of a club no human
+ * manages, kept as a template for staff, planned for a colleague, and listed in the colleague's profile. Then the mass
+ * edit is undone and the template deleted.
+ */
+async function staffTemplate({ app, report, probe }) {
+  const listed = (await app.must("search_staff", { query: "", limit: 80 })).rows.filter((m) => !m.isHuman && m.clubUid != null);
+  const [member, colleague] = listed;
+  if (!member || !colleague) {
+    report.skip("a mass edit of a member of staff makes a template", "fewer than two members of staff at a club");
+    return;
+  }
+  const keys = (await app.must("edit_fields", { entity: "staff" })).filter((f) => f.key.startsWith("attribute.")).map((f) => f.key);
+  const before = probe.get("staff", member.uid, keys);
+  const colleagueBefore = probe.get("staff", colleague.uid, keys);
+  const maxed = await app.must("max_staff_attributes", { id: member.uid });
+  const changes = (await app.must("change_log")).filter((c) => c.uid === member.uid && c.entity === "staff" && c.batch != null && c.undoneAt == null);
+  const batch = changes[0]?.batch;
+  try {
+    if (changes.length === 0) {
+      report.skip("a mass edit of a member of staff makes a template", `Max attributes wrote nothing for ${member.name} (${maxed.applied})`);
+      return;
+    }
+    const mine = changes.filter((c) => c.batch === batch);
+    const templates = await app.must("save_template", { name: STAFF_TEMPLATE, ids: mine.map((c) => c.id) });
+    const template = templates.find((t) => t.name === STAFF_TEMPLATE);
+    report.check("a mass edit of a member of staff makes a template for staff",
+      template?.entity === "staff" && template.values.length === mine.length && template.values.every((v) => keys.includes(v.field)),
+      `${template?.values.length} values of ${mine.length} changes`);
+    const plan = await app.must("plan_template", { name: STAFF_TEMPLATE, uid: colleague.uid });
+    report.check("its plan for a colleague has what he holds now",
+      plan.rows.length === mine.length && plan.rows.every((row) => row.error == null && row.old === colleagueBefore[row.field]),
+      JSON.stringify(plan.rows.slice(0, 3)));
+
+    // In the window: the colleague's profile offers the template, and its dialog lists the values. Nothing is applied.
+    await app.openTab("Staff");
+    const search = `document.querySelector(".views > .workspace:not(.inactive) .search input")`;
+    await app.setInput(search, String(colleague.uid));
+    const row = `[...document.querySelectorAll(".views > .workspace:not(.inactive) tbody tr")].find((tr) => tr.textContent.includes(${JSON.stringify(colleague.name)}))`;
+    await app.waitFor(row, "the colleague's row", 15000);
+    await app.click(row, "the colleague's row");
+    const toggle = `[...document.querySelectorAll(".recipe-toggle")].find((b) => b.getClientRects().length > 0)`;
+    await app.waitFor(toggle, "the button of the ready-made actions in his profile", 15000);
+    await app.click(toggle, "the button of the ready-made actions");
+    const item = `[...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find((b) => b.textContent === ${JSON.stringify(STAFF_TEMPLATE)})`;
+    await app.waitFor(item, "the template in the menu");
+    const heading = await app.js(`document.querySelector('[role="menu"] .squad-menu-section')?.textContent`);
+    await app.click(item, "the template");
+    await app.waitFor(`document.querySelector(".template-dialog .template-changes tbody tr")`, "the template's values", 15000);
+    const dialog = await app.js(`({
+      title: document.querySelector(".template-dialog h2").textContent,
+      rows: document.querySelectorAll(".template-dialog .template-changes tbody tr").length,
+      apply: !!document.querySelector(".template-dialog .mass-apply"),
+    })`);
+    report.check("his profile lists the template under Templates, and its dialog has the values",
+      heading === "Templates" && dialog.title === STAFF_TEMPLATE && dialog.rows === mine.length && dialog.apply, JSON.stringify({ heading, ...dialog }));
+    await app.shot("centre-template");
+    await app.click(`document.querySelector(".template-dialog .mass-close")`, "Cancel");
+    await app.waitFor(`!document.querySelector(".template-dialog")`, "the dialog to close");
+    await app.setInput(search, "");
+  } finally {
+    await app.invoke("delete_template", { name: STAFF_TEMPLATE });
+    if (batch != null) await app.must("undo_batch", { batch });
+  }
+  const after = probe.get("staff", member.uid, keys);
+  const colleagueAfter = probe.get("staff", colleague.uid, keys);
+  report.check("the mass edit is undone, and the colleague was not written to",
+    keys.every((k) => after[k] === before[k] && colleagueAfter[k] === colleagueBefore[k]));
+  report.check("the staff template is deleted", !(await app.must("templates", {})).some((t) => t.name === STAFF_TEMPLATE));
 }

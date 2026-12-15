@@ -254,6 +254,10 @@ const errors: ErrorTexts = {
       : "Este equipo no juega hoy: potenciar es solo para un día de partido.",
   "boost.noFixtures": () =>
     "El editor no puede leer los partidos en esta versión del juego, así que no puede saber cuándo hay día de partido.",
+  "template.name": () => "Ponle un nombre a la plantilla.",
+  "template.empty": () => "Ninguno de los cambios elegidos es un valor que una plantilla pueda guardar.",
+  "template.mixed": () => "Una plantilla guarda valores de un solo tipo. Elige solo cambios de jugadores, de empleados o de clubes.",
+  "template.full": () => "No caben más plantillas. Elimina una primero.",
   "team.noTactics": () =>
     "El editor no puede leer cuánto conoce este equipo su táctica: esta versión del juego no se ha comprobado, o el " +
     "equipo no juega una táctica que elijas tú.",
@@ -2054,6 +2058,11 @@ export const es: Strings = {
     mark: "Marca",
     markPlaceholder: "Nombre de la marca",
     addMark: "Añadir",
+    saveTemplate: "Guardar como plantilla",
+    saveTemplateTitle: (menu: string) => `Guarda estos valores para escribirlos a otros, desde ${menu} en un perfil.`,
+    templatePlaceholder: "Nombre de la plantilla",
+    saveTemplateButton: "Guardar",
+    templateSaved: (name: string) => `Guardada como «${name}»`,
     markSince: (count: number) => `${changeCount(count)} desde entonces`,
     undoSince: "Deshacer desde aquí",
     undoSinceTitle: "Deshace lo que el editor escribió desde esta marca. Lo que hizo el juego desde entonces se queda.",
@@ -3578,6 +3587,16 @@ export const es: Strings = {
     leftLabel: "Lo que la receta deja sin tocar",
     undo: "Deshacer esta receta",
     undoTitle: "Volver a escribir en el juego todo lo que cambió esta receta",
+    templates: "Plantillas",
+    template: "Plantilla",
+    templateValues: (count: number) => (count === 1 ? "1 valor" : `${count} valores`),
+    templateNow: "Ahora",
+    templateAfter: "Después",
+    templateTable: "Valores que escribiría la plantilla",
+    templateNothing: "Nada que escribir: los valores ya son los mismos.",
+    deleteTemplate: "Eliminar plantilla",
+    cancel: "Cancelar",
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor escrito" : `${written} valores escritos`}, ${refused} rechazados`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

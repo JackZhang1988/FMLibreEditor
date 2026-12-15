@@ -275,6 +275,10 @@ const errors: ErrorTexts = {
       : "이 팀은 오늘 경기가 없습니다. 강화는 경기일에만 쓸 수 있습니다.",
   "boost.noFixtures": () =>
     "이 버전의 게임에서는 경기를 읽을 수 없어 경기일을 알 수 없습니다.",
+  "template.name": () => "템플릿 이름을 입력하세요.",
+  "template.empty": () => "고른 변경 사항 중 템플릿에 담을 수 있는 값이 없습니다.",
+  "template.mixed": () => "템플릿에는 한 종류의 값만 담을 수 있습니다. 선수, 스태프, 구단 중 하나의 변경 사항만 고르세요.",
+  "template.full": () => "템플릿을 더 만들 수 없습니다. 먼저 하나를 삭제하세요.",
   "team.noTactics": () => "이 팀이 전술을 얼마나 익혔는지 읽을 수 없습니다. 이 게임 버전에서 아직 확인되지 않았거나, 팀이 직접 고른 전술을 쓰지 않습니다.",
   "guard.unknownBuild": () =>
     "FMLibreEditor는 이 게임 버전에서 아직 확인되지 않아 게임에 쓰지 않습니다. 위쪽 알림의 '그래도 편집'을 누르면 " +
@@ -2022,6 +2026,11 @@ export const ko: Strings = {
     mark: "표시",
     markPlaceholder: "표시 이름",
     addMark: "추가",
+    saveTemplate: "템플릿으로 저장",
+    saveTemplateTitle: (menu: string) => `이 값들을 저장해 프로필의 ${menu}에서 다른 대상에 쓸 수 있습니다.`,
+    templatePlaceholder: "템플릿 이름",
+    saveTemplateButton: "저장",
+    templateSaved: (name: string) => `"${name}"(으)로 저장했습니다`,
     markSince: (count: number) => `이후 ${changes(count)}`,
     undoSince: "이후 되돌리기",
     undoSinceTitle: "이 표시 이후 에디터가 쓴 것을 되돌립니다. 그동안 게임이 한 일은 남습니다.",
@@ -3468,6 +3477,16 @@ export const ko: Strings = {
     leftLabel: "레시피가 그대로 두는 것",
     undo: "이 레시피 되돌리기",
     undoTitle: "이 레시피가 바꾼 모든 것을 게임에 다시 씁니다",
+    templates: "템플릿",
+    template: "템플릿",
+    templateValues: (count: number) => `값 ${count}개`,
+    templateNow: "현재",
+    templateAfter: "변경 후",
+    templateTable: "템플릿이 쓸 값",
+    templateNothing: "쓸 것이 없습니다. 값이 이미 같습니다.",
+    deleteTemplate: "템플릿 삭제",
+    cancel: "취소",
+    templateApplied: (written: number, refused: number) => `값 ${written}개 기록, ${refused}개 거부`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

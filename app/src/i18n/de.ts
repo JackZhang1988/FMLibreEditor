@@ -283,6 +283,10 @@ const errors: ErrorTexts = {
       : "Dieses Team spielt heute nicht: Die Stärkung gilt nur für einen Spieltag.",
   "boost.noFixtures": () =>
     "Der Editor kann die Spiele in dieser Version des Spiels nicht lesen und erkennt daher keinen Spieltag.",
+  "template.name": () => "Geben Sie der Vorlage einen Namen.",
+  "template.empty": () => "Keine der gewählten Änderungen ist ein Wert, den eine Vorlage aufnehmen kann.",
+  "template.mixed": () => "Eine Vorlage enthält Werte einer Art. Wählen Sie nur Änderungen an Spielern, an Mitarbeitern oder an Vereinen.",
+  "template.full": () => "Für eine weitere Vorlage ist kein Platz. Löschen Sie zuerst eine.",
   "team.noTactics": () =>
     "Der Editor kann nicht lesen, wie gut diese Mannschaft ihre Taktik kennt: Diese Version des Spiels wurde dafür " +
     "nicht geprüft, oder die Mannschaft spielt keine Taktik, die Sie wählen.",
@@ -2125,6 +2129,11 @@ export const de: Strings = {
     mark: "Marke",
     markPlaceholder: "Name der Marke",
     addMark: "Hinzufügen",
+    saveTemplate: "Als Vorlage speichern",
+    saveTemplateTitle: (menu: string) => `Merkt sich diese Werte, um sie anderen zu schreiben: im Profil unter „${menu}“.`,
+    templatePlaceholder: "Name der Vorlage",
+    saveTemplateButton: "Speichern",
+    templateSaved: (name: string) => `Als „${name}“ gespeichert`,
     markSince: (count: number) => `${changeCount(count)} seitdem`,
     undoSince: "Seitdem rückgängig",
     undoSinceTitle: "Macht rückgängig, was der Editor seit dieser Marke geschrieben hat. Was das Spiel seitdem tat, bleibt.",
@@ -3646,6 +3655,16 @@ export const de: Strings = {
     leftLabel: "Was das Rezept unverändert lässt",
     undo: "Dieses Rezept rückgängig machen",
     undoTitle: "Schreibt alles, was dieses Rezept geändert hat, zurück ins Spiel",
+    templates: "Vorlagen",
+    template: "Vorlage",
+    templateValues: (count: number) => (count === 1 ? "1 Wert" : `${count} Werte`),
+    templateNow: "Jetzt",
+    templateAfter: "Danach",
+    templateTable: "Werte, die die Vorlage schreiben würde",
+    templateNothing: "Nichts zu schreiben: Die Werte sind schon gleich.",
+    deleteTemplate: "Vorlage löschen",
+    cancel: "Abbrechen",
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 Wert" : `${written} Werte`} geschrieben, ${refused} abgelehnt`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

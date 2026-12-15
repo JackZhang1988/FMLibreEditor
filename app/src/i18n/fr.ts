@@ -303,6 +303,10 @@ const errors: ErrorTexts = {
       : "Cette équipe ne joue pas aujourd'hui\u00a0: le boost ne vaut que pour un jour de match.",
   "boost.noFixtures": () =>
     "L'éditeur ne peut pas lire les matchs dans cette version du jeu et ne sait donc pas quand il y a un jour de match.",
+  "template.name": () => "Donnez un nom au modèle.",
+  "template.empty": () => "Aucune des modifications choisies n'est une valeur qu'un modèle peut garder.",
+  "template.mixed": () => "Un modèle garde des valeurs d'un seul type. Choisissez seulement des modifications de joueurs, de staff ou de clubs.",
+  "template.full": () => "Il n'y a plus de place pour un modèle. Supprimez-en un d'abord.",
   "team.noTactics": () =>
     "L'éditeur ne peut pas lire à quel point cette équipe connaît sa tactique\u00a0: cette version du jeu n'a pas " +
     "été vérifiée pour cela, ou l'équipe ne joue pas une tactique que vous choisissez.",
@@ -2147,6 +2151,11 @@ export const fr: Strings = {
     mark: "Repère",
     markPlaceholder: "Nom du repère",
     addMark: "Ajouter",
+    saveTemplate: "Enregistrer comme modèle",
+    saveTemplateTitle: (menu: string) => `Garde ces valeurs pour les écrire à d'autres, depuis ${menu} dans un profil.`,
+    templatePlaceholder: "Nom du modèle",
+    saveTemplateButton: "Enregistrer",
+    templateSaved: (name: string) => `Enregistré sous «\u00a0${name}\u00a0»`,
     markSince: (count: number) => `${changeCount(count)} depuis`,
     undoSince: "Annuler depuis",
     undoSinceTitle: "Annule ce que l'éditeur a écrit depuis ce repère. Ce que le jeu a fait depuis reste.",
@@ -3685,6 +3694,16 @@ export const fr: Strings = {
     leftLabel: "Ce que la recette laisse tel quel",
     undo: "Annuler cette recette",
     undoTitle: "Réécrire dans le jeu tout ce que cette recette a modifié",
+    templates: "Modèles",
+    template: "Modèle",
+    templateValues: (count: number) => (count === 1 ? "1 valeur" : `${count} valeurs`),
+    templateNow: "Maintenant",
+    templateAfter: "Après",
+    templateTable: "Valeurs que le modèle écrirait",
+    templateNothing: "Rien à écrire\u00a0: les valeurs sont déjà les mêmes.",
+    deleteTemplate: "Supprimer le modèle",
+    cancel: "Annuler",
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valeur écrite" : `${written} valeurs écrites`}, ${refused} refusée${refused > 1 ? "s" : ""}`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */

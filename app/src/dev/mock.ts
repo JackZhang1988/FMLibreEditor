@@ -31,6 +31,8 @@ import type {
   MatchDay,
   TeamFreeze,
   TeamReport,
+  Template,
+  TemplatePlan,
   FreezeKind,
   ClubDetails,
   ClubFilter,
@@ -1616,6 +1618,94 @@ let nextMarkId = 2;
 const marks: { id: number; at: number; name: string }[] = [
   { id: 1, at: Date.now() - 3.5 * 86_400_000, name: "Before the derby" },
 ];
+
+/** The templates the user made, oldest first: one of a player's three attributes to begin with. */
+const templateList: Template[] = [
+  {
+    name: "Winger",
+    entity: "player",
+    values: [
+      { field: "attribute.crossing", value: 80 },
+      { field: "attribute.dribbling", value: 85 },
+      { field: "attribute.pace", value: 80 },
+    ],
+  },
+];
+
+/** The most templates there may be, as the real command keeps. */
+const TEMPLATE_LIMIT = 50;
+
+/** `save_template`: the values of the changes `ids`, the newest value of a field kept, under `name`, which it replaces. */
+function saveTemplate(name: string, ids: readonly number[]): Template[] {
+  const trimmed = name.trim().slice(0, 50);
+  if (trimmed === "") {
+    throw failure("template.name", "A template needs a name.");
+  }
+  // A change of a mass edit holds a value as one made on its own does.
+  const picked = changes.filter(
+    (c) => ids.includes(c.id) && isPlainChange({ ...c, batch: null }) && c.entity !== "competition",
+  );
+  if (picked.length === 0) {
+    throw failure("template.empty", "None of the changes is a value of a field.");
+  }
+  const entity = picked[0].entity;
+  if (picked.some((c) => c.entity !== entity) || !["player", "staff", "club"].includes(entity)) {
+    throw failure("template.mixed", "The changes are not all values of fields of one kind of thing.");
+  }
+  const at = templateList.findIndex((t) => t.name === trimmed);
+  if (at < 0 && templateList.length >= TEMPLATE_LIMIT) {
+    throw failure("template.full", `There are ${TEMPLATE_LIMIT} templates already.`, { limit: TEMPLATE_LIMIT });
+  }
+  const values = new Map<string, number>();
+  for (const change of picked) {
+    values.set(change.field, change.new);
+  }
+  const template: Template = { name: trimmed, entity, values: [...values].map(([field, value]) => ({ field, value })) };
+  if (at < 0) {
+    templateList.push(template);
+  } else {
+    templateList[at] = template;
+  }
+  return [...templateList];
+}
+
+function findTemplate(name: string): Template {
+  const template = templateList.find((t) => t.name === name);
+  if (!template) {
+    throw failure("app.notFound", `No template ${name}`, { name });
+  }
+  return template;
+}
+
+/** `plan_template`: what each value of the template is now for `uid`, and what it would get; nothing is written. */
+function planTemplate(name: string, uid: number): TemplatePlan {
+  const template = findTemplate(name);
+  const now = currentValues(template.entity, uid);
+  const table = fieldTable(template.entity);
+  return {
+    name,
+    rows: template.values.map(({ field, value }) => {
+      const old: number | undefined = now[field];
+      const known = table.find((f) => f.key === field);
+      if (!known) {
+        return { field, old: null, new: value, error: failure("edit.unknownField", `No field ${field}`, { field }) };
+      }
+      if (old === undefined) {
+        return { field, old: null, new: value, error: failure("edit.noRecord", `No record for ${field}`, { field }) };
+      }
+      return { field, old, new: value };
+    }),
+  };
+}
+
+/** `apply_template`: the values the plan would write, each as a change of its own. */
+function applyTemplate(name: string, uid: number): ApplyReport {
+  const template = findTemplate(name);
+  const edits = planTemplate(name, uid)
+    .rows.filter((row) => !row.error && row.old !== row.new)
+    .map((row) => ({ field: row.field, value: row.new }));
+  return applyEdits(template.entity, uid, edits);
+}
 
 /** The marks as `change_marks` lists them, newest first, with how many changes since each can still be undone. */
 const listedMarks = (): MarkInfo[] =>
@@ -5925,6 +6015,23 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       }
       return listedMarks() as T;
     }
+    case "templates": {
+      const entity = args?.entity as string | undefined;
+      return templateList.filter((t) => entity === undefined || t.entity === entity) as T;
+    }
+    case "save_template":
+      return saveTemplate(String(args?.name ?? ""), ((args?.ids ?? []) as number[]).map(Number)) as T;
+    case "delete_template": {
+      const at = templateList.findIndex((t) => t.name === String(args?.name ?? ""));
+      if (at >= 0) {
+        templateList.splice(at, 1);
+      }
+      return [...templateList] as T;
+    }
+    case "plan_template":
+      return planTemplate(String(args?.name ?? ""), Number(args?.uid)) as T;
+    case "apply_template":
+      return applyTemplate(String(args?.name ?? ""), Number(args?.uid)) as T;
     case "undo_since_mark": {
       const mark = marks.find((m) => m.id === Number(args?.id));
       if (!mark) {

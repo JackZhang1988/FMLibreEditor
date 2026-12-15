@@ -49,6 +49,8 @@ import type {
   TeamAction,
   TeamFreeze,
   TeamReport,
+  Template,
+  TemplatePlan,
   TieKind,
 } from "./types";
 
@@ -366,6 +368,22 @@ export const removeMark = (id: number) => call<MarkInfo[]>("remove_mark", { id }
 
 /** Undoes what the editor wrote since the mark `id` and can still be undone. */
 export const undoSinceMark = (id: number) => call<BatchUndo>("undo_since_mark", { id });
+
+/** The templates the user made, of one kind of thing when `entity` is given. */
+export const templates = (entity?: "player" | "staff" | "club") =>
+  call<Template[]>("templates", entity === undefined ? {} : { entity });
+
+/** Makes a template named `name` of the values of the logged changes `ids`; the templates after it. */
+export const saveTemplate = (name: string, ids: number[]) => call<Template[]>("save_template", { name, ids });
+
+/** Deletes the template `name`; the templates left. */
+export const deleteTemplate = (name: string) => call<Template[]>("delete_template", { name });
+
+/** What writing the template `name` to `uid` would do, from the values the game holds now. Nothing is written. */
+export const planTemplate = (name: string, uid: number) => call<TemplatePlan>("plan_template", { name, uid });
+
+/** Writes the template `name` to `uid`, each value as a change of its own. */
+export const applyTemplate = (name: string, uid: number) => call<ApplyReport>("apply_template", { name, uid });
 
 /**
  * Checks that the player `uid` can move to the club `club` on `terms`, and names both clubs. Nothing is written;

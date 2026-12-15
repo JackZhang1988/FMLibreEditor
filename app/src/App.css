@@ -3566,6 +3566,26 @@ button.destroy[aria-disabled="true"]:hover {
   font-weight: 600;
 }
 
+/* What saving the picked changes, or a mass edit's, as a template came to: beside its button. */
+.changes .template-saved {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Save as template under what an open mass edit says of itself, with the box for the name in its place once pressed. */
+.changes-grid .batch-template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.changes-grid .batch-template .template-button {
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+
 /* Mass edit */
 
 /* The button at the end of a list's toolbar. */
@@ -5366,6 +5386,26 @@ button.destroy[aria-disabled="true"]:hover {
 
 .squad-actions-menu button[aria-disabled="true"]:hover {
   background: transparent;
+}
+
+/* The heading of a later section of a menu, such as Templates under the recipes: a rule above, small muted words. */
+.squad-menu-section {
+  margin-top: 4px;
+  padding: 6px 10px 2px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The only section of a menu, such as the templates of a member of staff, has nothing above it to be ruled off from. */
+.squad-menu-section:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* A value of a template the player or club holds already: nothing is written, so it stays quiet. */
+.template-changes tr.same td {
+  color: var(--muted);
 }
 
 /* The note of a control, while the pointer rests on it or the keys are on it (see Tips): printed in reverse like the

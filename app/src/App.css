@@ -583,6 +583,7 @@ dd,
 
 /* The page under the masthead: whatever the open tab holds. */
 .main {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -878,6 +879,30 @@ dd,
   max-width: 24em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* What was just written, with its Undo: a small box over the foot of the views, at the left, where it covers no
+   button of a profile; over everything but the notes. */
+.written-notice {
+  position: absolute;
+  bottom: 12px;
+  left: 18px;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  font-size: 13px;
+}
+
+.written-notice button {
+  min-height: 0;
+  padding: 3px 10px;
+  font-size: 13px;
 }
 
 /* Connect */

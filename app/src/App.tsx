@@ -9,7 +9,7 @@ import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundK
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { recipeCommand, recipesOnShow } from "./RecipeMenu";
 import { CopyDiagnostics } from "./CopyDiagnostics";
-import { redoChange, undoChange } from "./editing";
+import { redoChange, undoChange, undoChanges } from "./editing";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
@@ -20,6 +20,7 @@ import {
   careerText,
   changesText,
   clubListText,
+  editText,
   competitionsText,
   nationalText,
   homeText,
@@ -117,6 +118,49 @@ function focusListSearch(): void {
 
 /** The view the window was in before the language was switched; the first one when there was no such switch. */
 const readView = (value: unknown): View => VIEWS.find(({ id }) => id === value)?.id ?? "home";
+
+/** How long the notice of what was just written stays, and how soon after a write its changes must be in the log. */
+const WRITTEN_SHOWN_MS = 6000;
+const WRITTEN_WITHIN_MS = 4000;
+
+interface WrittenNoticeProps {
+  /** How many changes were written. */
+  count: number;
+  onUndo: () => void;
+  onGone: () => void;
+}
+
+/**
+ * What was just written, with the button that takes it back, at the foot of the window for a few seconds: longer while
+ * the pointer is on it or the keys are in it. For changes made on their own; a mass edit says what it did where it was
+ * started, with an Undo of its own.
+ */
+function WrittenNotice({ count, onUndo, onGone }: WrittenNoticeProps) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) {
+      return;
+    }
+    const timer = window.setTimeout(onGone, WRITTEN_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [held, onGone]);
+
+  return (
+    <div
+      className="written-notice"
+      role="status"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <span>{editText.applied(count)}</span>
+      <button type="button" onClick={onUndo}>
+        {changesText.undo}
+      </button>
+    </div>
+  );
+}
 
 /** The app's mark, as on its icon: FML over FM's four bands. */
 function BrandMark() {
@@ -282,10 +326,41 @@ function App() {
 
   // Changes were written or undone: the lists and the open profile read the game again, and so does the log.
   // The lists keep their search, filters, sort and selection when they do.
+  const wroteAt = useRef(0);
   const edited = useCallback(() => {
+    wroteAt.current = Date.now();
     setDataVersion((v) => v + 1);
     void reloadLog();
   }, [reloadLog]);
+
+  // What was just written, for the notice that offers to undo it (see `WrittenNotice`): the changes the log has
+  // that it did not have before a write, made on their own and still to be undone. Not in the Changes view, where
+  // each has its Undo beside it.
+  const [written, setWritten] = useState<number[] | null>(null);
+  const loggedBefore = useRef<ReadonlySet<number> | null>(null);
+  const viewNow = useRef(view);
+  viewNow.current = view;
+  useEffect(() => {
+    const before = loggedBefore.current;
+    loggedBefore.current = new Set(log.map((change) => change.id));
+    if (before === null || Date.now() - wroteAt.current > WRITTEN_WITHIN_MS) {
+      return;
+    }
+    const fresh = log
+      .filter(
+        (change) =>
+          !before.has(change.id) &&
+          !change.earlier &&
+          change.batch === null &&
+          change.undoneAt === null &&
+          change.undoable,
+      )
+      .map((change) => change.id);
+    if (fresh.length > 0 && viewNow.current !== "changes") {
+      setWritten(fresh);
+    }
+  }, [log]);
+  const forgetWritten = useCallback(() => setWritten(null), []);
 
   // What Undo the last change and Redo take, from the palette or the keys while the Changes view is on show: the newest
   // change of this session that can be undone (one made on its own, not part of a mass edit), and the change undone
@@ -321,6 +396,19 @@ function App() {
   const undoLast = () => {
     if (lastUndoable) {
       void step(() => undoChange(lastUndoable.id));
+    }
+  };
+  // Undo of the notice: the changes it told of go, and what could not be undone is said where errors are.
+  const undoWritten = () => {
+    const ids = written;
+    setWritten(null);
+    if (ids !== null) {
+      void step(async () => {
+        const done = await undoChanges(ids);
+        if (done.failed.length > 0) {
+          throw done.failed[0].error;
+        }
+      });
     }
   };
   const redoLast = () => {
@@ -811,6 +899,9 @@ function App() {
               onBridge={(bridge) => setDetection((d) => d && { ...d, bridge })}
             />
           )
+        )}
+        {connection && written && (
+          <WrittenNotice key={written[0]} count={written.length} onUndo={undoWritten} onGone={forgetWritten} />
         )}
       </div>
 

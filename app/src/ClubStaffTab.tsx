@@ -18,6 +18,7 @@ import { MassEditDialog, type MassScope } from "./MassEditDialog";
 import { undoFailureLines } from "./massDraft";
 import { ClubLine } from "./MoveDialog";
 import type { Loaded, PanelIds } from "./ProfileParts";
+import { SkeletonRows } from "./Skeleton";
 import { HumanBadge, StaffDialog } from "./StaffProfile";
 import type { BatchUndo, ClubStaffRow, ClubSummary, Failure, MassReport } from "./types";
 import { useModal } from "./useModal";
@@ -47,6 +48,10 @@ function useClubStaff(club: number, version: number): Loaded<ClubStaffRow[]> | n
 
   return loaded;
 }
+
+/** The rows and columns of the table's skeleton while the staff are read: as many columns as the table has. */
+const SKELETON_ROWS = 10;
+const SKELETON_COLUMNS = 6;
 
 /**
  * The jobs in the order the table lists them: the manager and the coaches, then the analysts and the director of
@@ -315,9 +320,12 @@ export function ClubStaffTab({ club, version, panel }: ClubStaffTabProps) {
       aria-busy={loaded === null || undefined}
     >
       {loaded === null && (
-        <p className="profile-status" role="status">
-          {text.loading}
-        </p>
+        <>
+          <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />
+          <p className="profile-status sr-only" role="status">
+            {text.loading}
+          </p>
+        </>
       )}
       {loaded?.error !== undefined && (
         <div className="banner" role="alert">

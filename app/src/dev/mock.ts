@@ -5528,8 +5528,11 @@ function squadProgress(uids: number[]): EarlierAbility[] {
   });
 }
 
+/** How long every command takes, in milliseconds; `?slow=2000` previews what shows while something is read. */
+const COMMAND_MS = Math.max(0, Number(new URLSearchParams(window.location.search).get("slow")) || 150);
+
 export async function mockInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await new Promise((resolve) => setTimeout(resolve, COMMAND_MS));
   switch (command) {
     case "detect_game": {
       const noBridge: Failure = {

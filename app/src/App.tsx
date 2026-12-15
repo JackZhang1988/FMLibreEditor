@@ -36,6 +36,7 @@ import { useMastheadFit } from "./mastheadFit";
 import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
+import { SkeletonWorkspace } from "./Skeleton";
 import { MyClub } from "./MyClub";
 import {
   isWebViewShortcut,
@@ -226,6 +227,13 @@ function App() {
     }
   }, [connected, pane]);
   const built = (id: Pane) => pane === id || shown.has(id);
+  // What a lazily loaded list shows while its code is loaded: the skeleton of a list if its tab is on show.
+  const loadingList = (id: Pane) =>
+    pane === id ? (
+      <div className="workspace">
+        <SkeletonWorkspace />
+      </div>
+    ) : null;
   // The players picked for a comparison: in the player list's profiles and in those opened from a club's squad.
   const comparison = useComparison();
   const { log, error: logError, reload: reloadLog } = useChangeLog();
@@ -865,7 +873,7 @@ function App() {
                 )}
                 {/* Each of the others in a boundary of its own: one that is being loaded leaves the rest as they are. */}
                 {built("staff") && (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={loadingList("staff")}>
                     <StaffBrowser
                       version={dataVersion}
                       active={view === "staff"}
@@ -875,7 +883,7 @@ function App() {
                   </Suspense>
                 )}
                 {built("clubs") && (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={loadingList("clubs")}>
                     <ClubBrowser
                       version={dataVersion}
                       active={view === "clubs" && teams === "clubs"}
@@ -885,7 +893,7 @@ function App() {
                   </Suspense>
                 )}
                 {built("nationals") && (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={loadingList("nationals")}>
                     <NationalBrowser
                       version={dataVersion}
                       active={view === "clubs" && teams === "nationals"}
@@ -894,7 +902,7 @@ function App() {
                   </Suspense>
                 )}
                 {built("competitions") && (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={loadingList("competitions")}>
                     <CompetitionBrowser version={dataVersion} active={view === "competitions"} />
                   </Suspense>
                 )}
@@ -920,6 +928,11 @@ function App() {
               </div>
             </ComparisonContext.Provider>
           </EditorContext.Provider>
+        ) : busy === appText.connecting ? (
+          // The game is being read: the shape of the list that comes, in place of the connect card.
+          <div className="workspace">
+            <SkeletonWorkspace />
+          </div>
         ) : (
           checked && (
             <ConnectPanel

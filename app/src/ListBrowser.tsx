@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { call } from "./api";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
+import { SkeletonRows } from "./Skeleton";
 import { askToLeave } from "./useProfileEditing";
 
 /** Rows shown at once; the best come first. */
@@ -13,6 +14,10 @@ const ROW_LIMIT = 200;
  * thread, and the wait is most of what typing feels like.
  */
 const TYPING_PAUSE = 40;
+
+/** The rows and columns of the table's skeleton until the list's first rows come: enough to fill a tall window. */
+const SKELETON_ROWS = 24;
+const SKELETON_COLUMNS = 6;
 
 /** The search text and the UID of the selected row that a list saved; what is missing or wrong is the list's start. */
 function readList(value: unknown): { query: string; selected: number | null } {
@@ -270,6 +275,8 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             </thead>
             <tbody>{body}</tbody>
           </table>
+          {/* Only before the first rows: a new search keeps the rows on show until its own come. */}
+          {page === null && error === null && <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />}
           {page && page.rows.length === 0 && <p className="empty">{empty(query)}</p>}
         </div>
         {footer}

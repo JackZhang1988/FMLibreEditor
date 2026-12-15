@@ -8,6 +8,7 @@ import { PlayerDevelopmentSpeed } from "./DevelopmentSpeed";
 import { formatDate, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, profileText, progressText as text, type AttributeKey } from "./labels";
 import { LOWER_IS_BETTER, type Loaded, type PanelIds } from "./ProfileParts";
+import { SkeletonBlocks } from "./Skeleton";
 import {
   attributeChanges,
   changeOf,
@@ -24,6 +25,9 @@ import {
   type ProgressRange,
 } from "./progress";
 import type { EarlierAbility, FmDate, PlayerProgress } from "./types";
+
+/** How many blocks stand in the skeleton while the records are read: the abilities' and the value's lines. */
+const SKELETON_BLOCKS = 2;
 
 /** "▲" for a value that rose, "▼" for one that fell. */
 const mark = (delta: number) => (delta > 0 ? "▲" : "▼");
@@ -132,9 +136,12 @@ export function ProgressTab({ uid, loaded, panel }: ProgressTabProps) {
         potential={progress?.series[POTENTIAL_ABILITY]?.slice(-1)[0] ?? null}
       />
       {!loaded && (
-        <p className="profile-status" role="status">
-          {text.loading}
-        </p>
+        <>
+          <SkeletonBlocks count={SKELETON_BLOCKS} />
+          <p className="profile-status sr-only" role="status">
+            {text.loading}
+          </p>
+        </>
       )}
       {loaded?.error !== undefined && (
         <div className="banner" role="alert">

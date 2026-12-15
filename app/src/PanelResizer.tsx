@@ -69,7 +69,10 @@ export function usePanelWidth(kind: PanelKind) {
 
 /** The widest `panel` can be made in the space it has now: the list keeps `LIST_MIN`. */
 function widest(panel: HTMLElement): number {
-  const space = panel.parentElement?.clientWidth ?? window.innerWidth;
+  // A list wraps each of its profiles in a box that takes no room (see `.profile-slot`): its workspace has the space.
+  const parent = panel.parentElement;
+  const box = parent?.classList.contains("profile-slot") ? panel.closest(".workspace") : parent;
+  const space = box?.clientWidth ?? window.innerWidth;
   return Math.max(PANEL_MIN, space - LIST_MIN);
 }
 

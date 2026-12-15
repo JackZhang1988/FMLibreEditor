@@ -1,4 +1,13 @@
-import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Ability } from "./Ability";
 import { call } from "./api";
 import { bandLimits, useAppearance } from "./appearance";
@@ -22,6 +31,7 @@ import type { Attribute, FmDate, PlayerDetails, Reputation } from "./types";
 import { useModal } from "./useModal";
 import {
   EditorContext,
+  ProfileSlotContext,
   SessionContext,
   useEditableField,
   useEditSession,
@@ -55,6 +65,24 @@ const SMALL_HEAD_FROM = 24;
 /** The full-window button's icon: corners that point out to take the window, and in to give it back. */
 const FULL_ICON = "M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5";
 const BESIDE_ICON = "M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5";
+
+/**
+ * What a list's area of open profiles (see `ListBrowser`) gives each profile in it. A profile outside the lists, and
+ * one shown as a dialog, has none: it keeps the whole window to itself.
+ */
+export interface ProfileArea {
+  /** Whether the area has the whole window, the list hidden; the full-window button of each profile changes it. */
+  full: boolean;
+  setFull: (on: boolean) => void;
+  /** Over the head: the strip of the profiles open in tabs, while it is shown and not over the whole area. */
+  strip?: ReactNode;
+  /** At the start of the head's buttons while there is no strip: back and forward through what the tab showed. */
+  nav?: ReactNode;
+  /** Whether the profile is one of two side by side: they share the area, and neither has a handle to resize it. */
+  pair: boolean;
+}
+
+export const ProfileAreaContext = createContext<ProfileArea | null>(null);
 
 /** Loads a profile with `command`, and again when `version` changes: the game data was read again. */
 export function useProfileDetails<T>(command: string, uid: number, version: number): Loaded<T> | null {
@@ -140,14 +168,23 @@ interface ProfileFrameProps {
  *
  * While the body is scrolled away from its top the head is one line: a small picture, the name, the abilities and the
  * buttons Edit, the star and Close. A panel beside a list has a button that gives it the whole window, the list hidden,
- * until it is pressed again, Escape is pressed or the profile is closed.
+ * until it is pressed again, Escape is pressed or the profile is closed. In a list's area of open profiles (see
+ * `ProfileArea`) the button is the area's, and the strip of the open profiles stands over the head of the one on show.
  */
 export function ProfileFrame(props: ProfileFrameProps) {
   const { picture, name, fullName, badge, meta, vitals, currentAbility, potentialAbility } = props;
   const { side, actions, tabs, shownTab, wide, modal = false, loaded, onClose, editing, children } = props;
   const { abilityNote, abilityEditNote, favourite } = props;
+  // The list's area around the profile, if any (a dialog is over it, not in it), and whether the keys reach the
+  // profile: not while its tab is hidden, or the other profile of two side by side has them.
+  const shared = useContext(ProfileAreaContext);
+  const area = modal ? null : shared;
+  const front = useContext(ProfileSlotContext)?.front ?? true;
   // Whether the panel has the whole window, and whether its head is one line (see `SMALL_HEAD_FROM`).
-  const [full, setFull] = useState(false);
+  const [ownFull, setOwnFull] = useState(false);
+  const full = area ? area.full : ownFull;
+  const setFull = area ? area.setFull : setOwnFull;
+  const pair = area?.pair ?? false;
   const [small, setSmall] = useState(false);
   const closeProfile = editing ? () => editing.guardClose(onClose) : onClose;
   // Escape gives the list back first.
@@ -190,8 +227,9 @@ export function ProfileFrame(props: ProfileFrameProps) {
     }
   }, [modal]);
 
+  // Only the profile the keys reach answers Escape: not one left in a hidden tab.
   useEffect(() => {
-    if (modal) {
+    if (modal || !front) {
       return;
     }
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -201,7 +239,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onEscape, modal]);
+  }, [onEscape, modal, front]);
 
   // The inputs reach the whole panel, so `side` can hold one too (a club's reputation is in the header).
   return (
@@ -225,9 +263,10 @@ export function ProfileFrame(props: ProfileFrameProps) {
           aria-label={name}
           aria-busy={!loaded}
           tabIndex={modal ? -1 : undefined}
-          style={modal || full ? undefined : panelWidth.style}
+          style={modal || full || pair ? undefined : panelWidth.style}
         >
-          {!modal && !full && <PanelResizer panelWidth={panelWidth} />}
+          {!modal && !full && !pair && <PanelResizer panelWidth={panelWidth} />}
+          {area?.strip}
           <header ref={head} className="profile-head">
             {picture}
             <div className="profile-id">
@@ -252,6 +291,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
                 {/* What the one-line head leaves out (see `.small-head`). */}
                 {actions !== undefined && <div className="profile-more-actions">{actions}</div>}
                 <div className="profile-buttons">
+                  {area?.nav}
                   {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
                   {favourite && <FavouriteStar {...favourite} />}
                   {!modal && (
@@ -260,7 +300,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
                       className="icon-button full-toggle"
                       aria-label={fullTip}
                       data-tip={fullTip}
-                      onClick={() => setFull((on) => !on)}
+                      onClick={() => setFull(!full)}
                     >
                       <svg viewBox="0 0 20 20" aria-hidden="true">
                         <path d={full ? BESIDE_ICON : FULL_ICON} />

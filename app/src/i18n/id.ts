@@ -3907,5 +3907,24 @@ export const id: Strings = {
     noHistory: "Belum ada yang diubah di sini dengan editor",
   },
 
+  openProfiles: {
+    label: "Profil terbuka",
+    notApplied: "perubahan belum diterapkan",
+    close: "Tutup tab",
+    pin: "Sematkan tab",
+    unpin: "Lepas sematan tab",
+    menu: "Tindakan tab",
+    closeOne: "Tutup",
+    closeOthers: "Tutup yang lain",
+    back: "Kembali",
+    forward: "Maju",
+    noBack: "Tidak ada yang sebelumnya",
+    noForward: "Tidak ada yang berikutnya",
+    pair: "Dua profil berdampingan",
+    single: "Satu profil",
+    openInTab: "Buka di tab baru",
+    reopen: "Buka lagi profil yang ditutup",
+  },
+
   errors,
 };

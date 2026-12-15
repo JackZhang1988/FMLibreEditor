@@ -63,7 +63,7 @@ import type {
   SquadSort,
   TeamAction,
 } from "./types";
-import { EditorContext } from "./useProfileEditing";
+import { EditorContext, ProfileSlotContext } from "./useProfileEditing";
 
 /**
  * The club's teams with their players, read again whenever `version` changes: the game data was read or written. Like
@@ -955,34 +955,54 @@ type MatchState = { asked: false } | { asked: true; day: MatchDay } | { asked: t
 
 /**
  * Whether the team plays a match on the game's day, which its boost waits for: asked again whenever the team, the
- * version or the window's focus changes, as the game may have moved on a day while the window was behind it.
+ * version or the window's focus changes, as the game may have moved on a day while the window was behind it. A club
+ * left in a list's tab that is not on show asks nothing: it asks once it is shown again, if any of those changed.
  */
 function useMatchDay(clubUid: number, index: number, version: number, ask: boolean): MatchState {
   // With the team it is about: another team's answer tells nothing of this one.
   const team = `${clubUid}:${index}`;
   const [state, setState] = useState<{ team: string; match: MatchState }>({ team, match: { asked: false } });
   const [focus, setFocus] = useState(0);
+  const front = useContext(ProfileSlotContext)?.front ?? true;
+  const frontNow = useRef(front);
+  // What the last question was asked for: the team, the version and the focus.
+  const askedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    const focused = () => setFocus((count) => count + 1);
+    frontNow.current = front;
+  }, [front]);
+
+  useEffect(() => {
+    const focused = () => frontNow.current && setFocus((count) => count + 1);
     window.addEventListener("focus", focused);
     return () => window.removeEventListener("focus", focused);
   }, []);
 
   useEffect(() => {
-    if (!ask) {
+    const key = `${clubUid}:${index}:${version}:${focus}`;
+    if (!ask || !front || askedFor.current === key) {
       return;
     }
+    askedFor.current = key;
     let cancelled = false;
+    let answered = false;
     const asked = `${clubUid}:${index}`;
-    matchDay(clubUid, index).then(
-      (day) => !cancelled && setState({ team: asked, match: { asked: true, day } }),
-      (e: unknown) => !cancelled && setState({ team: asked, match: { asked: true, error: describeError(e) } }),
-    );
+    matchDay(clubUid, index)
+      .then(
+        (day) => !cancelled && setState({ team: asked, match: { asked: true, day } }),
+        (e: unknown) => !cancelled && setState({ team: asked, match: { asked: true, error: describeError(e) } }),
+      )
+      .finally(() => {
+        answered = true;
+      });
     return () => {
       cancelled = true;
+      // A question cut short is asked again.
+      if (!answered && askedFor.current === key) {
+        askedFor.current = null;
+      }
     };
-  }, [clubUid, index, version, focus, ask]);
+  }, [clubUid, index, version, focus, ask, front]);
 
   return state.team === team ? state.match : { asked: false };
 }

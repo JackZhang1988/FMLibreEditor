@@ -362,3 +362,4 @@ export const appearanceText = strings.appearance;
 
 /** The tabs of the profiles, the full-window button, the Overview's digest and the History tab (see `ProfileTabs`). */
 export const profileTabsText = strings.profileTabs;
+export const openProfilesText = strings.openProfiles;

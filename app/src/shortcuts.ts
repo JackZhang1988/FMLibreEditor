@@ -25,6 +25,7 @@ export type ShortcutId =
   | "apply"
   | "undo"
   | "redo"
+  | "reopen"
   | "view1"
   | "view2"
   | "view3"
@@ -49,6 +50,7 @@ export const SHORTCUT_IDS: readonly ShortcutId[] = [
   "apply",
   "undo",
   "redo",
+  "reopen",
 ];
 
 /** The number of tabs that have an id of their own. */
@@ -70,6 +72,8 @@ const DEFAULTS: Record<ShortcutId, Shortcut> = {
   undo: { key: "z" },
   /** In the Changes view: writes the change undone last again. Ctrl+Y on Windows, Command+Shift+Z on macOS. */
   redo: isMac ? { key: "z", shift: true } : { key: "y" },
+  /** Opens again, in a tab of its own, the profile closed last in the list on show. */
+  reopen: { key: "t", shift: true },
   /** The tabs: the main modifier with 1, 2 and so on. */
   view1: { key: "1" },
   view2: { key: "2" },
@@ -271,6 +275,10 @@ export const SHORTCUTS = {
   /** In the Changes view: writes the change undone last again. */
   get redo() {
     return shortcutOf("redo");
+  },
+  /** Opens again, in a tab of its own, the profile closed last in the list on show. */
+  get reopen() {
+    return shortcutOf("reopen");
   },
   /** The other key of Redo, Ctrl+Shift+Z; null (off) while the user gave it to another action. */
   get redoOther(): Shortcut | null {

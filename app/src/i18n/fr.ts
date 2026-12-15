@@ -4180,5 +4180,24 @@ export const fr: Strings = {
     noHistory: "Rien n'a encore été modifié ici avec l'éditeur",
   },
 
+  openProfiles: {
+    label: "Profils ouverts",
+    notApplied: "modifications non appliquées",
+    close: "Fermer l’onglet",
+    pin: "Épingler l’onglet",
+    unpin: "Détacher l’onglet",
+    menu: "Actions de l’onglet",
+    closeOne: "Fermer",
+    closeOthers: "Fermer les autres",
+    back: "Précédent",
+    forward: "Suivant",
+    noBack: "Aucun profil avant",
+    noForward: "Aucun profil après",
+    pair: "Deux profils côte à côte",
+    single: "Un seul profil",
+    openInTab: "Ouvrir dans un nouvel onglet",
+    reopen: "Rouvrir le profil fermé",
+  },
+
   errors,
 };

@@ -91,6 +91,10 @@ export function ProfileTabs<T extends string>(props: ProfileTabsProps<T>) {
   }, [tab]);
 
   const keyDown = (event: KeyboardEvent) => {
+    // Alt with an arrow goes back and forward through the profiles a list's tab showed (see `ListBrowser`).
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     const at = offered.indexOf(tab);
     const target =
       event.key === "ArrowRight"

@@ -4147,5 +4147,24 @@ export const de: Strings = {
     noHistory: "Hier wurde mit dem Editor noch nichts geändert",
   },
 
+  openProfiles: {
+    label: "Offene Profile",
+    notApplied: "Änderungen nicht übernommen",
+    close: "Tab schließen",
+    pin: "Tab anheften",
+    unpin: "Tab lösen",
+    menu: "Tab-Aktionen",
+    closeOne: "Schließen",
+    closeOthers: "Andere schließen",
+    back: "Zurück",
+    forward: "Vorwärts",
+    noBack: "Kein Profil davor",
+    noForward: "Kein Profil danach",
+    pair: "Zwei Profile nebeneinander",
+    single: "Ein Profil",
+    openInTab: "In neuem Tab öffnen",
+    reopen: "Geschlossenes Profil wieder öffnen",
+  },
+
   errors,
 };

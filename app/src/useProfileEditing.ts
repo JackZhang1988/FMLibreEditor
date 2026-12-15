@@ -117,16 +117,16 @@ export interface ProfileEditing {
   escape: (close: () => void) => void;
 }
 
-/**
- * The profile being edited, if any, is asked before something else takes its place, such as another row or
- * another view. Set while changes are pending: it shows its question and runs `proceed` if they are discarded.
- */
-let leaveGuard: ((proceed: () => void) => void) | null = null;
-
 /** A question asked before changes pending are lost: it runs `proceed` if they are discarded. */
-type LeaveGuard = (proceed: () => void) => void;
+export type LeaveGuard = (proceed: () => void) => void;
 
-/** The lists with values waiting in their cells (see `useCellEditing`), asked after the profile, one after another. */
+/**
+ * The profiles with changes pending, each asked in turn before something else takes their place, such as another
+ * view. A profile left in a list's tab that is not on show is shown first (see `ProfileSlot`).
+ */
+const leaveGuards: LeaveGuard[] = [];
+
+/** The lists with values waiting in their cells (see `useCellEditing`), asked after the profiles, one after another. */
 const listGuards: LeaveGuard[] = [];
 
 /** Asks the list with values waiting in its cells before they are lost, until the cleanup it gives back is run. */
@@ -140,24 +140,37 @@ export function guardList(guard: LeaveGuard): () => void {
   };
 }
 
-/**
- * Runs `proceed`, unless the profile being edited has changes pending, or a list has values waiting in its cells:
- * each asks first, one after another.
- */
-export function askToLeave(proceed: () => void): void {
-  const guards = [...(leaveGuard === null ? [] : [leaveGuard]), ...listGuards];
+/** Runs `proceed` once each of `guards` has let its changes go, asking one after another. */
+function askEach(guards: readonly LeaveGuard[], proceed: () => void): void {
   const ask = (at: number) => (at < guards.length ? guards[at](() => ask(at + 1)) : proceed());
   ask(0);
 }
 
-/** Like `askToLeave`, but only the profile asks: for another row of a list, which keeps the values waiting in it. */
-export function askProfileToLeave(proceed: () => void): void {
-  if (leaveGuard === null) {
-    proceed();
-  } else {
-    leaveGuard(proceed);
-  }
+/**
+ * Runs `proceed`, unless a profile being edited has changes pending, or a list has values waiting in its cells:
+ * each asks first, one after another.
+ */
+export function askToLeave(proceed: () => void): void {
+  askEach([...leaveGuards, ...listGuards], proceed);
 }
+
+/**
+ * Where a profile stands among the profiles a list keeps open in its tabs (see `ListBrowser`). A profile outside the
+ * lists has none: it is always the one on show.
+ */
+export interface ProfileSlot {
+  /**
+   * Whether the profile is the one on show that the keys reach: Escape, the keyboard shortcuts and `profileOnTop`.
+   * False for a profile left in a tab that is hidden, and for the other one of two side by side.
+   */
+  front: boolean;
+  /** Tells the tab that the profile has changes pending, and how to ask about them, until the cleanup is run. */
+  hold: (guard: LeaveGuard) => () => void;
+  /** Shows the profile's tab, for a question asked from elsewhere. */
+  reveal: () => void;
+}
+
+export const ProfileSlotContext = createContext<ProfileSlot | null>(null);
 
 /** What the keyboard shortcuts and the command palette reach of a profile on show (see `App`). */
 export interface ProfileKeys {
@@ -172,17 +185,34 @@ export interface ProfileKeys {
   /** Presses Edit: starts the editing, or ends it as Done does. */
   toggleEdit: () => void;
   apply: () => void;
+  /** Whether the profile is the one on show the keys reach (see `ProfileSlot`). */
+  front: boolean;
 }
 
 /** The profiles on show, the one opened last at the end: a profile opened from a club's squad is over the club's. */
 const openProfiles: RefObject<ProfileKeys | null>[] = [];
 
-/** The profile the keyboard shortcuts are for: the one opened last. Null when none is on show. */
-export const profileOnTop = (): ProfileKeys | null => openProfiles[openProfiles.length - 1]?.current ?? null;
+/**
+ * The profile the keyboard shortcuts are for: the one opened last of those the keys reach, leaving out the profiles of
+ * the tabs that are hidden. Null when none is on show.
+ */
+export function profileOnTop(): ProfileKeys | null {
+  for (let at = openProfiles.length - 1; at >= 0; at--) {
+    const keys = openProfiles[at].current;
+    if (keys?.front) {
+      return keys;
+    }
+  }
+  return null;
+}
 
 /** The editing of the player, member of staff or club `uid`, as `entity` says. Mount it with `key={uid}`. */
 export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditing {
   const { editable, onEdited } = useContext(EditorContext);
+  const slot = useContext(ProfileSlotContext);
+  const front = slot?.front ?? true;
+  const hold = slot?.hold;
+  const reveal = slot?.reveal;
   const [stage, setStage] = useState<Stage>("view");
   const [fields, setFields] = useState<EditField[]>([]);
   // The values the game had when editing began or when the changes were last written, as stored.
@@ -231,24 +261,30 @@ export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditi
     };
   }, [editing, entity, applying, byKey, start, typed, refused, type]);
 
-  // While changes are pending, picking another row or view asks first (see `askToLeave`).
+  // While changes are pending, another view asks first (see `askToLeave`), and so do closing the profile's tab and
+  // showing another profile in it; the tab has a dot meanwhile.
   const guarded = editing && (changes.length > 0 || applying);
   useEffect(() => {
     if (!guarded) {
       return;
     }
-    const guard = (proceed: () => void) => {
+    const guard: LeaveGuard = (proceed) => {
       if (!applying) {
         setConfirm({ then: proceed });
       }
     };
-    leaveGuard = guard;
-    return () => {
-      if (leaveGuard === guard) {
-        leaveGuard = null;
-      }
+    // Asked from elsewhere, a profile in a tab that is hidden is shown first, so that its question can be read.
+    const asked: LeaveGuard = (proceed) => {
+      reveal?.();
+      guard(proceed);
     };
-  }, [guarded, applying]);
+    leaveGuards.push(asked);
+    const release = hold?.(guard);
+    return () => {
+      leaveGuards.splice(leaveGuards.indexOf(asked), 1);
+      release?.();
+    };
+  }, [guarded, applying, hold, reveal]);
 
   /** Leaves edit mode and forgets what was typed. `keepReport` keeps what the last Apply said. */
   const stop = (keepReport: boolean, focus = true) => {
@@ -412,6 +448,7 @@ export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditi
       canApply: editing && !applying && changes.length > 0 && invalid.length === 0,
       toggleEdit: () => editButton.current?.click(),
       apply,
+      front,
     };
   });
   useEffect(() => {

@@ -4725,6 +4725,37 @@ export const en = {
     noHistory: "Nothing has been changed here with the editor yet",
   },
 
+  /**
+   * The profiles a list keeps open in tabs (see `ListBrowser`): the strip over the profile, its buttons, and the menu a
+   * tab opens on the right mouse button.
+   */
+  openProfiles: {
+    /** The strip's name for assistive technology. */
+    label: "Open profiles",
+    /** What the dot after the name of a tab says: its profile has edits that were not applied. */
+    notApplied: "changes not applied",
+    /** A tab's close button, and its pin: a pinned tab comes first, and a click on a row never replaces it. */
+    close: "Close tab",
+    pin: "Pin tab",
+    unpin: "Unpin tab",
+    /** The menu a tab opens on the right mouse button: its name, and its items besides Pin tab and Unpin tab. */
+    menu: "Tab actions",
+    closeOne: "Close",
+    closeOthers: "Close the others",
+    /** Back and forward through the profiles the tab showed, and why each waits at its end. */
+    back: "Back",
+    forward: "Forward",
+    noBack: "Nothing to go back to",
+    noForward: "Nothing to go forward to",
+    /** The button at the end of the strip that shows two profiles side by side, and one again. */
+    pair: "Two profiles side by side",
+    single: "One profile",
+    /** The item of a row's menu that opens its profile in a tab of its own. */
+    openInTab: "Open in new tab",
+    /** The command of the palette, and the name of its shortcut, that opens the profile closed last again. */
+    reopen: "Reopen the closed profile",
+  },
+
   errors,
 };
 

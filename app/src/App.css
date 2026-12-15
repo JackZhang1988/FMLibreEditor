@@ -2735,8 +2735,211 @@ input::placeholder {
   flex: 1 1 auto;
 }
 
-.workspace:has(> .profile.full) > .players {
+.workspace:has(> .profile.full, > .profile-area.full) > .players {
   display: none;
+}
+
+/* The area of a list's open profiles (see ListBrowser.tsx): boxes that take no room of their own, so that the profile
+   on show is laid out beside the list as a profile alone is. A tab that is not on show keeps its profile, hidden. */
+.profile-area,
+.profile-slots,
+.profile-slot {
+  display: contents;
+}
+
+.profile-slot[hidden] {
+  display: none;
+}
+
+/* A profile shown again from its tab comes back as it was left, with no entry. */
+.profile-area.tabbed .profile {
+  animation: none;
+}
+
+/* Two profiles side by side: the strip over both, and each profile half of the area, 420px at least. */
+.profile-area.pair {
+  display: flex;
+  flex: 0 1 1120px;
+  flex-direction: column;
+  min-width: 840px;
+  min-height: 0;
+}
+
+.profile-area.pair.full {
+  flex: 1 1 auto;
+}
+
+.profile-area.pair > .profile-slots {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.profile-area.pair > .profile-slots > .profile-slot > .profile {
+  flex: 1 1 0;
+  min-width: 420px;
+}
+
+.profile-area.pair > .open-profiles {
+  border-left: 1px solid var(--border-strong);
+}
+
+/* The strip of a list's open profiles (see OpenProfiles.tsx), over the head of the profile on show: the look of the
+   tabs a profile has inside, a size smaller and on the raised ground, as it is a level above them. The tab on show is
+   underlined in the colour of the text and stands on the panel's ground; the other of two side by side has a quieter
+   line. */
+.open-profiles {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 6px;
+  background: var(--raised);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.open-profiles-tabs {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.open-profile {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 180px;
+  border-bottom: 2px solid transparent;
+}
+
+.open-profile:hover:not(.shown, .beside) {
+  border-bottom-color: var(--border-strong);
+}
+
+.open-profile.shown {
+  border-bottom-color: var(--text);
+  background: var(--panel);
+}
+
+.open-profile.beside {
+  border-bottom-color: var(--border-strong);
+}
+
+.open-profile-tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 4px 4px 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-stretch: 88%;
+  font-weight: 700;
+}
+
+.open-profile-tab:hover:not(:disabled),
+.open-profile-tab:active:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.open-profile:is(.shown, .beside) .open-profile-tab {
+  color: var(--text);
+}
+
+.open-profile-tab:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+.open-profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-profile-tab .tab-changed {
+  flex: none;
+  margin-left: 5px;
+}
+
+/* A tab's pin and close button: small, quiet until the pointer is on them. */
+.open-profile-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin-right: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.open-profile-button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.open-profile-button svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.open-profile.pinned .open-profile-pin {
+  color: var(--text);
+}
+
+/* Back, forward and Side by side: the head's icon buttons, smaller in the strip. */
+.open-profiles .icon-button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+
+.open-profiles .icon-button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.profile-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.profile-nav-button svg,
+.open-profiles-pair svg {
+  stroke-linejoin: round;
+}
+
+/* At an end, back or forward waits: dimmed, its note says why, and it stays a Tab stop. */
+.profile-nav-button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.profile-nav-button[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--muted);
+}
+
+.open-profiles-pair[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 /* The left edge of a profile is a handle (see PanelResizer): drag it to make the panel wider, the list narrower. A

@@ -30,7 +30,7 @@ use fmlibre_core::{
     SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
     StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
     Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
-    nations, secondary_nation_names, sort_players, sort_staff, timeline_values, trained_names,
+    nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
 };
 use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
@@ -5602,10 +5602,18 @@ async fn diagnostics(app: tauri::AppHandle) -> Result<String, Failure> {
     .await?
 }
 
-/// Players matching `query`, highest current ability first; at most `limit` rows from `offset` on (see `page`), with
-/// the values of the added `columns` the list shows (see `Page::extra`). Off the window's thread, as a search is asked
-/// while typing: a record being taken in the background must not hold the window up while it waits.
+/// The keys a list's search sorts by: `orders`, or the one `order` of a caller that sends only that; none for the
+/// search's own order.
+fn sort_keys<O>(order: Option<O>, orders: Option<Vec<O>>) -> Vec<O> {
+    orders.filter(|orders| !orders.is_empty()).unwrap_or_else(|| order.into_iter().collect())
+}
+
+/// Players matching `query`, highest current ability first unless the keys `orders` (or the one `order`) sort them
+/// otherwise; at most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list shows
+/// (see `Page::extra`). Off the window's thread, as a search is asked while typing: a record being taken in the
+/// background must not hold the window up while it waits.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn search_players(
     app: tauri::AppHandle,
     query: String,
@@ -5613,8 +5621,10 @@ async fn search_players(
     offset: Option<usize>,
     filter: Option<PlayerListFilter>,
     order: Option<PlayerOrder>,
+    orders: Option<Vec<PlayerOrder>>,
     columns: Option<Vec<String>>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
+    let orders = sort_keys(order, orders);
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
         let state = app.state::<AppState>();
         let mut guard = state.lock()?;
@@ -5622,7 +5632,7 @@ async fn search_players(
         let mut filter = filter.unwrap_or_default();
         connection.prepare_player_filter(&mut filter);
         let ask =
-            PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.players.changes()));
+            PageAsk::new(offset, limit, &query, (&filter, &orders), (connection.writes, connection.players.changes()));
         let mut kept = connection.orders.remove("search_players");
         let mut found = page(
             &mut kept,
@@ -5630,11 +5640,7 @@ async fn search_players(
             &connection.players,
             &query,
             |p| filter.matches(p),
-            |hits| {
-                if let Some(order) = order {
-                    sort_players(hits, order);
-                }
-            },
+            |hits| sort_players_by(hits, &orders),
         );
         connection.keep_order("search_players", kept);
         found.extra = columns.filter(|ids| !ids.is_empty()).map(|ids| player_extra(&found.rows, &ids));
@@ -5643,10 +5649,11 @@ async fn search_players(
     .await?
 }
 
-/// Staff matching `query`, the human manager first, then by current ability, unless `order` sorts them otherwise; at
-/// most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list shows (see
-/// `Page::extra`). Off the window's thread, as in `search_players`.
+/// Staff matching `query`, the human manager first, then by current ability, unless `orders` (or `order`) sort them
+/// otherwise; at most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list
+/// shows (see `Page::extra`). Off the window's thread, as in `search_players`.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn search_staff(
     app: tauri::AppHandle,
     query: String,
@@ -5654,28 +5661,20 @@ async fn search_staff(
     offset: Option<usize>,
     filter: Option<StaffFilter>,
     order: Option<StaffOrder>,
+    orders: Option<Vec<StaffOrder>>,
     columns: Option<Vec<String>>,
 ) -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
+    let orders = sort_keys(order, orders);
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::StaffSummary>, Failure> {
         let state = app.state::<AppState>();
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let filter = filter.unwrap_or_default();
         let ask =
-            PageAsk::new(offset, limit, &query, (&filter, order), (connection.writes, connection.staff.changes()));
+            PageAsk::new(offset, limit, &query, (&filter, &orders), (connection.writes, connection.staff.changes()));
         let mut kept = connection.orders.remove("search_staff");
-        let mut found = page(
-            &mut kept,
-            ask,
-            &connection.staff,
-            &query,
-            |s| filter.matches(s),
-            |hits| {
-                if let Some(order) = order {
-                    sort_staff(hits, order);
-                }
-            },
-        );
+        let mut found =
+            page(&mut kept, ask, &connection.staff, &query, |s| filter.matches(s), |hits| sort_staff_by(hits, &orders));
         connection.keep_order("search_staff", kept);
         found.extra = columns.filter(|ids| !ids.is_empty()).map(|ids| staff_extra(&found.rows, &ids));
         Ok(found)
@@ -6161,48 +6160,48 @@ struct CompetitionRulesSet {
     held: Vec<HeldRule>,
 }
 
-/// Writes the players `query` and `filter` select, in `order`, to a new file in the exports folder as `format`: what
-/// their profiles hold, with the in-game date in the file and in its name ("players-2027-01-02.csv"; a second export
-/// that day "players-2027-01-02-2.csv"). Only reads memory.
+/// Writes the players `query` and `filter` select, in `orders` (or `order`), to a new file in the exports folder as
+/// `format`: what their profiles hold, with the in-game date in the file and in its name ("players-2027-01-02.csv"; a
+/// second export that day "players-2027-01-02-2.csv"). Only reads memory.
 #[tauri::command]
 async fn export_players(
     app: tauri::AppHandle,
     query: String,
     filter: Option<PlayerListFilter>,
     order: Option<PlayerOrder>,
+    orders: Option<Vec<PlayerOrder>>,
     format: ExportFormat,
 ) -> Result<ExportReport, Failure> {
+    let orders = sort_keys(order, orders);
     export_list(app, "players", format, move |connection, header, out| {
         let mut filter = filter.unwrap_or_default();
         connection.prepare_player_filter(&mut filter);
         let mut hits = connection.players.search(&query);
         hits.retain(|player| filter.matches(player));
-        if let Some(order) = order {
-            sort_players(&mut hits, order);
-        }
+        sort_players_by(&mut hits, &orders);
         connection.session.export_players(&hits, format, header, out)
     })
     .await
 }
 
-/// Writes the staff `query` and `filter` select, in `order` or as the list shows them (the human manager first, then by
-/// current ability), to a new file in the exports folder as `format`: what their profiles hold, with the in-game date in
-/// the file and in its name ("staff-2027-01-02.csv"). Only reads memory.
+/// Writes the staff `query` and `filter` select, in `orders` (or `order`) or as the list shows them (the human manager
+/// first, then by current ability), to a new file in the exports folder as `format`: what their profiles hold, with the
+/// in-game date in the file and in its name ("staff-2027-01-02.csv"). Only reads memory.
 #[tauri::command]
 async fn export_staff(
     app: tauri::AppHandle,
     query: String,
     filter: Option<StaffFilter>,
     order: Option<StaffOrder>,
+    orders: Option<Vec<StaffOrder>>,
     format: ExportFormat,
 ) -> Result<ExportReport, Failure> {
+    let orders = sort_keys(order, orders);
     export_list(app, "staff", format, move |connection, header, out| {
         let filter = filter.unwrap_or_default();
         let mut hits = connection.staff.search(&query);
         hits.retain(|member| filter.matches(member));
-        if let Some(order) = order {
-            sort_staff(&mut hits, order);
-        }
+        sort_staff_by(&mut hits, &orders);
         connection.session.export_staff(&hits, format, header, out)
     })
     .await

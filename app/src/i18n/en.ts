@@ -4610,6 +4610,32 @@ export const en = {
     reset: "Reset columns",
     /** The handle on the right edge of a head cell, for assistive technology; `name` is the column's. */
     resize: (name: string) => `Resize ${name}`,
+    /** The hover text of a head that is a later sort key (Shift+click adds one); `place` is 2 or 3. */
+    sortKey: (place: number) => `Sort key ${place}`,
+    /** The select at the top of the menu that sets the columns, their widths and the sort at once: its name. */
+    layout: "Layout",
+    /** In it: the list's own layout, and what it shows while the table is unlike every layout it offers. */
+    layoutDefault: "Default",
+    layoutCustom: "Custom",
+    /** Under the check boxes: keeps the layout under a name; the name input, for assistive technology, and its hint. */
+    saveLayout: "Save layout as…",
+    layoutName: "Name of the layout",
+    layoutPlaceholder: "Layout name",
+    /** Deletes the saved layout chosen in the select. */
+    deleteLayout: "Delete layout",
+    /** The question when the name is taken; `name` is the one typed. */
+    replaceLayout: (name: string) => `A layout named “${name}” already exists. Replace it?`,
+    /** When the name is a new one and `max` layouts are saved already. */
+    layoutsFull: (max: number) => `Up to ${max} layouts can be saved. Delete one first, or replace one by its name.`,
+    /** The ready-made layouts of the player list: they set the columns and the sort, and filter nothing. */
+    ready: {
+      wonderkids: "Wonderkid search",
+      contracts: "Contract watch",
+      hidden: "Hidden attributes",
+      transfers: "Transfer list",
+      goalkeepers: "Goalkeeper analysis",
+      physical: "Physical performance",
+    },
   },
 
   errors,

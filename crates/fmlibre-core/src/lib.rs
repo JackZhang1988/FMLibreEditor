@@ -99,7 +99,7 @@ pub use export::{ChangeRow, ExportFormat, ExportHeader, Exported, export_changes
 pub use familiarity::{Familiarity, TacticsPlan, TacticsSet, TrainingHistory};
 pub use filter::{
     AttributeBound, ClubFilter, PlayerFilter, PlayerListFilter, PlayerOrder, PlayerSort, StaffFilter, StaffOrder,
-    StaffSort, StrongFoot, sort_players, sort_staff,
+    StaffSort, StrongFoot, sort_players, sort_players_by, sort_staff, sort_staff_by,
 };
 pub use fixtures::{FixtureError, Fixtures, Match};
 pub use game::{GAME_EXE, GAME_PLUGIN, GameInfo, Storefront};

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { call } from "./api";
-import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type TableLayout } from "./columns";
+import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
 import { SkeletonRows } from "./Skeleton";
@@ -97,12 +97,7 @@ export interface ListRequest<Row> {
 }
 
 /** The columns of a list drawn from its columns as data (see columns.tsx), and how it is sorted. */
-export interface ListColumns<Row> {
-  layout: TableLayout<Row>;
-  /** How the list is sorted now, and what sorts it by a column's `sort`. */
-  order: { by: string; ascending: boolean };
-  onSort: (by: string) => void;
-}
+export type ListColumns<Row> = HeadRowProps<Row>;
 
 interface ListBrowserProps<Row extends { uid: number }> {
   /**
@@ -573,7 +568,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
               {layout?.arranged && <ColumnWidths layout={layout} />}
               <thead>
                 {columns ? (
-                  <HeadRow layout={columns.layout} order={columns.order} onSort={columns.onSort} />
+                  <HeadRow {...columns} />
                 ) : (
                   <tr>{header}</tr>
                 )}

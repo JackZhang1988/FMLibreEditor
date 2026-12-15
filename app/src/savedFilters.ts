@@ -219,7 +219,7 @@ export function cleanName(name: string): string {
 }
 
 /** Whether two names are the same one: names differing in case only are. */
-const sameName = (a: string, b: string) => a.toLocaleLowerCase(intlLocale) === b.toLocaleLowerCase(intlLocale);
+export const sameName = (a: string, b: string) => a.toLocaleLowerCase(intlLocale) === b.toLocaleLowerCase(intlLocale);
 
 /**
  * The saved filters of a list in a stored value. An entry without a name is left out, and so is a second one with a

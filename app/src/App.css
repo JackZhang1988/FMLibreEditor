@@ -1859,7 +1859,8 @@ input::placeholder {
   flex-direction: row-reverse;
 }
 
-.grid th[aria-sort] {
+/* The head of a sort key: the first has `aria-sort`, and every key, the later ones too, has `data-sort`. */
+.grid th:is([aria-sort], [data-sort]) {
   color: var(--text);
 }
 
@@ -1877,16 +1878,24 @@ input::placeholder {
 }
 
 /* A hint on the columns that are not the sort, so it is clear they can be clicked. */
-.grid th:not([aria-sort]) .sort:hover .sort-arrow {
+.grid th:not([aria-sort], [data-sort]) .sort:hover .sort-arrow {
   opacity: 0.45;
 }
 
-.grid th[aria-sort] .sort-arrow {
+.grid th:is([aria-sort], [data-sort]) .sort-arrow {
   opacity: 1;
 }
 
-.grid th[aria-sort="descending"] .sort-arrow {
+.grid th:is([aria-sort="descending"], [data-sort="descending"]) .sort-arrow {
   transform: rotate(180deg);
+}
+
+/* Which key a head is, beside its arrow, while the list is sorted by more than one. */
+.sort-rank {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .grid td {
@@ -2040,6 +2049,36 @@ input::placeholder {
 .column-menu button[aria-disabled="true"] {
   color: var(--muted);
   cursor: default;
+}
+
+/* The Layout select at the top of the menu. */
+.column-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.column-layout select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The name form of Save layout as… and its question, in the menu: buttons as in the filter bar, not as its items. */
+.column-menu :is(.saved-form, .saved-ask) {
+  max-width: 18rem;
+  padding: 4px 10px;
+}
+
+.column-menu :is(.saved-form, .saved-ask) button {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+}
+
+.column-menu :is(.saved-form, .saved-ask) button.danger {
+  border-color: var(--danger);
 }
 
 .grid tbody tr {

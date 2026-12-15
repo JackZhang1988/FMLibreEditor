@@ -60,6 +60,7 @@ export async function run({ app, report, connection: c }) {
   }
   await wonderkids(app, report, rows);
   await addedColumn(app, report, rows);
+  await layouts(app, report, rows);
 
   // Staff and clubs.
   await app.openTab("Staff");
@@ -319,4 +320,98 @@ async function addedColumn(app, report, rows) {
   const ability = `${VIS}("table.grid thead th.col-ca")`;
   await app.click(`${ability}.querySelector("button.sort")`, "the CA header");
   await app.waitFor(`${ability}.getAttribute("aria-sort") === "descending"`, "the best current ability first");
+}
+
+/** Where the players' list keeps the layouts saved under a name (see columns.tsx in the app). */
+const PLAYER_LAYOUTS = "fmlibre.layouts.players";
+
+/** The goalkeeping attributes, in the order of the profile and of the Goalkeeper analysis layout. */
+const GOALKEEPING = [
+  "aerial_reach", "command_of_area", "communication", "eccentricity", "first_touch", "handling", "kicking",
+  "one_on_ones", "passing", "punching", "reflexes", "rushing_out", "throwing",
+];
+
+/** Clicks the element `elementExpression` finds with Shift held, as a person adds a sort key. */
+async function shiftClick(app, elementExpression, what) {
+  const { x, y } = await app.middle(elementExpression, what);
+  const shift = { x, y, modifiers: 8 };
+  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...shift });
+  await app.send("Input.dispatchMouseEvent", { type: "mousePressed", ...shift, button: "left", clickCount: 1 });
+  await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...shift, button: "left", clickCount: 1 });
+  await sleep(150);
+}
+
+/**
+ * The layouts of the columns menu and sorting by two keys (columns.tsx): the Goalkeeper analysis layout shows the
+ * goalkeeping attributes' heads; a click on Potential ability and a Shift+click on Age sort the list by both, as the
+ * command does for the same keys; Default gives the list's own columns and order back. What the test found kept is
+ * left as it was. Writes nothing to the game.
+ */
+async function layouts(app, report, rows) {
+  const kept = await app.js(`[localStorage.getItem(${JSON.stringify(PLAYER_LAYOUT)}),
+    localStorage.getItem(${JSON.stringify(PLAYER_LAYOUTS)})]`);
+  const head = `${VIS}("table.grid thead")`;
+  const menu = `document.querySelector(".column-menu")`;
+  const choose = async (value, what) => {
+    await app.click(`${head}.querySelector(".column-menu-button")`, "the columns button");
+    await app.waitFor(`${menu}?.querySelector(".column-layout select")`, "the Layout select");
+    await app.setInput(`${menu}.querySelector(".column-layout select")`, value);
+    await app.press("Escape");
+    await app.waitFor(`!${menu}`, `the columns menu to close after ${what}`);
+  };
+  const column = (id) => `${head}.querySelector('th[data-column="${id}"]')`;
+
+  await choose("ready:goalkeepers", "Goalkeeper analysis");
+  await app.waitFor(column("attribute.handling"), "the head of Handling");
+  const heads = await app.js(
+    `[...${head}.querySelectorAll("th[data-column]")].map((th) => [th.dataset.column, th.textContent.trim()])`,
+  );
+  const ids = heads.map(([id]) => id);
+  const names = heads.map(([, name]) => name.toLowerCase());
+  report.check("the Goalkeeper analysis layout shows the goalkeeping attributes' heads",
+    GOALKEEPING.every((key) => ids.includes(`attribute.${key}`)) && names.includes("handling") &&
+      names.includes("reflexes"),
+    `${ids.length} columns: ${heads.map(([, name]) => name).join(", ")}`);
+  await app.shot("connect-layout-goalkeepers");
+
+  // Potential ability, then Age with Shift: the heads say which key each is, and the rows follow both.
+  const potential = column("potentialAbility");
+  const age = column("age");
+  await app.click(`${potential}.querySelector("button.sort")`, "the head of Potential ability");
+  await app.waitFor(`${potential}.getAttribute("aria-sort") === "descending"`, "the highest potential first");
+  await shiftClick(app, `${age}.querySelector("button.sort")`, "the head of Age, with Shift");
+  await app.waitFor(`${age}.dataset.sort && ${age}.querySelector(".sort-rank")?.textContent === "2"`,
+    "Age as the second sort key");
+  const orders = [
+    { by: "potentialAbility", ascending: false },
+    { by: "age", ascending: (await app.js(`${age}.dataset.sort`)) === "ascending" },
+  ];
+  const expected = (await app.must("search_players", { query: "", limit: 20, orders })).rows.map((p) => p.name);
+  const shownNames = `${rows}.map((tr) => tr.querySelector(".col-name .name")?.textContent).filter(Boolean)`;
+  const same = `((shown) => shown.length > 0 && shown.join("|") === ${JSON.stringify(expected)}.slice(0, shown.length)
+    .join("|"))(${shownNames}.slice(0, 20))`;
+  await app.waitFor(same, "the rows by potential ability, then age", 15000).catch(() => {});
+  const seen = await app.js(`${shownNames}.slice(0, 5)`);
+  report.check("Shift+click adds a second sort key: the rows are as the command orders them",
+    await app.js(same) && (await app.js(`${potential}.getAttribute("aria-sort")`)) === "descending" &&
+      (await app.js(`${age}.hasAttribute("aria-sort")`)) === false,
+    `${seen.join(", ")} (expected ${expected.slice(0, 5).join(", ")}; age ${orders[1].ascending ? "up" : "down"})`);
+  await app.shot("connect-layout-two-keys");
+
+  // Default: the list's own columns, and its own order, the best current ability first.
+  await choose("own", "Default");
+  const ability = `${VIS}("table.grid thead th.col-ca")`;
+  await app.waitFor(`!${column("attribute.handling")} && ${ability}?.getAttribute("aria-sort") === "descending"`,
+    "the list's own columns and order", 15000).catch(() => {});
+  report.check("Default gives the list's own columns and order back",
+    await app.js(`!${column("attribute.handling")} && !${head}.querySelector(".sort-rank") &&
+      ${ability}?.getAttribute("aria-sort") === "descending"`));
+
+  const [table, saved] = kept;
+  await app.js(`(() => {
+    const put = (key, value) => (value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value));
+    put(${JSON.stringify(PLAYER_LAYOUT)}, ${JSON.stringify(table)});
+    put(${JSON.stringify(PLAYER_LAYOUTS)}, ${JSON.stringify(saved)});
+    return true;
+  })()`);
 }

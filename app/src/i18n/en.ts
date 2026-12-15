@@ -4376,6 +4376,44 @@ export const en = {
      * the dialog shows it in English. A release adds its version here (see docs/DEVELOPING.md).
      */
     versions: {
+      "0.6.0": [
+        {
+          title: "Faster, and no more freezing.",
+          text: "The window no longer stops while the editor reads the game: its longest hold went from 3.5 seconds to a fiftieth of one. A search answers in about 60 ms where it took 220, a profile opens in 60 where it took 170, and the app loads about a seventh of what it did when it starts.",
+        },
+        {
+          title: "Tables.",
+          text: "The lists show every row, not the first few hundred. Move, resize, hide and add columns, sort by several, and keep layouts under a name. Pick several rows, right-click a row for its menu, and double-click a cell to edit its value there.",
+        },
+        {
+          title: "Profiles.",
+          text: "A profile is in tabs under a head that stays in place, and can take the whole window. Keep several open as tabs, pin them, go back and forward, or put two side by side. Rest the pointer on a name for a small profile, and star your favourites.",
+        },
+        {
+          title: "Careers kept apart.",
+          text: "What you freeze, the development paces, the change history and the weekly records now go by the save file, so a copy of a career saved under another name starts with its own.",
+        },
+        {
+          title: "Development pace.",
+          text: "+1, +2, +3 or +5 current ability a month, or a target ability by a date, in place of ×2 to ×10: what the game gives counts towards it, so a month brings what the pace says.",
+        },
+        {
+          title: "Changes.",
+          text: "A notice offers Undo right after a write. In the Changes view, give a change a note, undo several at once, write an undone one again, put marks in the history, and keep values as a template to write to someone else.",
+        },
+        {
+          title: "My club and Scouting.",
+          text: "My club shows the next match, the team's averages and who developed lately, and you choose which team actions are buttons. Scouting has the Best XI for the tactic you play and what a signing would add to it; a player's Tactics tab lists his fit for each role.",
+        },
+        {
+          title: "Also new.",
+          text: "Appearance settings (scale, row height, attribute colours, an accent from your club, three more themes), keyboard shortcuts you can change, more player filters, and the team actions and freezes for a national team.",
+        },
+        {
+          title: "Fixes.",
+          text: "A B team's player is no longer taken for a player on loan: his transfer can be arranged for the next day.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

@@ -3881,6 +3881,44 @@ export const fr: Strings = {
     link: "Nouveautés",
     command: "Nouveautés de cette version",
     versions: {
+      "0.6.0": [
+        {
+          title: "Plus rapide, et plus rien ne se fige.",
+          text: "La fenêtre ne s'arrête plus pendant que l'éditeur lit le jeu\u00a0: sa plus longue pause est passée de 3,5 secondes à un cinquantième de seconde. Une recherche répond en 60 ms environ au lieu de 220, un profil s'ouvre en 60 au lieu de 170, et l'application charge environ un septième de ce qu'elle chargeait au démarrage.",
+        },
+        {
+          title: "Tableaux.",
+          text: "Les listes affichent toutes les lignes, pas seulement les quelques centaines premières. Déplacez, redimensionnez, masquez et ajoutez des colonnes, triez sur plusieurs, et enregistrez des dispositions sous un nom. Sélectionnez plusieurs lignes, faites un clic droit sur une ligne pour ouvrir son menu, et double-cliquez sur une cellule pour y modifier sa valeur.",
+        },
+        {
+          title: "Profils.",
+          text: "Un profil s'affiche en onglets sous un en-tête qui reste en place, et peut occuper la fenêtre entière. Gardez-en plusieurs ouverts en onglets, épinglez-les, revenez en arrière ou en avant, ou affichez-en deux côte à côte. Laissez le pointeur sur un nom pour voir un petit profil, et marquez vos favoris d'une étoile.",
+        },
+        {
+          title: "Carrières séparées.",
+          text: "Ce que vous bloquez, les rythmes de progression, l'historique des modifications et les relevés hebdomadaires suivent désormais le fichier de partie\u00a0: une copie d'une carrière enregistrée sous un autre nom démarre avec les siens.",
+        },
+        {
+          title: "Rythme de progression.",
+          text: "+1, +2, +3 ou +5 de niveau actuel par mois, ou un niveau actuel à atteindre à une date, au lieu de ×2 à ×10\u00a0: ce que donne le jeu en fait partie, si bien qu'un mois apporte ce que dit le rythme.",
+        },
+        {
+          title: "Modifications.",
+          text: "Une notification propose Annuler juste après une écriture. Dans la vue Modifications, ajoutez une note à une modification, annulez-en plusieurs à la fois, réécrivez une modification annulée, placez des repères dans l'historique, et gardez des valeurs comme modèle pour les écrire à quelqu'un d'autre.",
+        },
+        {
+          title: "Mon club et Recrutement.",
+          text: "Mon club montre le prochain match, les moyennes de l'équipe et ceux qui ont progressé dernièrement, et vous choisissez quelles actions d'équipe sont des boutons. Recrutement propose le Meilleur onze pour la tactique que vous jouez et ce qu'une recrue y ajouterait\u00a0; l'onglet Tactique d'un joueur liste son adéquation à chaque rôle.",
+        },
+        {
+          title: "Autres nouveautés.",
+          text: "Des réglages d'apparence (échelle, hauteur des lignes, couleurs des attributs, un accent tiré de votre club, trois thèmes de plus), des raccourcis clavier modifiables, plus de filtres de joueurs, et les actions d'équipe et les blocages pour une sélection.",
+        },
+        {
+          title: "Corrections.",
+          text: "Un joueur d'une équipe B n'est plus pris pour un joueur prêté\u00a0: son transfert peut être préparé pour le lendemain.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

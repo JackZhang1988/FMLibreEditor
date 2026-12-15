@@ -3842,6 +3842,44 @@ export const de: Strings = {
     link: "Neuigkeiten",
     command: "Neu in dieser Version",
     versions: {
+      "0.6.0": [
+        {
+          title: "Schneller, und kein Hängen mehr.",
+          text: "Das Fenster bleibt nicht mehr stehen, während der Editor das Spiel liest: Die längste Blockade sank von 3,5 Sekunden auf eine fünfzigstel Sekunde. Eine Suche antwortet in etwa 60 ms statt 220, ein Profil öffnet sich in 60 statt 170, und die App lädt beim Start etwa ein Siebtel dessen, was sie bisher lud.",
+        },
+        {
+          title: "Tabellen.",
+          text: "Die Listen zeigen jede Zeile, nicht nur die ersten paar Hundert. Verschieben Sie Spalten, ändern Sie ihre Breite, blenden Sie sie aus oder fügen Sie welche hinzu, sortieren Sie nach mehreren und speichern Sie Layouts unter einem Namen. Wählen Sie mehrere Zeilen aus, öffnen Sie mit einem Rechtsklick das Menü einer Zeile und bearbeiten Sie mit einem Doppelklick den Wert einer Zelle direkt dort.",
+        },
+        {
+          title: "Profile.",
+          text: "Ein Profil steht in Tabs unter einem Kopfbereich, der an seinem Platz bleibt, und kann das ganze Fenster einnehmen. Halten Sie mehrere als Tabs offen, heften Sie sie an, gehen Sie zurück und vorwärts oder stellen Sie zwei nebeneinander. Ruht der Mauszeiger auf einem Namen, erscheint ein kleines Profil, und Ihre Favoriten markieren Sie mit einem Stern.",
+        },
+        {
+          title: "Karrieren getrennt.",
+          text: "Was Sie einfrieren, die Entwicklungstempos, der Verlauf der Änderungen und die wöchentlichen Aufzeichnungen richten sich jetzt nach der Spielstanddatei, sodass eine unter anderem Namen gespeicherte Kopie einer Karriere mit ihren eigenen beginnt.",
+        },
+        {
+          title: "Entwicklungstempo.",
+          text: "+1, +2, +3 oder +5 Derzeitige Fähigkeit pro Monat oder eine zu erreichende Fähigkeit bis zu einem Datum statt ×2 bis ×10: Was das Spiel gibt, zählt mit, sodass ein Monat bringt, was das Tempo vorgibt.",
+        },
+        {
+          title: "Änderungen.",
+          text: "Gleich nach einem Schreibvorgang bietet ein Hinweis „Rückgängig“ an. Unter „Änderungen“ geben Sie einer Änderung eine Notiz, machen mehrere auf einmal rückgängig, schreiben eine rückgängig gemachte erneut, setzen Markierungen in den Verlauf und speichern Werte als Vorlage, um sie bei jemand anderem zu schreiben.",
+        },
+        {
+          title: "Mein Verein und Scouting.",
+          text: "„Mein Verein“ zeigt das nächste Spiel, die Durchschnittswerte der Mannschaft und wer sich zuletzt entwickelt hat, und Sie wählen, welche Mannschaftsaktionen Schaltflächen sind. Scouting hat die Beste Elf für die Taktik, die Sie spielen, und was ein Neuzugang ihr bringen würde; unter „Taktik“ im Profil eines Spielers steht seine Eignung für jede Rolle.",
+        },
+        {
+          title: "Außerdem neu.",
+          text: "Einstellungen zur Darstellung (Oberflächengröße, Zeilenhöhe, Attributfarben, eine Akzentfarbe Ihres Vereins, drei weitere Designs), änderbare Tastenkürzel, mehr Spielerfilter sowie die Mannschaftsaktionen und das Einfrieren für ein Nationalteam.",
+        },
+        {
+          title: "Korrekturen.",
+          text: "Ein Spieler einer B-Mannschaft wird nicht mehr für einen verliehenen Spieler gehalten: Sein Transfer lässt sich für den nächsten Tag vereinbaren.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",

@@ -4316,6 +4316,12 @@ export const zhCN: Strings = {
     frozen: "已锁定",
     frozenParts: { attributes: "属性", fitness: "体能与比赛状态", positions: "位置能力" },
     noHistory: "尚未用编辑器在此更改任何内容",
+    roleFit: {
+      title: "职责适配度",
+      showAll: (n: number) => `显示全部 (${format(n)})`,
+      showFewer: "收起",
+      lowestNote: "提升最低的关键属性最能提高适配度。",
+    },
   },
 
   openProfiles: {

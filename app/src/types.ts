@@ -2064,6 +2064,29 @@ export interface Role {
   otherAttributes: string[];
 }
 
+/** One attribute a role leans on, with a player's value of it (see `RoleFit`). */
+export interface RoleAttribute {
+  /** An attribute key, e.g. "tackling". */
+  key: string;
+  /** His value, 1–20. */
+  value: number;
+  /** 3 for a key attribute of the role, 1 for one that helps. */
+  weight: number;
+}
+
+/** What `role_fit` returns for each role of a line the player can play, in the order of the roles. */
+export interface RoleFit {
+  key: string;
+  phase: Phase;
+  line: Line;
+  /** His attributes for the role, 1–20 to one decimal: the weighted mean of `attributes`. */
+  rating: number;
+  /** The rating less what he lacks at the line's positions, to one decimal. */
+  fit: number;
+  /** The role's key attributes, then the others. */
+  attributes: RoleAttribute[];
+}
+
 /** A position a recommendation can be asked for, and the lines whose roles are played there, its own first. */
 export interface ScoutPosition {
   /** A position key, e.g. "dr" (see positionLabel). */

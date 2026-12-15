@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAppearance } from "./appearance";
 import { AttributeActions } from "./AttributeActions";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
@@ -18,6 +19,7 @@ import {
   profileTabsText,
   profileText,
   progressText,
+  scoutingText,
   type AttributeKey,
 } from "./labels";
 import { MedicalGroup, percentText } from "./MedicalGroup";
@@ -34,6 +36,8 @@ import { attributeChanges, DEFAULT_RANGE, referenceOf, type Change } from "./pro
 import { RecallDialog } from "./RecallDialog";
 import { RenameButton } from "./NamesDialog";
 import { ReleaseButton } from "./ReleaseDialog";
+import { roleFit } from "./scoutApi";
+import { roleName } from "./ScoutParts";
 import { TiesGroup } from "./TiesGroup";
 import {
   attributeRow,
@@ -51,6 +55,7 @@ import {
   RatingGroup,
   type RatingRow,
   ReputationBars,
+  tierClass,
   useProfileDetails,
   WageFact,
 } from "./ProfileParts";
@@ -59,13 +64,16 @@ import type {
   Concern,
   Contract,
   FmDate,
+  Line,
   LoanDetails,
+  Phase,
   PlayerDetails,
   PlayerProgress,
   PlayerSummary,
+  RoleFit,
 } from "./types";
 import { ComparisonContext, type Comparison } from "./useComparison";
-import { EditorContext, useEditableField, useProfileEditing } from "./useProfileEditing";
+import { EditorContext, useEditableField, useEditSession, useProfileEditing } from "./useProfileEditing";
 
 interface PlayerProfileProps {
   /** The row that was picked; its fields fill the header while the full profile loads. */
@@ -309,14 +317,17 @@ function PlayerPanels({ details, progress, version, ids, seen }: PlayerPanelsPro
         </div>
       </TabPanel>
 
-      <TabPanel ids={ids("tactics")} className="profile-split">
-        <section className="profile-group">
-          <h3>{profileText.positions}</h3>
-          <PositionPitch ratings={details.positionRatings}>
-            <PositionFreeze details={details} />
-          </PositionPitch>
-        </section>
-        <PositionRatings ratings={details.positionRatings} />
+      <TabPanel ids={ids("tactics")} className="profile-panel">
+        <div className="profile-split">
+          <section className="profile-group">
+            <h3>{profileText.positions}</h3>
+            <PositionPitch ratings={details.positionRatings}>
+              <PositionFreeze details={details} />
+            </PositionPitch>
+          </section>
+          <PositionRatings ratings={details.positionRatings} />
+        </div>
+        <RoleFitGroup details={details} />
       </TabPanel>
 
       <TabPanel ids={ids("contract")} className="profile-panel">
@@ -432,6 +443,179 @@ function PlayerDigest({ details }: { details: PlayerDetails }) {
         </dl>
       </div>
     </section>
+  );
+}
+
+/** The positions of a line, on either side (as `Line::positions` in the core has them). */
+const LINE_POSITIONS: Record<Line, readonly string[]> = {
+  goalkeeper: ["gk"],
+  centreBack: ["dc"],
+  fullBack: ["dr", "dl", "wbr", "wbl"],
+  wingBack: ["wbr", "wbl", "dr", "dl"],
+  defensiveMidfield: ["dm", "mc"],
+  centralMidfield: ["mc", "dm"],
+  attackingMidfield: ["amc", "mc"],
+  wide: ["amr", "aml", "mr", "ml"],
+  striker: ["st"],
+};
+
+/** How much of his attributes a player brings to a position he rates `rating` (as `position_factor` in the core). */
+function positionFactor(rating: number): number {
+  return rating >= 18 ? 1 : rating >= 15 ? 0.97 : rating >= 13 ? 0.88 : rating >= 10 ? 0.75 : 0;
+}
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+
+/** How many roles a table of Role fit shows until Show all is clicked. */
+const ROLE_ROWS = 8;
+
+const PHASES: readonly Phase[] = ["inPossession", "outOfPossession"];
+
+/**
+ * Role fit, under the positions of the Tactics tab: how well he fits each role of the lines he can play, the best first,
+ * in a table for each phase. A role opens the attributes it leans on. While he is edited the fit follows the values
+ * typed (attributes and position ratings), worked out here as the core does; nothing shows for a player with no role.
+ */
+function RoleFitGroup({ details }: { details: PlayerDetails }) {
+  const [fits, setFits] = useState<RoleFit[] | null>(null);
+  // The role open, as "phase:key"; one at a time.
+  const [open, setOpen] = useState<string | null>(null);
+  const session = useEditSession();
+  // The bands' limits may change while it is shown.
+  useAppearance();
+
+  // Asked again whenever the profile is read again, after a change was written.
+  useEffect(() => {
+    let current = true;
+    roleFit(details.uid).then(
+      (found) => current && setFits(found),
+      () => current && setFits(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [details]);
+
+  if (fits === null) {
+    return null;
+  }
+  // The value typed for `field` where it is a whole number the input takes, otherwise the one read.
+  const typed = (field: string, stored: number): number => {
+    const input = session?.has(field) ? session.input(field) : null;
+    const value = input && input.status !== "invalid" ? Number(input.text.trim()) : NaN;
+    return input && Number.isInteger(value) && value >= input.range.min && value <= input.range.max ? value : stored;
+  };
+  const shown: RoleFit[] =
+    session === null
+      ? fits
+      : fits
+          .map((fit) => {
+            const attributes = fit.attributes.map((attribute) => ({
+              ...attribute,
+              value: typed(`attribute.${attribute.key}`, details.attributes[attribute.key]?.value ?? attribute.value),
+            }));
+            const total = attributes.reduce((sum, { weight }) => sum + weight, 0);
+            const rating = attributes.reduce((sum, { value, weight }) => sum + value * weight, 0) / (total || 1);
+            const best = Math.max(
+              0,
+              ...LINE_POSITIONS[fit.line].map((key) => typed(`position.${key}`, details.positionRatings[key] ?? 0)),
+            );
+            return { ...fit, attributes, rating: oneDecimal(rating), fit: oneDecimal(rating * positionFactor(best)) };
+          })
+          .filter((fit) => fit.fit > 0);
+  if (shown.length === 0) {
+    return null;
+  }
+  const text = profileTabsText.roleFit;
+  return (
+    <section className="profile-group role-fit">
+      <h3>{text.title}</h3>
+      <div className="role-fit-tables">
+        {PHASES.map((phase) => (
+          <RoleFitTable
+            key={phase}
+            title={phase === "inPossession" ? scoutingText.brief.inPossession : scoutingText.brief.outOfPossession}
+            fits={shown.filter((fit) => fit.phase === phase).sort((a, b) => b.fit - a.fit)}
+            open={open}
+            onToggle={(id) => setOpen(open === id ? null : id)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** One phase's roles, best first: eight until Show all is clicked. */
+function RoleFitTable({
+  title,
+  fits,
+  open,
+  onToggle,
+}: {
+  title: string;
+  fits: RoleFit[];
+  open: string | null;
+  onToggle: (id: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const text = profileTabsText.roleFit;
+  const rows = all ? fits : fits.slice(0, ROLE_ROWS);
+  return (
+    <div className="role-fit-table">
+      <h4>{title}</h4>
+      {fits.length === 0 ? (
+        <p className="note">{profileTabsText.none}</p>
+      ) : (
+        <ul className="stats role-fit-list">
+          {rows.map((fit) => {
+            const id = `${fit.phase}:${fit.key}`;
+            const expanded = open === id;
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="stat role-fit-role"
+                  data-role={fit.key}
+                  aria-expanded={expanded}
+                  onClick={() => onToggle(id)}
+                >
+                  <span className="role-fit-name">{roleName(fit.key)}</span>
+                  <span className={`value ${tierClass(Math.round(fit.fit))}`}>
+                    {formatNumber(fit.fit, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                  </span>
+                </button>
+                {expanded && <RoleAttributes fit={fit} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {fits.length > ROLE_ROWS && (
+        <button type="button" className="role-fit-more" onClick={() => setAll(!all)}>
+          {all ? text.showFewer : text.showAll(fits.length)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The attributes a role leans on, with his values: the key ones first, in bold, then the others, the lowest first. */
+function RoleAttributes({ fit }: { fit: RoleFit }) {
+  const lowestFirst = (weight: number) =>
+    fit.attributes.filter((attribute) => attribute.weight === weight).sort((a, b) => a.value - b.value);
+  const label = (key: string) => (ATTRIBUTE_LABELS as Record<string, string>)[key] ?? key;
+  return (
+    <div className="role-fit-attributes">
+      <p className="note">{profileTabsText.roleFit.lowestNote}</p>
+      <dl className="stats ratings">
+        {[...lowestFirst(3), ...lowestFirst(1)].map((attribute) => (
+          <div className="stat" key={attribute.key}>
+            <dt>{attribute.weight === 3 ? <strong>{label(attribute.key)}</strong> : label(attribute.key)}</dt>
+            <dd className={`value ${tierClass(attribute.value)}`}>{attribute.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

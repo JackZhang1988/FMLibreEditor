@@ -3907,6 +3907,65 @@ select.edit-input {
   font-weight: 700;
 }
 
+/* Role fit, under the positions: a table for each phase, side by side once the panel is wide enough for both. */
+.role-fit-tables {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@container profile (min-width: 560px) {
+  .role-fit-tables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.role-fit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A role is a row of `.stat` that opens the attributes it leans on under it. */
+.role-fit-list .role-fit-role {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-fit-list > li:nth-child(even) > .role-fit-role {
+  background: var(--zebra);
+}
+
+.role-fit-list .role-fit-role:hover,
+.role-fit-list .role-fit-role[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.role-fit-name {
+  min-width: 0;
+}
+
+.role-fit-attributes {
+  padding: 6px 0 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.role-fit-attributes .note {
+  margin: 0 0 4px;
+}
+
+.role-fit-more {
+  display: block;
+  margin: 8px auto 0;
+}
+
 /* In the header, the inputs take the place of the values they change: the abilities stay big, and the nationality,
    the birth date and the height sit in their lines. */
 .profile-abilities .edit-input {

@@ -3957,6 +3957,12 @@ export const ko: Strings = {
     frozen: "고정됨",
     frozenParts: { attributes: "능력치", fitness: "컨디션 및 경기력", positions: "포지션" },
     noHistory: "아직 에디터로 여기에서 바꾼 것이 없습니다",
+    roleFit: {
+      title: "역할 적합도",
+      showAll: (n: number) => `모두 보기 (${format(n)})`,
+      showFewer: "적게 보기",
+      lowestNote: "가장 낮은 핵심 능력치를 올리면 적합도가 가장 많이 오릅니다.",
+    },
   },
 
   openProfiles: {

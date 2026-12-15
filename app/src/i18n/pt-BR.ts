@@ -4322,6 +4322,12 @@ export const ptBR: Strings = {
     frozen: "Congelado",
     frozenParts: { attributes: "Atributos", fitness: "Energia e ritmo de jogo", positions: "Posições" },
     noHistory: "Nada foi alterado aqui com o editor ainda",
+    roleFit: {
+      title: "Encaixe na função",
+      showAll: (n: number) => `Mostrar tudo (${format(n)})`,
+      showFewer: "Mostrar menos",
+      lowestNote: "Subir os atributos principais mais baixos é o que mais sobe o encaixe.",
+    },
   },
 
   openProfiles: {

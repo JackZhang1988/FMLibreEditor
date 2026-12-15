@@ -4145,6 +4145,12 @@ export const de: Strings = {
     frozen: "Eingefroren",
     frozenParts: { attributes: "Attribute", fitness: "Energie und Spielpraxis", positions: "Positionen" },
     noHistory: "Hier wurde mit dem Editor noch nichts geändert",
+    roleFit: {
+      title: "Rollen-Eignung",
+      showAll: (n: number) => `Alle zeigen (${format(n)})`,
+      showFewer: "Weniger zeigen",
+      lowestNote: "Die niedrigsten Schlüsselattribute zu verbessern, steigert die Eignung am meisten.",
+    },
   },
 
   openProfiles: {

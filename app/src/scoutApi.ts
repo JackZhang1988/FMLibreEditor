@@ -1,5 +1,5 @@
 // The Scouting tab's own commands beyond the advice (see `editing.ts` for those): the lists of opportunities, players
-// like a given one, saving a scout report, and the club's youth intakes with the cities a city of birth can be set to.
+// like a given one, a player's fit for the roles he can play, saving a scout report, and the club's youth intakes with the cities a city of birth can be set to.
 // All of them only read the game.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -10,6 +10,7 @@ import type {
   Opportunities,
   OpportunityRequest,
   PlayerDetails,
+  RoleFit,
   Similar,
   SimilarRequest,
   YouthIntakes,
@@ -21,6 +22,9 @@ export const scoutingOpportunities = (request: OpportunityRequest) =>
 
 /** Players like the player `request.uid`, most alike first. */
 export const scoutingSimilar = (request: SimilarRequest) => call<Similar>("scouting_similar", { request });
+
+/** How well the player `uid` fits every role of a line he can play: the Role fit section of his Tactics tab. */
+export const roleFit = (uid: number) => call<RoleFit[]>("role_fit", { uid });
 
 /** Everything the profile shows of a player: what a comparison and a report are made from. */
 export const playerDetails = (uid: number) => call<PlayerDetails>("player_details", { uid });

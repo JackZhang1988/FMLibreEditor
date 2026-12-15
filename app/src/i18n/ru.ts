@@ -3953,6 +3953,12 @@ export const ru: Strings = {
     frozen: "Заморожено",
     frozenParts: { attributes: "Атрибуты", fitness: "Энергия и форма", positions: "Позиции" },
     noHistory: "Здесь пока ничего не изменено редактором",
+    roleFit: {
+      title: "Соответствие ролям",
+      showAll: (n: number) => `Показать все (${format(n)})`,
+      showFewer: "Показать меньше",
+      lowestNote: "Сильнее всего соответствие растёт от самых низких ключевых атрибутов.",
+    },
   },
 
   openProfiles: {

@@ -4063,6 +4063,26 @@ export const de: Strings = {
     general: "Allgemein",
     reset: "Spalten zurücksetzen",
     resize: (name: string) => `Breite von ${name} ändern`,
+    sortKey: (place: number) => `Sortierschlüssel ${place}`,
+    layout: "Layout",
+    layoutDefault: "Standard",
+    layoutCustom: "Benutzerdefiniert",
+    saveLayout: "Layout speichern unter…",
+    layoutName: "Name des Layouts",
+    layoutPlaceholder: "Layoutname",
+    deleteLayout: "Layout löschen",
+    replaceLayout: (name: string) => `Ein Layout namens „${name}“ existiert bereits. Ersetzen?`,
+    layoutsFull: (max: number) =>
+      `Es lassen sich bis zu ${max} Layouts speichern. Löschen Sie zuerst eines, oder ersetzen Sie eines über ` +
+      "seinen Namen.",
+    ready: {
+      wonderkids: "Wunderkind-Suche",
+      contracts: "Vertragsübersicht",
+      hidden: "Verborgene Attribute",
+      transfers: "Transferliste",
+      goalkeepers: "Torwartanalyse",
+      physical: "Athletik",
+    },
   },
 
   errors,

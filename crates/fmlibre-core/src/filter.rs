@@ -449,7 +449,14 @@ pub struct PlayerOrder {
 /// accents or case. The sort is stable: equal players keep their order, which after a
 /// search is best first.
 pub fn sort_players(players: &mut [&PlayerSummary], order: PlayerOrder) {
-    sort_rows(players, order.ascending, |p| match order.by {
+    sort_players_by(players, &[order]);
+}
+
+/// Sorts `players` by the keys `orders`, each its own way: the first decides, the next decides between the players the
+/// first ties, and so on. Equal players keep their order, as with [`sort_players`].
+pub fn sort_players_by(players: &mut [&PlayerSummary], orders: &[PlayerOrder]) {
+    let ascending: Vec<bool> = orders.iter().map(|order| order.ascending).collect();
+    sort_rows(players, &ascending, |p, at| match orders[at].by {
         PlayerSort::CurrentAbility => Some(SortKey::Number(p.current_ability.into())),
         PlayerSort::PotentialAbility => Some(SortKey::Number(p.potential_ability.into())),
         PlayerSort::Age => p.age.map(|age| SortKey::Number(age.into())),
@@ -469,9 +476,10 @@ enum SortKey<'a> {
     Text(&'a str),
 }
 
-/// Sorts `rows` by what `key` gives each, the lowest first when `ascending`; the rows it gives nothing for go last
-/// either way. The sort is stable: equal rows keep their order.
-fn sort_rows<'a, T>(rows: &mut [&'a T], ascending: bool, key: impl Fn(&'a T) -> Option<SortKey<'a>>) {
+/// Sorts `rows` by the keys `key` gives each, key by key: key `at` the lowest first when `ascending[at]`, and only
+/// between the rows the keys before it tie. The rows a key gives nothing for go last among them either way. The sort is
+/// stable: rows equal in every key keep their order.
+fn sort_rows<'a, T>(rows: &mut [&'a T], ascending: &[bool], key: impl Fn(&'a T, usize) -> Option<SortKey<'a>>) {
     /// A key as it is compared.
     #[derive(PartialEq, Eq, PartialOrd, Ord)]
     enum Compared {
@@ -480,20 +488,31 @@ fn sort_rows<'a, T>(rows: &mut [&'a T], ascending: bool, key: impl Fn(&'a T) -> 
     }
     // Fold each distinct text once rather than on every comparison.
     let mut folded: HashMap<&str, String> = HashMap::new();
-    let mut keyed: Vec<(Option<Compared>, &'a T)> = rows
+    let mut keyed: Vec<(Vec<Option<Compared>>, &'a T)> = rows
         .iter()
         .map(|&row| {
-            let compared = key(row).map(|key| match key {
-                SortKey::Number(number) => Compared::Number(number),
-                SortKey::Text(text) => Compared::Text(folded.entry(text).or_insert_with(|| fold(text)).clone()),
-            });
+            let compared = (0..ascending.len())
+                .map(|at| {
+                    key(row, at).map(|key| match key {
+                        SortKey::Number(number) => Compared::Number(number),
+                        SortKey::Text(text) => Compared::Text(folded.entry(text).or_insert_with(|| fold(text)).clone()),
+                    })
+                })
+                .collect();
             (compared, row)
         })
         .collect();
-    keyed.sort_by(|(a, _), (b, _)| match (a, b) {
-        (Some(a), Some(b)) if ascending => a.cmp(b),
-        (Some(a), Some(b)) => b.cmp(a),
-        _ => b.is_some().cmp(&a.is_some()),
+    keyed.sort_by(|(a, _), (b, _)| {
+        a.iter()
+            .zip(b)
+            .zip(ascending)
+            .map(|((a, b), &ascending)| match (a, b) {
+                (Some(a), Some(b)) if ascending => a.cmp(b),
+                (Some(a), Some(b)) => b.cmp(a),
+                _ => b.is_some().cmp(&a.is_some()),
+            })
+            .find(|ordering| ordering.is_ne())
+            .unwrap_or(std::cmp::Ordering::Equal)
     });
     for (slot, (_, row)) in rows.iter_mut().zip(keyed) {
         *slot = row;
@@ -578,7 +597,13 @@ pub struct StaffOrder {
 /// Sorts `staff` by `order` as [`sort_players`] sorts players. Unlike the search's own order, it does not put the
 /// human manager first.
 pub fn sort_staff(staff: &mut [&StaffSummary], order: StaffOrder) {
-    sort_rows(staff, order.ascending, |s| match order.by {
+    sort_staff_by(staff, &[order]);
+}
+
+/// Sorts `staff` by the keys `orders` as [`sort_players_by`] sorts players.
+pub fn sort_staff_by(staff: &mut [&StaffSummary], orders: &[StaffOrder]) {
+    let ascending: Vec<bool> = orders.iter().map(|order| order.ascending).collect();
+    sort_rows(staff, &ascending, |s, at| match orders[at].by {
         StaffSort::CurrentAbility => Some(SortKey::Number(s.current_ability.into())),
         StaffSort::PotentialAbility => Some(SortKey::Number(s.potential_ability.into())),
         StaffSort::Age => s.age.map(|age| SortKey::Number(age.into())),
@@ -1152,6 +1177,37 @@ mod tests {
         let staff_order = serde_json::from_str::<StaffOrder>(r#"{"by":"attribute.tactical","ascending":false}"#);
         assert!(matches!(staff_order.unwrap().by, StaffSort::Column(StaffColumn::Attribute(_))));
         assert!(serde_json::from_str::<StaffOrder>(r#"{"by":"attribute.pace"}"#).is_err());
+    }
+
+    #[test]
+    fn sorting_by_two_keys_breaks_the_first_ones_ties_with_the_second() {
+        // Potential ability is current ability + 10 here.
+        let a = player("A", Some(19), 120, Some("X"), 1);
+        let b = player("B", Some(17), 120, Some("X"), 1);
+        let c = player("C", Some(18), 150, Some("X"), 1);
+        let d = player("D", None, 120, Some("X"), 1);
+        let e = player("E", Some(17), 120, Some("X"), 1);
+        let names = |list: &[&PlayerSummary]| list.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+        let potential = PlayerOrder { by: PlayerSort::PotentialAbility, ascending: false };
+        let age = |ascending| PlayerOrder { by: PlayerSort::Age, ascending };
+        // Potential ability, highest first, then age, youngest first: no age goes last, equal rows keep their order.
+        let mut list = vec![&a, &d, &e, &c, &b];
+        sort_players_by(&mut list, &[potential, age(true)]);
+        assert_eq!(names(&list), ["C", "E", "B", "A", "D"]);
+        // Each key its own way.
+        sort_players_by(&mut list, &[potential, age(false)]);
+        assert_eq!(names(&list), ["C", "A", "E", "B", "D"]);
+        // No keys leave the list as it is.
+        sort_players_by(&mut list, &[]);
+        assert_eq!(names(&list), ["C", "A", "E", "B", "D"]);
+        // The staff list the same way.
+        let x = staff("X", Some(40), 120, None, None);
+        let y = staff("Y", Some(30), 120, None, None);
+        let z = staff("Z", Some(50), 140, None, None);
+        let mut members = vec![&x, &y, &z];
+        let by = |by, ascending| StaffOrder { by, ascending };
+        sort_staff_by(&mut members, &[by(StaffSort::CurrentAbility, false), by(StaffSort::Age, true)]);
+        assert_eq!(members.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Z", "Y", "X"]);
     }
 
     #[test]

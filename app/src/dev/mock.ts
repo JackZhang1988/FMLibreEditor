@@ -5295,6 +5295,27 @@ function playerComparator({ by, ascending }: PlayerOrder): (a: PlayerSummary, b:
   };
 }
 
+/** The keys a search is asked to sort by, as the real command takes them: `orders`, or the one `order`. */
+function sortKeys<Order>(args: Record<string, unknown> | undefined): Order[] {
+  if (Array.isArray(args?.orders) && args.orders.length > 0) {
+    return args.orders as Order[];
+  }
+  return args?.order ? [args.order as Order] : [];
+}
+
+/** Compares by the first of `comparators`, then by the next where it ties, and so on, as the real sort's keys do. */
+function byKeys<Row>(comparators: ((a: Row, b: Row) => number)[]): (a: Row, b: Row) => number {
+  return (a, b) => {
+    for (const compare of comparators) {
+      const decided = compare(a, b);
+      if (decided !== 0) {
+        return decided;
+      }
+    }
+    return 0;
+  };
+}
+
 /** The sort of the real staff command, like `playerComparator`: unknowns last, text without accents or case. */
 function staffComparator({ by, ascending }: StaffOrder): (a: StaffSummary, b: StaffSummary) => number {
   const added = new Map<number, number | null>();
@@ -5941,13 +5962,14 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       const offset = Number(args?.offset ?? 0);
       const filter = (args?.filter ?? {}) as PlayerFilter;
       // Without an order the best current ability comes first, as with the real command.
-      const order = (args?.order ?? { by: "currentAbility", ascending: false }) as PlayerOrder;
+      const keys = sortKeys<PlayerOrder>(args);
+      const orders: PlayerOrder[] = keys.length > 0 ? keys : [{ by: "currentAbility", ascending: false }];
       const words = fold(query).split(/\s+/).filter(Boolean);
       const hits = players
         .filter((p) => String(p.uid) === query.trim() || words.every((w) => fold(`${p.name} ${p.fullName ?? ""}`).includes(w)))
         .filter((p) => matchesPlayerFilter(p, filter))
         .sort(bySearchRank)
-        .sort(playerComparator(order));
+        .sort(byKeys(orders.map(playerComparator)));
       const rows = pageOf(hits, offset, limit, args);
       const page: PlayerPage = { total: hits.length, rows, ...extraOf(rows, args?.columns, playerColumnValue) };
       return page as T;
@@ -6017,14 +6039,14 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       const offset = Number(args?.offset ?? 0);
       const filter = (args?.filter ?? {}) as StaffFilter;
       // Without an order the human manager comes first, then the best current ability, as with the real command.
-      const order = args?.order as StaffOrder | undefined;
+      const orders = sortKeys<StaffOrder>(args);
       const words = fold(query).split(/\s+/).filter(Boolean);
       const hits = staff
         .filter((s) => String(s.uid) === query.trim() || words.every((w) => fold(`${s.name} ${s.fullName ?? ""}`).includes(w)))
         .filter((s) => matchesStaffFilter(s, filter))
         .sort((a, b) => Number(b.isHuman) - Number(a.isHuman) || b.currentAbility - a.currentAbility || a.name.localeCompare(b.name));
-      if (order) {
-        hits.sort(staffComparator(order));
+      if (orders.length > 0) {
+        hits.sort(byKeys(orders.map(staffComparator)));
       }
       const rows = pageOf(hits, offset, limit, args);
       const page: StaffPage = { total: hits.length, rows, ...extraOf(rows, args?.columns, staffColumnValue) };

@@ -3,6 +3,10 @@
 // head cell is dragged left or right to move its column (Alt+Left and Alt+Right on a focused head do the same), its
 // right edge is dragged to resize it, and the columns menu at the end of the head row hides and adds columns.
 //
+// A click on a head sorts the list by that column; Shift+click adds it as the next sort key (three at most). What the
+// columns menu sets, the columns with their widths and the sort keys, is a layout: its Layout select offers the list's
+// own, the ready-made ones and those the user saved under a name (kept per list in localStorage, as the saved filters).
+//
 // Until the user changes anything a list shows its own columns as it always has, and App.css hides the less important
 // ones as its box gets narrower; once the user has, it shows exactly the user's columns at the user's widths and
 // scrolls sideways when they do not fit. The name is always first and stays in view while the table scrolls sideways.
@@ -10,10 +14,12 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -25,13 +31,16 @@ import { formatDate, formatMoney } from "./format";
 import { strings } from "./i18n";
 import { fieldLabel, jobLabel, playerListText, positionLabel, profileText, staffListText } from "./labels";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
+import { GOALKEEPING } from "./playerAttributes";
 import { POSITION_ORDER } from "./PlayerFilters";
 import { LOWER_IS_BETTER, tierClass } from "./ProfileParts";
 import { isRecord } from "./restore";
+import { cleanName, MAX_NAME_LENGTH, MAX_SAVED, sameName } from "./savedFilters";
 import { employerOf, HumanBadge } from "./StaffProfile";
 import type { FmDate, PlayerSummary, StaffSummary } from "./types";
 
 const text = strings.tableColumns;
+const savedText = playerListText.filters.saved;
 
 /** The values of the added columns of one row, by column id (see `PlayerPage.extra`). */
 export type ExtraValues = Readonly<Record<string, number | null>>;
@@ -78,23 +87,82 @@ interface Arranged {
   widths: Readonly<Record<string, number>>;
 }
 
+/** One key a list is sorted by: the `sort` of a column, lowest first or highest first. */
+export interface SortKey {
+  by: string;
+  ascending: boolean;
+}
+
+/** The most keys a list is sorted by at once. */
+export const MAX_SORT_KEYS = 3;
+
+/**
+ * The sort keys after a click on the head that sorts by `by`, from `keys`, those the heads show. A plain click sorts by
+ * that column alone, the other way round when it was the first key; with Shift (`add`) a column that is a key already
+ * is turned round, and another one is added as the next key, in place of the last when there are `MAX_SORT_KEYS`. A
+ * column new to the keys starts lowest first when `firstAscending`.
+ */
+export function nextSortKeys<Key extends SortKey>(
+  keys: readonly Key[],
+  by: Key["by"],
+  add: boolean,
+  firstAscending: boolean,
+): Key[] {
+  const at = keys.findIndex((key) => key.by === by);
+  if (!add) {
+    return [{ ...keys[0], by, ascending: at === 0 ? !keys[0].ascending : firstAscending }];
+  }
+  if (at >= 0) {
+    return keys.map((key, index) => (index === at ? { ...key, ascending: !key.ascending } : key));
+  }
+  return [...keys.slice(0, MAX_SORT_KEYS - 1), { ...keys[0], by, ascending: firstAscending }];
+}
+
+/**
+ * The sort keys in a stored value, as `read` reads each (null for one it cannot); a second key by the same column and
+ * the keys after the first `MAX_SORT_KEYS` are left out. Also what brings a list's keys back after the language was
+ * switched (see `restore.ts`).
+ */
+export function readSortKeys<Key extends SortKey>(value: unknown, read: (value: unknown) => Key | null): Key[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const keys: Key[] = [];
+  for (const entry of value) {
+    const key = read(entry);
+    if (key !== null && !keys.some((other) => other.by === key.by) && keys.length < MAX_SORT_KEYS) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+
+/** Whether two lists of sort keys are the same, key by key. */
+function sameKeys(a: readonly SortKey[], b: readonly SortKey[]): boolean {
+  return a.length === b.length && a.every((key, at) => key.by === b[at].by && key.ascending === b[at].ascending);
+}
+
+/** The layout in a stored value, of the columns in `known`; null when it is not one. */
+function arrangedOf(saved: unknown, known: ReadonlySet<string>): Arranged | null {
+  if (!isRecord(saved) || !Array.isArray(saved.columns)) {
+    return null;
+  }
+  const kept = saved.columns.filter((id): id is string => typeof id === "string" && known.has(id) && id !== NAME);
+  const widths: Record<string, number> = {};
+  if (isRecord(saved.widths)) {
+    for (const [id, width] of Object.entries(saved.widths)) {
+      if (known.has(id) && typeof width === "number" && Number.isFinite(width) && width >= MIN_WIDTH) {
+        widths[id] = Math.round(width);
+      }
+    }
+  }
+  return { columns: [NAME, ...new Set(kept)], widths };
+}
+
 /** The layout kept under `key`, of the columns in `known`; null when none is kept or it cannot be read. */
 function readArranged(key: string, known: ReadonlySet<string>): Arranged | null {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
-    if (!isRecord(saved) || !Array.isArray(saved.columns)) {
-      return null;
-    }
-    const kept = saved.columns.filter((id): id is string => typeof id === "string" && known.has(id) && id !== NAME);
-    const widths: Record<string, number> = {};
-    if (isRecord(saved.widths)) {
-      for (const [id, width] of Object.entries(saved.widths)) {
-        if (known.has(id) && typeof width === "number" && Number.isFinite(width) && width >= MIN_WIDTH) {
-          widths[id] = Math.round(width);
-        }
-      }
-    }
-    return { columns: [NAME, ...new Set(kept)], widths };
+    return arrangedOf(JSON.parse(window.localStorage.getItem(key) ?? "null"), known);
   } catch {
     return null;
   }
@@ -110,6 +178,83 @@ function saveArranged(key: string, arranged: Arranged | null): void {
     }
   } catch {
     // Not kept: the list has the layout until the app is closed.
+  }
+}
+
+/** A layout the app comes with: the columns it shows after the name, and the sort keys; never deleted or replaced. */
+export interface ReadyLayout {
+  /** What the app knows it by, e.g. `wonderkids`; never shown. */
+  key: string;
+  /** Its name in the Layout select. */
+  name: string;
+  columns: readonly string[];
+  orders: readonly SortKey[];
+}
+
+/** A layout the Layout select offers: the list's own, a ready-made one, or one the user saved under `name`. */
+export interface LayoutChoice {
+  /** Its value in the select: the list's own, a ready-made one's by its key and a saved one's by its name, apart. */
+  value: string;
+  name: string;
+  /** The columns shown, the name first, and the widths the user gave them. */
+  columns: readonly string[];
+  widths: Readonly<Record<string, number>>;
+  /** The sort keys; none for the order the list starts in. */
+  orders: readonly SortKey[];
+}
+
+/** The value of the list's own layout in the Layout select. */
+const OWN_LAYOUT = "own";
+
+/** Where a list keeps the layouts the user saves, and the ones it comes with. */
+export interface LayoutKind {
+  /** Where they are kept: a JSON array of saved layouts, `fmlibre.layouts.players`. */
+  storageKey: string;
+  ready: readonly ReadyLayout[];
+}
+
+/**
+ * The layouts saved under `key`, of the columns in `known` and sorted by the sorts in `sorts`. An entry without a name
+ * is left out, and so is a second one with a name that is taken; so are the entries after the first `MAX_SAVED`.
+ */
+function readLayouts(key: string, known: ReadonlySet<string>, sorts: ReadonlySet<string>): LayoutChoice[] {
+  const readKey = (value: unknown): SortKey | null =>
+    isRecord(value) && typeof value.by === "string" && sorts.has(value.by) && typeof value.ascending === "boolean"
+      ? { by: value.by, ascending: value.ascending }
+      : null;
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
+    if (!Array.isArray(stored)) {
+      return [];
+    }
+    const layouts: LayoutChoice[] = [];
+    for (const entry of stored) {
+      if (layouts.length >= MAX_SAVED) {
+        break;
+      }
+      const arranged = arrangedOf(entry, known);
+      if (!isRecord(entry) || typeof entry.name !== "string" || arranged === null) {
+        continue;
+      }
+      const name = cleanName(entry.name);
+      if (name === "" || layouts.some((other) => sameName(other.name, name))) {
+        continue;
+      }
+      layouts.push({ value: `saved:${name}`, name, ...arranged, orders: readSortKeys(entry.orders, readKey) });
+    }
+    return layouts;
+  } catch {
+    return [];
+  }
+}
+
+/** Keeps the saved `layouts` under `key`. */
+function saveLayouts(key: string, layouts: readonly LayoutChoice[]): void {
+  try {
+    const kept = layouts.map(({ name, columns, widths, orders }) => ({ name, columns, widths, orders }));
+    window.localStorage.setItem(key, JSON.stringify(kept));
+  } catch {
+    // Without storage the layouts last until the window is closed.
   }
 }
 
@@ -135,19 +280,43 @@ export interface TableLayout<Row> {
   toggle: (id: string) => void;
   /** Forgets the user's layout: the list's own columns again, at their own widths. */
   reset: () => void;
+  /** The layouts the Layout select offers: the list's own, the ready-made ones, and those the user saved. */
+  own: LayoutChoice;
+  ready: readonly LayoutChoice[];
+  saved: readonly LayoutChoice[];
+  /** Whether the columns shown and their widths are as `choice` has them. */
+  showing: (choice: LayoutChoice) => boolean;
+  /** Shows the columns of `choice` at its widths; the list's own as they are until the user changes anything. */
+  use: (choice: LayoutChoice) => void;
+  /** Whether a saved layout has this name (case aside). */
+  hasLayout: (name: string) => boolean;
+  /**
+   * Keeps the columns shown, their widths and the sort keys `orders` under `name`, in place of the layout that has the
+   * name already; the saved layout, or null, and nothing kept, when the name is new and `MAX_SAVED` are kept.
+   */
+  saveLayout: (name: string, orders: readonly SortKey[]) => LayoutChoice | null;
+  removeLayout: (name: string) => void;
 }
 
 /**
  * The layout of the list whose layout is kept under `storageKey`: its columns `all`, of which `defaults` are shown
- * until the user changes anything.
+ * until the user changes anything, and the layouts of `kind` it can be given whole.
  */
 export function useTableLayout<Row>(
   storageKey: string,
   all: readonly ListColumn<Row>[],
   defaults: readonly string[],
+  kind: LayoutKind,
 ): TableLayout<Row> {
   const byId = useMemo(() => new Map(all.map((column) => [column.id, column])), [all]);
   const [arranged, setArranged] = useState(() => readArranged(storageKey, new Set(byId.keys())));
+  const [saved, setSaved] = useState(() =>
+    readLayouts(
+      kind.storageKey,
+      new Set(byId.keys()),
+      new Set(all.flatMap((column) => (column.sort === undefined ? [] : [column.sort]))),
+    ),
+  );
   // The layout as last changed, for a change made before the window has drawn the one before it.
   const latest = useRef(arranged);
   const change = (next: Arranged | null, keep = true) => {
@@ -158,13 +327,36 @@ export function useTableLayout<Row>(
     }
   };
   const now = (): Arranged => latest.current ?? { columns: defaults, widths: {} };
+  const changeSaved = (next: LayoutChoice[]) => {
+    setSaved(next);
+    saveLayouts(kind.storageKey, next);
+  };
+
+  const own: LayoutChoice = useMemo(
+    () => ({ value: OWN_LAYOUT, name: text.layoutDefault, columns: defaults, widths: {}, orders: [] }),
+    [defaults],
+  );
+  const ready = useMemo(
+    () =>
+      kind.ready.map(
+        (layout): LayoutChoice => ({
+          value: `ready:${layout.key}`,
+          name: layout.name,
+          columns: [NAME, ...layout.columns.filter((id) => id !== NAME && byId.has(id))],
+          widths: {},
+          orders: layout.orders,
+        }),
+      ),
+    [kind.ready, byId],
+  );
 
   const ids = arranged?.columns ?? defaults;
   const shown = useMemo(
     () => ids.map((id) => byId.get(id)).filter((column): column is ListColumn<Row> => column !== undefined),
     [ids, byId],
   );
-  const widthOf = (column: ListColumn<Row>) => arranged?.widths[column.id] ?? column.width;
+  const widths = arranged?.widths ?? {};
+  const widthOf = (column: ListColumn<Row>) => widths[column.id] ?? column.width;
   return {
     all,
     shown,
@@ -206,6 +398,39 @@ export function useTableLayout<Row>(
       change({ columns: columns.includes(id) ? columns.filter((other) => other !== id) : [...columns, id], widths });
     },
     reset: () => change(null),
+    own,
+    ready,
+    saved,
+    showing: (choice) => {
+      const shownIds = shown.map((column) => column.id);
+      const widthIds = Object.keys(widths);
+      return (
+        shownIds.length === choice.columns.length &&
+        shownIds.every((id, at) => id === choice.columns[at]) &&
+        widthIds.length === Object.keys(choice.widths).length &&
+        widthIds.every((id) => widths[id] === choice.widths[id])
+      );
+    },
+    use: (choice) =>
+      change(choice.value === OWN_LAYOUT ? null : { columns: [...choice.columns], widths: { ...choice.widths } }),
+    hasLayout: (name) => saved.some((layout) => sameName(layout.name, name)),
+    saveLayout: (name, orders) => {
+      const kept = cleanName(name);
+      const index = saved.findIndex((layout) => sameName(layout.name, kept));
+      if (kept === "" || (index < 0 && saved.length >= MAX_SAVED)) {
+        return null;
+      }
+      const layout: LayoutChoice = {
+        value: `saved:${kept}`,
+        name: kept,
+        columns: shown.map((column) => column.id),
+        widths: { ...widths },
+        orders: orders.map((key) => ({ by: key.by, ascending: key.ascending })),
+      };
+      changeSaved(index < 0 ? [...saved, layout] : saved.map((old, at) => (at === index ? layout : old)));
+      return layout;
+    },
+    removeLayout: (name) => changeSaved(saved.filter((layout) => !sameName(layout.name, name))),
   };
 }
 
@@ -221,11 +446,16 @@ export function ColumnWidths<Row>({ layout }: { layout: TableLayout<Row> }) {
   );
 }
 
-interface HeadRowProps<Row> {
+/** The columns of a list drawn from its columns as data, and how it is sorted. */
+export interface HeadRowProps<Row> {
   layout: TableLayout<Row>;
-  /** How the list is sorted now, and what sorts it by a column's `sort`. */
-  order: { by: string; ascending: boolean };
-  onSort: (by: string) => void;
+  /** The sort keys asked for, by a column's `sort`; none for the order the list starts in, `defaultOrder`. */
+  orders: readonly SortKey[];
+  defaultOrder: SortKey;
+  /** A click on the head that sorts by `by`; `add` with Shift, to add it as the next key (see `nextSortKeys`). */
+  onSort: (by: string, add: boolean) => void;
+  /** Gives the list the sort keys of a layout; none for the order it starts in. */
+  onOrders: (orders: readonly SortKey[]) => void;
 }
 
 /**
@@ -233,7 +463,7 @@ interface HeadRowProps<Row> {
  * head is dragged left or right to move its column, a thin line showing where it goes, and its right edge to resize it;
  * the last cell holds the columns menu.
  */
-export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
+export function HeadRow<Row>({ layout, orders, defaultOrder, onSort, onOrders }: HeadRowProps<Row>) {
   const row = useRef<HTMLTableRowElement>(null);
   // The head being dragged to move its column, from where; whether it has moved far enough to be a drag.
   const drag = useRef<{ id: string; x: number; moved: boolean } | null>(null);
@@ -334,11 +564,14 @@ export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
   };
 
   const { shown } = layout;
+  const keys = orders.length > 0 ? orders : [defaultOrder];
   return (
     <tr ref={row}>
       {shown.map((column, at) => {
-        const sortedBy = column.sort !== undefined && order.by === column.sort;
-        const direction = !sortedBy ? undefined : order.ascending ? "ascending" : "descending";
+        // Which sort key the column is, from 0; its direction; and its place as the heads show it while there are more.
+        const place = column.sort === undefined ? -1 : keys.findIndex((key) => key.by === column.sort);
+        const direction = place < 0 ? undefined : keys[place].ascending ? "ascending" : "descending";
+        const rank = keys.length > 1 && place >= 0 ? place + 1 : undefined;
         const mark = drop === at ? "drop-before" : drop === shown.length && at === shown.length - 1 ? "drop-after" : "";
         const sort = column.sort;
         return (
@@ -346,7 +579,8 @@ export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
             key={column.id}
             data-column={column.id}
             className={[column.numeric && "num", column.className, mark].filter(Boolean).join(" ")}
-            aria-sort={direction}
+            aria-sort={place === 0 ? direction : undefined}
+            data-sort={direction}
             tabIndex={sort === undefined ? 0 : undefined}
             onPointerDown={(event) => startDrag(event, column.id)}
             onPointerMove={moveDrag}
@@ -363,11 +597,23 @@ export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
             {sort === undefined ? (
               <span title={column.title}>{column.label}</span>
             ) : (
-              <button type="button" className="sort" title={column.title} onClick={() => onSort(sort)}>
+              <button
+                type="button"
+                className="sort"
+                title={rank !== undefined && rank > 1 ? `${column.title}\n${text.sortKey(rank)}` : column.title}
+                // Shift+click must not select the words of the heads between.
+                onMouseDown={(event) => event.shiftKey && event.preventDefault()}
+                onClick={(event) => onSort(sort, event.shiftKey)}
+              >
                 {column.label}
                 <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
                   <path d="M5 8.5v-7M2 4.5l3-3 3 3" />
                 </svg>
+                {rank !== undefined && (
+                  <span className="sort-rank" aria-hidden="true">
+                    {rank}
+                  </span>
+                )}
               </button>
             )}
             <span
@@ -385,7 +631,7 @@ export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
         );
       })}
       <th className="col-menu">
-        <ColumnMenu layout={layout} />
+        <ColumnMenu layout={layout} orders={orders} defaultOrder={defaultOrder} onOrders={onOrders} />
       </th>
     </tr>
   );
@@ -394,17 +640,58 @@ export function HeadRow<Row>({ layout, order, onSort }: HeadRowProps<Row>) {
 /** The room the menu keeps between itself and its button, and between itself and the edge of the window. */
 const GAP = 4;
 
+/** The value the Layout select shows while the table is unlike every layout it offers. */
+const CUSTOM_LAYOUT = "custom";
+
 /**
- * The columns button and, once it is pressed, its menu, drawn over the window as `TeamActionMenu` draws its own: a
- * check box for every column the list can have, under the headings of their groups, and Reset columns at its end. It
- * stays open while columns are shown and hidden, and is as tall as the window allows, scrolling the rest.
+ * What the name form of Save layout as… asks, with the name as typed so far, as for a saved filter (see
+ * `SavedFilterControls`). "name": for a name. "replace": whether the saved layout that has this name is to be replaced.
+ * "full": for another name, as this one is new and no more layouts can be saved.
  */
-function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
+interface NameForm {
+  name: string;
+  stage: "name" | "replace" | "full";
+}
+
+interface ColumnMenuProps<Row> {
+  layout: TableLayout<Row>;
+  orders: readonly SortKey[];
+  defaultOrder: SortKey;
+  onOrders: (orders: readonly SortKey[]) => void;
+}
+
+/**
+ * The columns button and, once it is pressed, its menu, drawn over the window as `TeamActionMenu` draws its own: the
+ * Layout select at its top, a check box for every column the list can have under the headings of their groups, then
+ * Save layout as…, Delete layout for a saved layout that is chosen, and Reset columns. It stays open while columns are
+ * shown and hidden and layouts chosen, and is as tall as the window allows, scrolling the rest.
+ */
+function ColumnMenu<Row>({ layout, orders, defaultOrder, onOrders }: ColumnMenuProps<Row>) {
   const [anchor, setAnchor] = useState<{ right: number; top: number; bottom: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const open = anchor !== null;
   const shownIds = new Set(layout.shown.map((column) => column.id));
+  // The layout chosen or saved last: the select shows it while the table is as it has it, even when another one the
+  // select offers is the same.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [asked, setAsked] = useState<NameForm | null>(null);
+  const questionId = useId();
+  const select = useRef<HTMLSelectElement>(null);
+  const saveItem = useRef<HTMLButtonElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
+
+  // The layout the table is in, if it is in one: its columns, their widths and its sort keys.
+  const keys = orders.length > 0 ? orders : [defaultOrder];
+  const choices = [layout.own, ...layout.ready, ...layout.saved];
+  const isCurrent = (choice: LayoutChoice) =>
+    layout.showing(choice) && sameKeys(choice.orders.length > 0 ? choice.orders : [defaultOrder], keys);
+  const current = choices.find((choice) => choice.value === chosen && isCurrent(choice)) ?? choices.find(isCurrent);
+  const currentSaved = layout.saved.find((choice) => choice === current);
+  const typing = asked !== null && asked.stage !== "replace";
+  const replacing = asked?.stage === "replace";
 
   const close = (refocus: boolean) => {
     setAnchor(null);
@@ -412,6 +699,33 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
       button.current?.focus();
     }
   };
+
+  // The name form goes with the menu.
+  useEffect(() => {
+    if (!open) {
+      setAsked(null);
+    }
+  }, [open]);
+
+  // The name input takes focus when the form opens or comes back from the question, with its text selected; the
+  // question puts focus on its safe answer; once the form is gone, focus goes back to Save layout as….
+  useEffect(() => {
+    if (typing) {
+      nameInput.current?.focus();
+      nameInput.current?.select();
+    }
+  }, [typing]);
+  useEffect(() => {
+    if (replacing) {
+      cancelButton.current?.focus();
+    }
+  }, [replacing]);
+  useEffect(() => {
+    if (wasAsking.current && asked === null) {
+      saveItem.current?.focus();
+    }
+    wasAsking.current = asked !== null;
+  }, [asked]);
 
   // Under its button, its right edge at the button's, or above it where the window has no room below; then its first
   // item takes focus.
@@ -462,7 +776,14 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
   }, [open]);
 
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
+    // The name form keeps its keys: they type and move between its fields, and its Escape is its own (see `formKey`).
+    if ((event.target as HTMLElement).closest(".saved-form, .saved-ask")) {
+      return;
+    }
+    // The Layout select is a stop of the arrows too: they move on from it rather than change it (Alt+Down opens it).
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('.column-layout select, [role^="menuitem"]'),
+    );
     const at = items.findIndex((item) => item === document.activeElement);
     const moves: Record<string, number> = {
       ArrowDown: (at + 1) % items.length,
@@ -470,7 +791,7 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
       Home: 0,
       End: items.length - 1,
     };
-    if (event.key in moves) {
+    if (event.key in moves && !event.altKey) {
       event.preventDefault();
       items[moves[event.key]]?.focus();
     } else if (event.key === "Escape") {
@@ -482,6 +803,105 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
       close(true);
     }
   };
+
+  /** Gives the table the layout of the select's entry `value`: its columns at its widths, and its sort keys. */
+  const apply = (value: string) => {
+    const choice = choices.find((other) => other.value === value);
+    if (choice) {
+      setChosen(value);
+      layout.use(choice);
+      onOrders(choice.orders);
+    }
+  };
+
+  /** Keeps the layout the table is in under `name`; a new name when no more can be kept is told so. */
+  const keep = (name: string) => {
+    const saved = layout.saveLayout(name, orders);
+    if (saved) {
+      setChosen(saved.value);
+      setAsked(null);
+    } else {
+      setAsked({ name, stage: "full" });
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const name = cleanName(asked?.name ?? "");
+    if (name === "") {
+      return;
+    }
+    if (layout.hasLayout(name)) {
+      setAsked({ name, stage: "replace" });
+    } else {
+      keep(name);
+    }
+  };
+
+  const formKey = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) {
+      return;
+    }
+    // Escape closes the form, or goes back from the question to the name, and leaves the menu open.
+    event.stopPropagation();
+    event.preventDefault();
+    setAsked(asked?.stage === "replace" ? { name: asked.name, stage: "name" } : null);
+  };
+
+  const saveForm =
+    asked === null ? (
+      <button
+        ref={saveItem}
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={() => setAsked({ name: currentSaved?.name ?? "", stage: "name" })}
+      >
+        {text.saveLayout}
+      </button>
+    ) : asked.stage === "replace" ? (
+      <div className="saved-ask" role="group" aria-labelledby={questionId} onKeyDown={formKey}>
+        <span id={questionId}>{text.replaceLayout(asked.name)}</span>
+        <button ref={cancelButton} type="button" onClick={() => setAsked({ name: asked.name, stage: "name" })}>
+          {savedText.cancel}
+        </button>
+        <button type="button" className="danger" onClick={() => keep(asked.name)}>
+          {savedText.replace}
+        </button>
+      </div>
+    ) : (
+      <form className="saved-form" onSubmit={submit} onKeyDown={formKey}>
+        <input
+          ref={nameInput}
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={MAX_NAME_LENGTH}
+          placeholder={text.layoutPlaceholder}
+          aria-label={text.layoutName}
+          value={asked.name}
+          onChange={(e) => setAsked({ name: e.currentTarget.value, stage: "name" })}
+        />
+        <button type="submit" disabled={cleanName(asked.name) === ""}>
+          {savedText.ok}
+        </button>
+        <button type="button" onClick={() => setAsked(null)}>
+          {savedText.cancel}
+        </button>
+        {asked.stage === "full" && (
+          <span className="saved-note" role="alert">
+            {text.layoutsFull(MAX_SAVED)}
+          </span>
+        )}
+      </form>
+    );
+
+  const options = (group: readonly LayoutChoice[]) =>
+    group.map((choice) => (
+      <option key={choice.value} value={choice.value}>
+        {choice.name}
+      </option>
+    ));
 
   return (
     <>
@@ -514,6 +934,24 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
             style={{ top: anchor.bottom + GAP, left: anchor.right }}
             onKeyDown={keyDown}
           >
+            <label className="column-layout">
+              {text.layout}
+              <select
+                ref={select}
+                className="saved-select"
+                value={current?.value ?? CUSTOM_LAYOUT}
+                onChange={(e) => apply(e.currentTarget.value)}
+              >
+                <option value={layout.own.value}>{layout.own.name}</option>
+                {layout.ready.length > 0 && <optgroup label={savedText.readyGroup}>{options(layout.ready)}</optgroup>}
+                {layout.saved.length > 0 && <optgroup label={savedText.savedGroup}>{options(layout.saved)}</optgroup>}
+                {current === undefined && (
+                  <option value={CUSTOM_LAYOUT} disabled>
+                    {text.layoutCustom}
+                  </option>
+                )}
+              </select>
+            </label>
             {layout.all.map((column, at) => (
               <Fragment key={column.id}>
                 {column.group !== layout.all[at - 1]?.group && (
@@ -535,6 +973,23 @@ function ColumnMenu<Row>({ layout }: { layout: TableLayout<Row> }) {
               </Fragment>
             ))}
             <div className="squad-menu-rule" role="separator" />
+            {saveForm}
+            {currentSaved && asked === null && (
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                title={currentSaved.name}
+                onClick={() => {
+                  // Focus stays in the menu, on the select, which then shows what the table is in.
+                  select.current?.focus();
+                  layout.removeLayout(currentSaved.name);
+                  setChosen(null);
+                }}
+              >
+                {text.deleteLayout}
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"
@@ -903,6 +1358,84 @@ export const PLAYER_DEFAULT_COLUMNS: readonly string[] = [
   "potentialAbility",
   "value",
   "uid",
+];
+
+/** The keys of the attributes `keys` as columns. */
+const attributeColumns = (keys: readonly string[]) => keys.map((key) => `attribute.${key}`);
+
+/** A sort key of a ready-made layout: the highest first, unless `ascending`. */
+const by = (sort: string, ascending = false): SortKey => ({ by: sort, ascending });
+
+/**
+ * The ready-made layouts of the player list, which the Layout select offers after its own. Each only sets the columns
+ * and the sort keys: it filters nothing, which the filter bar beside it does.
+ */
+export const PLAYER_LAYOUTS: readonly ReadyLayout[] = [
+  {
+    key: "wonderkids",
+    name: text.ready.wonderkids,
+    columns: [
+      "age",
+      "positions",
+      "club",
+      "currentAbility",
+      "potentialAbility",
+      "value",
+      "contractExpires",
+      ...attributeColumns(["determination", "natural_fitness"]),
+    ],
+    orders: [by("potentialAbility"), by("age", true)],
+  },
+  {
+    key: "contracts",
+    name: text.ready.contracts,
+    columns: ["age", "club", "contractExpires", "wage", "value", "transferListed", "loanListed"],
+    orders: [by("contractExpires", true)],
+  },
+  {
+    key: "hidden",
+    name: text.ready.hidden,
+    columns: [
+      "age",
+      "currentAbility",
+      "potentialAbility",
+      ...attributeColumns(["consistency", "important_matches", "injury_proneness", "versatility", "dirtiness"]),
+    ],
+    orders: [by("currentAbility")],
+  },
+  {
+    key: "transfers",
+    name: text.ready.transfers,
+    columns: ["age", "positions", "club", "value", "wage", "contractExpires", "transferListed", "loanListed"],
+    orders: [by("value")],
+  },
+  {
+    key: "goalkeepers",
+    name: text.ready.goalkeepers,
+    columns: ["age", "club", "currentAbility", "potentialAbility", ...attributeColumns(GOALKEEPING)],
+    orders: [by("currentAbility")],
+  },
+  {
+    key: "physical",
+    name: text.ready.physical,
+    columns: [
+      "age",
+      "positions",
+      "currentAbility",
+      ...attributeColumns([
+        "acceleration",
+        "pace",
+        "agility",
+        "balance",
+        "jumping_reach",
+        "stamina",
+        "strength",
+        "natural_fitness",
+        "work_rate",
+      ]),
+    ],
+    orders: [by("attribute.pace"), by("attribute.acceleration")],
+  },
 ];
 
 /** Every column the staff list can have, as the columns menu offers them. */

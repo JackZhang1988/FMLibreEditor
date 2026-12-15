@@ -3463,9 +3463,14 @@ function freezeTeam(clubUid: number, index: number, kind: FreezeKind, frozen: bo
       { field: "attribute.corners", check: "attributes" },
     );
   }
+  return freezePlayers(team.players, kind, frozen);
+}
+
+/** What `kind` names frozen, or unfrozen, for every one of `players`: what `freeze_team` and its national one share. */
+function freezePlayers(players: readonly SquadPlayer[], kind: FreezeKind, frozen: boolean): TeamFreeze {
   const held = kind === "attributes" ? frozenAttributes : kind === "fitness" ? frozenFitness : frozenPositions;
   let changed = 0;
-  for (const player of team.players) {
+  for (const player of players) {
     if (held.has(player.uid) !== frozen) {
       if (frozen) {
         held.add(player.uid);
@@ -3663,12 +3668,51 @@ function teamAction(clubUid: number, index: number, action: TeamAction): TeamRep
   return report;
 }
 
-/** `national_team_action`: Heal all, Inspire all or Refresh all for the players the senior team lists. */
-function nationalTeamAction(uid: number, action: TeamAction): MassReport {
-  if (action !== "heal" && action !== "inspire" && action !== "refresh") {
-    throw failure("national.action", "A national team has Heal all, Inspire all and Refresh all only.");
+/** Team at its best for a national team, as the app's `NATIONAL_AT_ITS_BEST`: cohesion and tactics are a club's. */
+const NATIONAL_AT_ITS_BEST: readonly TeamAction[] = ["heal", "inspire", "refresh"];
+
+/** The kind of national team a command asks for, or null for none: its senior team. */
+const optionalKind = (kind: unknown) => (kind === undefined || kind === null ? null : Number(kind));
+
+/** The actions `national_team_action` takes; it refuses the others. */
+const NATIONAL_ACTIONS: readonly TeamAction[] = [
+  "heal",
+  "liftBans",
+  "inspire",
+  "refresh",
+  "maxAttributes",
+  "atItsBest",
+];
+
+/**
+ * `national_team_action`: the action for the players the team of kind `kind` (the senior team for none) lists; Team at
+ * its best is Heal all, Inspire all and Refresh all under one batch, a step that cannot run left out and named.
+ */
+function nationalTeamAction(uid: number, action: TeamAction, kind: number | null): TeamReport {
+  if (!NATIONAL_ACTIONS.includes(action)) {
+    throw failure("national.action", "A national team has no such action.");
   }
-  return actOnPlayers(nationalProfile(uid, 0).squad.players, action);
+  const players = nationalProfile(uid, kind ?? 0).squad.players;
+  if (action !== "atItsBest") {
+    return { ...actOnPlayers(players, action), skipped: [] };
+  }
+  const batch = nextMassId++;
+  const report: TeamReport = { batch, applied: 0, failed: [], skipped: [] };
+  for (const step of NATIONAL_AT_ITS_BEST) {
+    if (step === "heal" && !players.some((player) => player.injuries > 0)) {
+      report.skipped.push({ action: step, reason: failure("team.nobodyInjured", "nobody in the team is injured") });
+      continue;
+    }
+    const done = actOnPlayers(players, step, batch);
+    report.applied += done.applied;
+    report.failed.push(...done.failed);
+  }
+  return report;
+}
+
+/** `freeze_national_team`: what `freeze` names frozen, or unfrozen, for every player the team of kind `kind` lists. */
+function freezeNationalTeam(uid: number, kind: number | null, freeze: FreezeKind, frozen: boolean): TeamFreeze {
+  return freezePlayers(nationalProfile(uid, kind ?? 0).squad.players, freeze, frozen);
 }
 
 /** `batch_traits_team`: adds or removes preferred moves for players in a fixture team. */
@@ -4478,10 +4522,10 @@ function nationalProfile(uid: number, kind: number | null): NationalProfile {
       concernedTeammates: 0,
       injuries: d.injuries.length,
       bans: d.bans.length,
-      attributesFrozen: false,
-      fitnessFrozen: false,
-      positionsFrozen: false,
-      boosted: false,
+      attributesFrozen: frozenAttributes.has(row.uid),
+      fitnessFrozen: frozenFitness.has(row.uid),
+      positionsFrozen: frozenPositions.has(row.uid),
+      boosted: boostedPlayers.has(row.uid),
       developmentSpeed: developmentSpeeds.get(row.uid) ?? null,
     };
   });
@@ -6372,7 +6416,14 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "set_team_tactics":
       return setTeamTacticsMock(Number(args?.club), Number(args?.team), Number(args?.percent)) as T;
     case "national_team_action":
-      return nationalTeamAction(Number(args?.uid), args?.action as TeamAction) as T;
+      return nationalTeamAction(Number(args?.uid), args?.action as TeamAction, optionalKind(args?.kind)) as T;
+    case "freeze_national_team":
+      return freezeNationalTeam(
+        Number(args?.uid),
+        optionalKind(args?.kind),
+        args?.freeze as FreezeKind,
+        Boolean(args?.frozen),
+      ) as T;
     case "swap_players":
       return swapPlayers(Number(args?.uid), Number(args?.other)) as T;
     default:

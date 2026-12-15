@@ -383,8 +383,8 @@ const NATIONAL_ACTIONS = {
  * (#217), where the build has national teams: Refresh all and Inspire all through the app's command, as many changes
  * written as the squad has values not set yet, every player then holding what they set (the first three read by the
  * probe too), one batch in the change log, and its undo putting every value back; Heal all healing those injured (or
- * writing nothing where none is), and undone; Lift bans refused; then Refresh all in the team's profile, the line under
- * the buttons, and the Undo on it.
+ * writing nothing where none is), and undone; Max cohesion refused; then Refresh all from More actions in the team's
+ * profile, the line under the buttons, and the Undo on it.
  */
 async function nationalActions({ app, report, probe }) {
   const status = await app.must("national_status");
@@ -449,8 +449,8 @@ async function nationalActions({ app, report, probe }) {
     report.check("its undo puts their injuries back", undone.undone === healed.applied &&
       JSON.stringify((await injuries()).map((d) => d.injuries)) === JSON.stringify(wereInjured.map((d) => d.injuries)));
   }
-  const refused = await app.invoke("national_team_action", { uid: team.uid, action: "liftBans" });
-  report.check("Lift bans is a club's only, and refused", !refused.ok && refused.error?.code === "national.action",
+  const refused = await app.invoke("national_team_action", { uid: team.uid, action: "maxCohesion" });
+  report.check("Max cohesion is a club's only, and refused", !refused.ok && refused.error?.code === "national.action",
     JSON.stringify(refused.error ?? refused.value));
 
   // Refresh all in the team's profile, and the Undo on the line under the buttons.
@@ -467,8 +467,13 @@ async function nationalActions({ app, report, probe }) {
   await app.waitFor(row, `the row of ${team.name}`);
   await app.click(row, `the row of ${team.name}`);
   await app.waitFor(`${NATIONAL_PROFILE} && ${NATIONAL_PROFILE}.getAttribute("aria-busy") === "false"`, "the team's profile", 30000);
-  const refresh = `[...${NATIONAL_PROFILE}.querySelectorAll(".squad-buttons button")].find((b) => b.textContent === "Refresh all")`;
-  await app.waitFor(`${refresh} && !${refresh}.disabled && !${refresh}.hasAttribute("aria-disabled")`, "Refresh all");
+  // Refresh all is in More actions, as in a club's squad.
+  const more = `${NATIONAL_PROFILE}.querySelector(".squad-buttons .squad-more")`;
+  await app.waitFor(`${more} && !${more}.disabled && !${more}.hasAttribute("aria-disabled")`, "More actions");
+  await app.click(more, "More actions");
+  const refresh = `[...(document.querySelector(".squad-actions-menu")?.querySelectorAll("[role=menuitem]") ?? [])]` +
+    `.find((i) => i.textContent === "Refresh all")`;
+  await app.waitFor(`${refresh} && !${refresh}.hasAttribute("aria-disabled")`, "Refresh all in the menu");
   await app.click(refresh, "Refresh all");
   const result = `${NATIONAL_PROFILE}.querySelector(".squad-result")`;
   const undo = `${result}?.querySelector("button")`;

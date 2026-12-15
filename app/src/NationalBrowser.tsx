@@ -1,8 +1,8 @@
 // The national teams, which the Clubs tab lists behind its switch (see `TeamsSwitch`): each nation's men's and women's
 // team with the reputation of its senior team, and, beside the list, the profile of the one picked: its teams (the
 // senior team and its youth teams, "Under 21" and so on), the reputation of each, which can be edited, and the squad the
-// game lists for the team picked, with Heal all, Inspire all and Refresh all for the senior team's players. Calling
-// players up, the captains and the manager's contract are not here (see docs/recon/fm27-national-teams.md). Where this
+// game lists for the team picked, with the team actions and freezes of a club's squad. Calling players up, the
+// captains and the manager's contract are not here (see docs/recon/fm27-national-teams.md). Where this
 // version of the game has no national teams to read, it says why instead of the list.
 
 import { memo, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -13,6 +13,7 @@ import {
   changeLog,
   nationalProfile,
   nationalStatus,
+  freezeNationalTeam,
   nationalTeamAction,
   nationDevelopment,
   setNationDevelopmentSpeed,
@@ -41,8 +42,20 @@ import { NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { PlayerDialog } from "./PlayerProfile";
 import { Fact, ProfileFrame, ReputationMeter, type Loaded } from "./ProfileParts";
 import { restored, useSnapshot } from "./restore";
-import { ActionButton, refusalLines, ResultLine, type Result, type Undo } from "./SquadTab";
+import {
+  ActionButton,
+  freezeMessage,
+  refusalLines,
+  ResultLine,
+  stepName,
+  TeamFreezes,
+  type Result,
+  type Undo,
+} from "./SquadTab";
+import { TeamActionMenu, type MenuAction } from "./TeamActionMenu";
 import type {
+  ClubTeam,
+  FreezeKind,
   NationDetails,
   NationSettings,
   NationalProfile,
@@ -171,8 +184,8 @@ interface NationalProfileViewProps {
 
 /**
  * The profile of one national team: its nation and the reputation of its senior team in the header, and under it its
- * teams, the reputation of the one picked when it is not the senior team, the actions on the senior team's players when
- * it is, and that team's squad.
+ * teams, the reputation of the one picked when it is not the senior team, the actions on its players and the boxes that
+ * freeze them, and that team's squad.
  */
 function NationalProfileView({ team, version, onClose }: NationalProfileViewProps) {
   // The kind of team picked, for this nation only: another nation opens on its senior team.
@@ -232,8 +245,8 @@ function NationalProfileView({ team, version, onClose }: NationalProfileViewProp
                 viceCaptain={squad?.viceCaptain ?? null}
                 version={version}
                 actions={
-                  shown.kind === 0 && squad ? (
-                    <NationalActions key={team.uid} uid={team.uid} players={squad.players} />
+                  squad ? (
+                    <NationalActions key={`${team.uid}:${squad.kind}`} uid={team.uid} team={squad} version={version} />
                   ) : null
                 }
               />
@@ -502,18 +515,22 @@ function NationalTeams({ teams, shown, onPick }: NationalTeamsProps) {
 }
 
 interface NationalActionsProps {
-  /** The national team, whose senior team they act on. */
+  /** The national team, one of whose teams they act on. */
   uid: number;
-  /** The players its senior team lists, as read last: a new list means the game has been read again. */
-  players: readonly SquadPlayer[];
+  /** The team shown, with the players it lists as read last: a new list means the game has been read again. */
+  team: ClubTeam;
+  version: number;
 }
 
 /**
- * Heal all, Inspire all and Refresh all for the players the senior team lists, as a club's Squad tab has them, and under
- * them the line that says what was written and takes it back. They wait while the game cannot be written to, and say why.
+ * The actions on the players the team shown lists, as a club's Squad tab has them: Team at its best (Heal all, Inspire
+ * all and Refresh all in one go; cohesion and tactics are a club's) and More actions with each action on its own, Lift
+ * bans and Max attributes too; the boxes that freeze the whole team; and under them the line that says what was written
+ * and takes it back. No boost and no Destroy. They wait while the game cannot be written to, and say why.
  */
-function NationalActions({ uid, players }: NationalActionsProps) {
+function NationalActions({ uid, team, version }: NationalActionsProps) {
   const { editable, readOnlyNote, onEdited } = useContext(EditorContext);
+  const players = team.players;
   // Whether a write is under way, or done and waiting for the squad to be read again.
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -522,9 +539,30 @@ function NationalActions({ uid, players }: NationalActionsProps) {
   // Set while a write may take the button that has focus out of play.
   const refocus = useRef(false);
   const injured = players.filter((player) => player.injuries > 0).length;
+  const banned = players.filter((player) => player.bans > 0).length;
   const empty = players.length === 0;
   // What a button's hover text says: why it waits, or else what it does.
   const hover = (does: string, waiting: string | null) => (!editable ? readOnlyNote : (waiting ?? does));
+  const single = (
+    action: NationalTeamAction,
+    label: string,
+    does: string,
+    waiting: string | null,
+  ): MenuAction<NationalTeamAction> => ({
+    action,
+    label,
+    title: hover(does, waiting),
+    waiting: !editable || waiting !== null,
+  });
+  const best = single("atItsBest", squadText.atItsBest, text.atItsBestTitle, empty ? squadText.empty : null);
+  // The single actions, in the order a club's More actions lists them.
+  const menu: MenuAction<NationalTeamAction>[] = [
+    single("heal", squadText.healAll(injured), squadText.healAllTitle, injured === 0 ? squadText.healNone : null),
+    single("liftBans", squadText.liftAll(banned), squadText.liftAllTitle, banned === 0 ? squadText.liftNone : null),
+    single("inspire", squadText.inspireAll, squadText.inspireAllTitle, empty ? squadText.empty : null),
+    single("refresh", squadText.refreshAll, squadText.refreshAllTitle, empty ? squadText.empty : null),
+    single("maxAttributes", squadText.maxAll, squadText.maxAllTitle, empty ? squadText.empty : null),
+  ];
 
   useEffect(() => {
     alive.current = true;
@@ -575,14 +613,30 @@ function NationalActions({ uid, players }: NationalActionsProps) {
 
   const act = (action: NationalTeamAction) =>
     write(async () => {
-      const report = await nationalTeamAction(uid, action);
+      const report = await nationalTeamAction(uid, action, team.kind);
+      const skipped = report.skipped.map((step) =>
+        squadText.atItsBestSkipped(stepName(step.action), describeError(step.reason)),
+      );
       return {
         team: 0,
         message: squadText.written(report.applied),
         failed: false,
-        problems: refusalLines(report.failed),
+        problems: [...skipped, ...refusalLines(report.failed)],
         // An action that wrote nothing has nothing to take back.
         undo: report.applied > 0 ? () => undoBatch(report.batch) : null,
+      };
+    });
+
+  // Freezing writes nothing to the game itself, but the squad is read again all the same, for its rows to say so.
+  const freeze = (kind: FreezeKind, on: boolean) =>
+    write(async () => {
+      const done = await freezeNationalTeam(uid, team.kind, kind, on);
+      return {
+        team: 0,
+        message: freezeMessage(kind, on)(done.changed),
+        failed: false,
+        problems: refusalLines(done.failed),
+        undo: null,
       };
     });
 
@@ -605,28 +659,25 @@ function NationalActions({ uid, players }: NationalActionsProps) {
       <div className="squad-actions">
         <div className="squad-buttons" role="group" aria-label={squadText.actionsLabel}>
           <ActionButton
-            label={squadText.healAll(injured)}
-            title={hover(squadText.healAllTitle, injured === 0 ? squadText.healNone : null)}
-            waiting={!editable || injured === 0}
+            label={best.label}
+            title={best.title}
+            waiting={best.waiting}
             busy={busy}
-            onPress={() => void act("heal")}
+            onPress={() => void act("atItsBest")}
           />
-          <ActionButton
-            label={squadText.inspireAll}
-            title={hover(squadText.inspireAllTitle, empty ? squadText.empty : null)}
-            waiting={!editable || empty}
-            busy={busy}
-            onPress={() => void act("inspire")}
-          />
-          <ActionButton
-            label={squadText.refreshAll}
-            title={hover(squadText.refreshAllTitle, empty ? squadText.empty : null)}
-            waiting={!editable || empty}
-            busy={busy}
-            onPress={() => void act("refresh")}
-          />
+          <TeamActionMenu actions={menu} editable={editable} busy={busy} onPick={(action) => void act(action)} />
         </div>
         <p className="note squad-hint">{text.actionsHint}</p>
+      </div>
+      <div className="squad-actions">
+        <TeamFreezes
+          team={team}
+          editable={editable}
+          busy={busy}
+          onFreeze={(kind, on) => void freeze(kind, on)}
+          version={version}
+        />
+        <p className="note squad-hint">{squadText.freezeHint}</p>
       </div>
       <ResultLine ref={resultBox} result={result} busy={busy} onUndo={(take) => void undo(take)} />
     </>
@@ -641,7 +692,7 @@ interface NationalSquadProps {
   captain: number | null;
   viceCaptain: number | null;
   version: number;
-  /** Between the count of players and the table: the actions on them, for the senior team. */
+  /** Between the count of players and the table: the actions on them and the boxes that freeze them. */
   actions?: ReactNode;
 }
 

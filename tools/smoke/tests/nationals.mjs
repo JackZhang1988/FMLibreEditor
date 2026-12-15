@@ -2,15 +2,23 @@
 // from the two arrays of containers the build profile places, with the reputation of each senior team and the players
 // the game lists for it, as the probe reads them; no tab of their own; the switch, the list, its search and its filter,
 // a team's profile with its squad, its teams (the senior team and its youth teams, #210) and the squad of one of its
-// youth teams as the probe reads them, a player opened from it, the senior team's Heal all, Inspire all and Refresh all
-// (#217) and none for a youth team, Edit offering the reputations of the senior and the youth team and, where the build
-// places them, the nation's youth rating and settings (nothing is applied: the edits and the actions themselves are in
-// the `edit` test), and the switch back to the clubs. Writes nothing. On a build whose profile places no national teams,
-// the note saying why, with the switch back.
+// youth teams as the probe reads them, a player opened from it, the team actions of a club's squad (#346: Team at its
+// best, and More actions with Heal all, Lift bans, Inspire all, Refresh all and Max attributes) and its three freezes
+// for the senior team and a youth team alike, Edit offering the reputations of the senior and the youth team and,
+// where the build places them, the nation's youth rating and settings (nothing is applied: the edits and the single
+// actions themselves are in the `edit` test), and the switch back to the clubs. With --writes, Team at its best on the senior
+// team, read by the probe and undone, and Freeze attributes for its whole squad, let go again; otherwise it writes
+// nothing. On a build whose profile places no national teams, the note saying why, with the switch back.
 import { SHOWN, VIS } from "../lib/app.mjs";
 
 export const name = "nationals";
 export const writes = false;
+
+/** What Team at its best sets on each player of a national squad (Inspire all and Refresh all), by field. */
+const BEST_SETS = { condition: 10000, match_sharpness: 10000, jadedness: -500, morale: 20, "contract.unhappiness": 0 };
+/** The menu that More actions opens, drawn over the window. */
+const MENU_ITEMS = `[...(document.querySelector(".squad-actions-menu")?.querySelectorAll("[role=menuitem]") ?? [])]` +
+  `.map((i) => i.textContent)`;
 
 /** More than the game's 502 containers. */
 const ALL = 1000;
@@ -21,8 +29,40 @@ const POPUP = `document.querySelector(".modal-backdrop .profile.popup")`;
 /** The button of the Clubs tab's switch for "clubs" or "nationals", in the list on show. */
 const SWITCH = (teams) => `${VIS}('.teams-switch [data-teams="${teams}"]')`;
 const TAB_NAMES = `[...document.querySelectorAll("nav.tabs button")].map((b) => b.firstChild?.textContent.trim())`;
-/** The labels of the buttons that act on the senior team's players, in the profile on show (#217). */
+/** The labels of the buttons that act on the shown team's players, in the profile on show (#217, #346). */
 const ACTIONS = `[...(${PROFILE}?.querySelectorAll(".squad-buttons button") ?? [])].map((b) => b.textContent)`;
+/** The labels of the boxes that freeze the shown team's players, in the profile on show. */
+const FREEZES =
+  `[...(${PROFILE}?.querySelectorAll(".squad-freezes label.freeze-toggle") ?? [])].map((l) => l.textContent)`;
+/** What the row of actions and the line of freezes of a national squad hold: a club's, less Destroy and Boost. */
+const NATIONAL_ROW = ["Team at its best", "More actions"];
+const NATIONAL_MENU = ["Heal all", "Lift bans", "Inspire all", "Refresh all", "Max attributes"];
+const NATIONAL_FREEZES = ["Freeze attributes", "Freeze energy and sharpness", "Freeze positions"];
+
+/**
+ * Whether the profile on show has a national squad's row of actions, its More actions menu (opened and closed again
+ * with Escape) and its line of freezes; says what it found.
+ */
+async function nationalRow(app) {
+  const row = await app.js(ACTIONS);
+  const freezes = (await app.js(FREEZES)).map((label) => label.replace(/\d.*$/, "").trim());
+  let menu = [];
+  const more = `${PROFILE}.querySelector(".squad-buttons .squad-more")`;
+  if (await app.js(`!!${more} && !${more}.disabled`)) {
+    await app.click(more, "More actions");
+    const listed = `(() => { const items = ${MENU_ITEMS}; return items.length > 0 && items; })()`;
+    menu = await app.waitFor(listed, "the menu");
+    await app.press("Escape");
+    await app.waitFor(`!document.querySelector(".squad-actions-menu")`, "the menu to close");
+  }
+  // Heal all and Lift bans say how many are injured or banned.
+  const named = menu.map((item) => item.replace(/ \(.*\)$/, ""));
+  const ok =
+    JSON.stringify(row) === JSON.stringify(NATIONAL_ROW) &&
+    (menu.length === 0 || JSON.stringify(named) === JSON.stringify(NATIONAL_MENU)) &&
+    JSON.stringify(freezes) === JSON.stringify(NATIONAL_FREEZES);
+  return { ok, said: `${row.join(", ")} | ${menu.join(", ") || "menu waits"} | ${freezes.join(", ")}` };
+}
 
 /** Opens the Clubs tab on one of its two lists, by its switch. */
 export async function showTeams(app, teams) {
@@ -113,7 +153,80 @@ function probeDetails(probe, uid) {
   return { founded: founded === null ? null : Number(founded), continent: value("continent"), ranking, staff };
 }
 
-export async function run({ app, report, probe }) {
+/**
+ * With --writes, on the senior team of `team`: Team at its best through the app's command, Heal all named as skipped
+ * where nobody is injured, every player then holding what Inspire all and Refresh all set (the energy, match sharpness
+ * and morale of the first player read by the probe too), one batch in the change log, and its undo putting every value
+ * back; then Freeze attributes for the whole squad, as `frozen_players` lists them, and unfreezing letting go of all of
+ * them, those frozen before frozen again.
+ */
+async function seniorWrites({ app, report, probe, team, squad }) {
+  const values = () => Promise.all(squad.map((uid) => app.must("read_values", { entity: "player", uid })));
+  const holds = (read, before) =>
+    read.every((v, i) =>
+      Object.entries(BEST_SETS).every(([f, set]) => typeof before[i][f] !== "number" || v[f] === set));
+  const fields = ["condition", "match_sharpness", "morale"];
+  const probed = () => probe.get("player", squad[0], fields);
+  const rowsNow = async () => (await app.must("national_squad", { uid: team.uid, kind: 0 })).squad.players;
+  const injured = (await rowsNow()).filter((p) => p.injuries > 0);
+  const before = await values();
+  const probedBefore = probed();
+  const done = await app.must("national_team_action", { uid: team.uid, action: "atItsBest", kind: 0 });
+  const skipped = done.skipped.map((step) => `${step.action}: ${step.reason.code}`);
+  report.check(
+    injured.length === 0
+      ? "Team at its best skips Heal all, nobody being injured, and says why"
+      : "Team at its best skips no step",
+    injured.length === 0
+      ? JSON.stringify(skipped) === JSON.stringify(["heal: team.nobodyInjured"])
+      : skipped.length === 0,
+    skipped.join(", ") || "none");
+  const probedAfter = probed();
+  report.check("every player then holds what Inspire all and Refresh all set, the first as the probe reads him",
+    done.failed.length === 0 && holds(await values(), before) &&
+      fields.every((f) => typeof probedBefore[f] !== "number" || probedAfter[f] === BEST_SETS[f]),
+    `${done.applied} written; ${JSON.stringify(probedAfter)}`);
+  const logged = (await app.must("change_log")).filter((change) => change.batch === done.batch);
+  report.check("the change log keeps them as one batch", logged.length === done.applied, `${logged.length}`);
+  if (done.applied > 0) {
+    const undone = await app.must("undo_batch", { batch: done.batch });
+    report.check("its undo takes every change back", undone.undone === done.applied && undone.failed.length === 0,
+      JSON.stringify(undone.failed.slice(0, 3)));
+  }
+  const back = await values();
+  report.check("and puts every value back, as the probe reads the first",
+    back.every((v, i) => Object.keys(BEST_SETS).every((f) => v[f] === before[i][f])) &&
+      JSON.stringify(probed()) === JSON.stringify(probedBefore),
+    JSON.stringify(probed()));
+
+  // Freeze attributes for the whole squad, and unfrozen again; those frozen before are frozen again at the end.
+  const wereFrozen = new Set(await app.must("frozen_players"));
+  const freeze = (frozen) => app.must("freeze_national_team", { uid: team.uid, kind: 0, freeze: "attributes", frozen });
+  try {
+    const frozen = await freeze(true);
+    const held = new Set(await app.must("frozen_players"));
+    report.check("Freeze attributes freezes every player of the squad",
+      frozen.failed.length === 0 && squad.every((uid) => held.has(uid)) &&
+        frozen.changed === squad.filter((uid) => !wereFrozen.has(uid)).length,
+      `${frozen.changed} frozen now; ${JSON.stringify(frozen.failed.slice(0, 3))}`);
+    const rows = await rowsNow();
+    report.check("and its rows say so", rows.every((p) => p.attributesFrozen),
+      `${rows.filter((p) => p.attributesFrozen).length} of ${rows.length}`);
+    await freeze(false);
+    const left = new Set(await app.must("frozen_players"));
+    report.check("unfreezing lets go of all of them", squad.every((uid) => !left.has(uid)),
+      `${squad.filter((uid) => left.has(uid)).length} left`);
+  } finally {
+    const now = new Set(await app.must("frozen_players"));
+    for (const uid of squad) {
+      if (now.has(uid) !== wereFrozen.has(uid)) {
+        await app.invoke("freeze_attributes", { uid, frozen: wereFrozen.has(uid) });
+      }
+    }
+  }
+}
+
+export async function run({ app, report, probe, writes: mayWrite }) {
   const tabs = await app.js(TAB_NAMES);
   report.check("the national teams have no tab of their own", tabs.includes("Clubs") && !tabs.includes("National teams"),
     tabs.join(", "));
@@ -242,6 +355,13 @@ export async function run({ app, report, probe }) {
       (extras.length === 0 || JSON.stringify(extras) === JSON.stringify(settings)),
     fields.join(", "));
 
+  if (mayWrite) {
+    await seniorWrites({ app, report, probe, team, squad });
+  } else {
+    report.skip("Team at its best and Freeze attributes on the senior team",
+      "writes to the game: run with --writes, on a save you can lose");
+  }
+
   // The same in the Clubs tab, by its switch: found by its code, its profile and its squad, a player opened over it.
   await showTeams(app, "nationals");
   report.check("the switch shows the national teams in place of the clubs",
@@ -287,11 +407,10 @@ export async function run({ app, report, probe }) {
   report.check("the switch has a button for each of its teams, the senior team's pressed",
     labels.length === sides.length && (await app.js(`${buttons}[0]?.getAttribute("aria-pressed") === "true"`)),
     labels.join(", "));
-  // Heal all, Inspire all and Refresh all act on the senior team's players (#217): the `edit` test presses them.
-  const actions = await app.js(ACTIONS);
-  report.check("the senior team has Heal all, Inspire all and Refresh all",
-    actions.length === 3 && actions[0].startsWith("Heal all") && actions[1] === "Inspire all" && actions[2] === "Refresh all",
-    actions.join(", "));
+  // A club's squad's actions and freezes act on the senior team's players (#217, #346): the `edit` test presses them.
+  const senior = await nationalRow(app);
+  report.check("the senior team has Team at its best, More actions with five single actions, and three freezes",
+    senior.ok, senior.said);
   await app.shot("nationals-profile");
 
   await app.click(`${names}[0]`, `${shownNames[0]}'s name`);
@@ -317,8 +436,8 @@ export async function run({ app, report, probe }) {
     const shownReputation = await app.js(`${PROFILE}.querySelector(".national-team-reputation .rep")?.textContent`);
     report.check("its reputation is shown beside the switch",
       shownReputation?.replace(/\D/g, "") === String(youth.reputation), `${shownReputation} (${youth.reputation})`);
-    const youthActions = await app.js(ACTIONS);
-    report.check("a youth team has none of the senior team's actions", youthActions.length === 0, youthActions.join(", "));
+    const youthRow = await nationalRow(app);
+    report.check("a youth team has the same actions and freezes", youthRow.ok, youthRow.said);
     await app.shot("nationals-youth-team");
   }
 

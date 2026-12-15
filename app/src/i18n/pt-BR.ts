@@ -1540,7 +1540,8 @@ export const ptBR: Strings = {
       staffNote: "Lido do jogo; não é editado aqui. A função é a que cada um tem na federação, não em um clube.",
     },
     /** Beside Heal all, Inspire all and Refresh all, which the senior team has: whom they cover, and where undoing is. */
-    actionsHint: "As ações valem para todos os jogadores que a seleção principal lista. Também dá para desfazer na tela Alterações.",
+    actionsHint: "As ações valem para todos os jogadores que esta seleção lista. Também dá para desfazer na tela Alterações.",
+    atItsBestTitle: "Curar todos, Motivar todos e Recuperar todos com um clique; um Desfazer reverte tudo",
     /** For a nation the game keeps no team for. */
     noTeams: "O jogo não guarda seleções para este país, então não há elenco nem reputação para mostrar.",
     reading: "Lendo o elenco…",

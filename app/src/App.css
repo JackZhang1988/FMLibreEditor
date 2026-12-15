@@ -9074,6 +9074,13 @@ kbd {
   gap: 12px;
 }
 
+.masthead .current-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.masthead.tighter .current-player span,
 .masthead.tight .palette-open-label {
   display: none;
 }

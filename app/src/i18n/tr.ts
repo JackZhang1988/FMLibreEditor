@@ -1703,6 +1703,8 @@ export const tr: Strings = {
     noDateTitle:
       "Oyun içi tarih okunamadı: yaşlar gösterilmiyor, yaş filtreleri kimseyi bulmuyor. Güncellemeleri kontrol et.",
     reload: "Verileri yeniden oku",
+    currentPlayer: "Açık oyuncu",
+    noCurrentPlayer: "Oyuncu belirlenemedi. FM27'de oyuncu profilini açın ve kapatmadan tekrar deneyin.",
     refresh: "Yenile",
     detecting: "Football Manager aranıyor…",
     connecting: "Oyuncular, personel ve kulüpler okunuyor…",

@@ -1712,6 +1712,8 @@ export const ko: Strings = {
     noDate: "게임 내 날짜 없음",
     noDateTitle: "게임 내 날짜를 읽지 못해 나이가 표시되지 않고 나이 필터로 아무도 찾을 수 없습니다. 업데이트를 확인하세요.",
     reload: "데이터 다시 불러오기",
+    currentPlayer: "현재 선수",
+    noCurrentPlayer: "선수를 확인할 수 없습니다. FM27에서 선수 프로필을 열어 둔 채 다시 시도하세요.",
     refresh: "새로 고침",
     detecting: "풋볼 매니저를 찾는 중…",
     connecting: "선수, 스태프, 구단을 읽는 중…",

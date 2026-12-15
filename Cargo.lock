@@ -1113,6 +1113,7 @@ dependencies = [
  "fmlibre-core",
  "fmlibre-mem",
  "libc",
+ "memchr",
  "serde",
  "serde_json",
  "tauri",

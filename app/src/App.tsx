@@ -39,6 +39,7 @@ import { useMastheadFit } from "./mastheadFit";
 import { MiniProfiles } from "./MiniProfile";
 import { ClubOpener, type OpenClub } from "./Picture";
 import { PlayerBrowser } from "./PlayerBrowser";
+import { PlayerDialog } from "./PlayerProfile";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
 import { SkeletonWorkspace } from "./Skeleton";
@@ -272,6 +273,8 @@ function App() {
   }, [connected, dataVersion]);
   // The command palette: whether it is up, what had focus before it, and what it last asked of a list.
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [currentPlayer, setCurrentPlayer] = useState<PlayerSummary | null>(null);
+  const currentPlayerButton = useRef<HTMLButtonElement>(null);
   const focusBefore = useRef<Element | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
   // The keys the user gave the shortcuts: the hover texts and the palette are drawn again when they change.
@@ -643,6 +646,21 @@ function App() {
 
   const game = detection?.games[0];
   const idle = busy === null;
+  const openCurrentPlayer = () => {
+    if (!idle || modalOpen() || saveChanged) {
+      return;
+    }
+    askToLeave(() => {
+      void run(appText.currentPlayer + "…", async () => {
+        const player = await call<PlayerSummary | null>("current_player");
+        if (!player) {
+          setError(appText.noCurrentPlayer);
+        } else if (!modalOpen()) {
+          setCurrentPlayer(player);
+        }
+      });
+    });
+  };
   const searchable =
     connection !== null &&
     (view === "players" || view === "staff" || view === "clubs" || view === "competitions" || view === "changes");
@@ -836,6 +854,25 @@ function App() {
         </nav>
         <div className="masthead-side">
           {busy && <span className="busy">{busy}</span>}
+          {connection?.readsCurrentPlayer && (
+            <button
+              ref={currentPlayerButton}
+              type="button"
+              className="current-player"
+              aria-haspopup="dialog"
+              aria-label={appText.currentPlayer}
+              title={appText.currentPlayer}
+              disabled={!idle || saveChanged}
+              onClick={openCurrentPlayer}
+            >
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5" />
+                <circle cx="10" cy="7" r="2.5" />
+                <path d="M5 15a5 4 0 0 1 10 0" />
+              </svg>
+              <span>{appText.currentPlayer}</span>
+            </button>
+          )}
           <button
             type="button"
             className="palette-open"
@@ -904,6 +941,16 @@ function App() {
           <EditorContext.Provider value={editor}>
             <ComparisonContext.Provider value={comparison}>
               <ClubOpener.Provider value={clubOpener}>
+                {currentPlayer && (
+                  <PlayerDialog
+                    player={currentPlayer}
+                    version={dataVersion}
+                    onClose={() => {
+                      flushSync(() => setCurrentPlayer(null));
+                      currentPlayerButton.current?.focus();
+                    }}
+                  />
+                )}
                 <div className="views">
                   {view === "home" && (
                     <MyClub

@@ -25,6 +25,9 @@ The game shows a change once you press **Continue** in FM.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
 - A name in a club's squad or staff opens that person's profile over it, Edit and all.
+- **Current player** in the top bar opens the player whose full profile is open in FM27.
+  Keep the profile open while the editor reads it. Available on Apple silicon with FM27
+  27.0.1 (build 26385295), using the game's local panel history and data, not screenshots.
 - **Ctrl+K** (**⌘K** on macOS) opens one search over players, staff, clubs and the app's
   commands. The tabs (Ctrl+1 to 7), the list's search (Ctrl+F), Edit (Ctrl+E), Apply (Ctrl+S)
   and Reload data (Ctrl+R) have shortcuts too, with ⌘ on macOS.

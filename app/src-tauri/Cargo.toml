@@ -36,3 +36,4 @@ tauri-plugin-single-instance = "2"
 # Where macOS runs the app from a read-only copy, where the app really is (see src/self_update.rs).
 core-foundation = "0.10"
 libc = "0.2.191"
+memchr = "2"

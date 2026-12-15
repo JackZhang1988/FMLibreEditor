@@ -1,6 +1,8 @@
 mod boost;
 mod bridge;
 mod careers;
+#[cfg(target_os = "macos")]
+mod current_player;
 mod development;
 mod self_update;
 
@@ -166,6 +168,8 @@ const EXPORTS_FOLDER: &str = "FMLIBRE_EXPORTS";
 struct Connection {
     /// Shared with what reads the game beside the connection (see `AppState::read_beside`).
     session: Arc<Session>,
+    #[cfg(target_os = "macos")]
+    report_tabs: Option<(u64, Vec<u64>)>,
     players: PlayerIndex,
     /// Whether the players' secondary nationalities and trainings have been read into their summaries (see
     /// `read_relations`), and whether their injuries and bans have (see `read_medical`).
@@ -1162,6 +1166,8 @@ impl Connection {
         let people = OnceCell::new();
         let mut connection = Self {
             session,
+            #[cfg(target_os = "macos")]
+            report_tabs: None,
             players,
             relations_read: false,
             medical_read: false,
@@ -2495,6 +2501,8 @@ impl Connection {
             editable: self.session.process.can_write() && self.session.writes_allowed(),
             writable: self.session.process.can_write(),
             known_build: self.session.known_build(),
+            #[cfg(target_os = "macos")]
+            reads_current_player: self.session.fingerprint == current_player::BUILD,
             gender_known: self.session.layout.player.gender.is_some() && self.session.layout.staff.gender.is_some(),
             made_by_game_known: self.session.layout.player.made_by_game.is_some(),
             owns_clubs: !self.human_clubs.is_empty(),
@@ -4967,6 +4975,8 @@ struct ConnectionInfo {
     writable: bool,
     /// Whether the editor has a profile for this build of the game: one it was checked with.
     known_build: bool,
+    #[cfg(target_os = "macos")]
+    reads_current_player: bool,
     /// Whether the layout tells women from men, players and staff alike: the lists offer that filter only then.
     gender_known: bool,
     /// Whether the layout places the game's mark of the players it made: the player list offers the newgens' filter
@@ -9279,6 +9289,8 @@ pub fn run() {
             set_favourite,
             note_opened,
             players_by_uid,
+            #[cfg(target_os = "macos")]
+            current_player::current_player,
             staff_by_uid,
             clubs_by_uid,
             unfreeze_all,

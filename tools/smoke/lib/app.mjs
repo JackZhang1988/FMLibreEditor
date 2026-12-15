@@ -212,8 +212,11 @@ export class App {
   async middle(elementExpression, what) {
     const found = await this.js(`(() => {
       document.querySelectorAll("[data-smoke-click]").forEach((e) => e.removeAttribute("data-smoke-click"));
-      const el = ${elementExpression};
-      if (!el) return false;
+      const found = ${elementExpression};
+      if (!found) return false;
+      // A row of a table is clicked on its first cell, the name: its middle may be a control of its own (a club's
+      // logo, which opens the club).
+      const el = found instanceof HTMLTableRowElement ? (found.cells[0] ?? found) : found;
       el.setAttribute("data-smoke-click", "1");
       const b = el.getBoundingClientRect();
       if (b.top < 0 || b.bottom > innerHeight) el.scrollIntoView({ block: "center", inline: "nearest" });

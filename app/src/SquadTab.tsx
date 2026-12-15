@@ -1119,6 +1119,7 @@ function SquadRow({ player, role, editable, busy, onCaptain, onOpen, earlier }: 
             className="name name-link"
             aria-haspopup="dialog"
             title={text.openProfile}
+            data-mini={`player:${player.uid}`}
             onClick={(event) => onOpen(event.currentTarget)}
           >
             {player.name}

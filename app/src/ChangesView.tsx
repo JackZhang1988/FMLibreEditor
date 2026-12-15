@@ -132,6 +132,9 @@ const MARK_LENGTH = 60;
 /** The most a template's name holds. */
 const TEMPLATE_LENGTH = 50;
 
+/** What the name of a change has a mini profile for (see `MiniProfiles`): a player, a member of staff or a club. */
+const MINI_ENTITIES: ReadonlySet<EditEntity> = new Set<EditEntity>(["player", "staff", "club"]);
+
 /**
  * How many rows the mass edits of a page that open by themselves (see `autoOpened`) may put under their rows at the
  * most: a page may hold a hundred mass edits of a hundred changes each.
@@ -1235,7 +1238,11 @@ function ChangeRow(props: ChangeRowProps) {
       </td>
       <td className="col-person">
         <div className="name">
-          {change.name}
+          {MINI_ENTITIES.has(change.entity) ? (
+            <span data-mini={`${change.entity}:${change.uid}`}>{change.name}</span>
+          ) : (
+            change.name
+          )}
           <span className="tag kind">{text.kinds[change.entity]}</span>
           {change.earlier && (
             <span className="tag earlier" data-tip={text.earlierTitle}>

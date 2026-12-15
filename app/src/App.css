@@ -2360,8 +2360,31 @@ input::placeholder {
   display: inline-block;
 }
 
-.picture-text > .picture {
+.picture-text > :is(.picture, .logo-open) {
   margin-right: 6px;
+}
+
+/* A club's logo that opens the club (see ClubLogo): the picture alone, without the frame of a button. */
+.logo-open {
+  display: inline-flex;
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  vertical-align: middle;
+  transition: none;
+}
+
+.logo-open:hover:not(:disabled),
+.logo-open:active:not(:disabled) {
+  background: transparent;
+}
+
+/* Never taller than a line of text, as the picture it holds (see .with-picture > .picture). */
+.with-picture > .logo-open {
+  margin-block: -3px;
 }
 
 /* Player profile */
@@ -5582,6 +5605,70 @@ button.destroy[aria-disabled="true"]:hover {
   white-space: pre-line;
   overflow-wrap: break-word;
   pointer-events: none;
+}
+
+/* A mini profile, while the pointer rests on a name (see MiniProfile): a quiet panel like a menu's, over everything,
+   dialogs too, as a note is. The face or the logo beside a few short lines. */
+.mini-profile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 8px));
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.mini-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mini-profile-name {
+  font-weight: 700;
+}
+
+.mini-profile-name .tag {
+  margin-left: 6px;
+}
+
+.mini-profile-line {
+  color: var(--muted);
+}
+
+.mini-profile-abilities {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.mini-profile-abilities abbr {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+}
+
+.mini-profile-abilities .ability + abbr {
+  margin-left: 6px;
+}
+
+.mini-profile .ability {
+  min-width: 0;
+  font-size: 13px;
 }
 
 /* Destroy's question: the line that says the club is the user's own, and what it leaves alone. */

@@ -275,7 +275,13 @@ function ReferenceCard({ similar, onOpen }: { similar: Similar; onOpen: (player:
       <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.face} />
       <div className="scout-reference-text">
         <span className="scout-reference-label">{text.reference}</span>
-        <button type="button" className="name-link scout-reference-name" aria-haspopup="dialog" onClick={() => onOpen(player)}>
+        <button
+          type="button"
+          className="name-link scout-reference-name"
+          aria-haspopup="dialog"
+          data-mini={`player:${player.uid}`}
+          onClick={() => onOpen(player)}
+        >
           {player.name}
         </button>
         <span className="scout-reference-club">

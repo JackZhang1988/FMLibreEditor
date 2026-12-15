@@ -161,7 +161,13 @@ function LineDetail({
           {line.cover.map((d, i) => (
             <span key={d.player.uid}>
               {i > 0 && ", "}
-              <button type="button" className="name-link" aria-haspopup="dialog" onClick={() => onOpen(d.player)}>
+              <button
+                type="button"
+                className="name-link"
+                aria-haspopup="dialog"
+                data-mini={`player:${d.player.uid}`}
+                onClick={() => onOpen(d.player)}
+              >
                 {d.player.name}
               </button>{" "}
               <span className="muted">{formatNumber(d.player.currentAbility)}</span>

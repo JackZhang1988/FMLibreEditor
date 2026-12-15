@@ -139,7 +139,7 @@ function StaffCells({ staff: s }: { staff: StaffSummary }) {
         {jobLabel(s.job)}
       </td>
       <td className="col-club" title={s.club ?? undefined}>
-        <WithPicture picture={<ClubLogo uid={s.clubUid} name={s.club} size={PICTURE_SIZE.rowLogo} />}>
+        <WithPicture picture={<ClubLogo uid={s.clubUid} name={s.club} size={PICTURE_SIZE.rowLogo} open />}>
           {employerOf(s) ?? <span className="muted">{profileText.none}</span>}
         </WithPicture>
       </td>

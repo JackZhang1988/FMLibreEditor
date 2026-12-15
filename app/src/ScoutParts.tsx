@@ -93,6 +93,7 @@ export function PlayerName({
         className="name name-link"
         aria-haspopup="dialog"
         title={text.openProfile}
+        data-mini={`player:${player.uid}`}
         onClick={() => onOpen(player)}
       >
         {player.name}
@@ -111,7 +112,7 @@ export function ClubLine({ player, owner }: { player: PlayerSummary; owner?: { u
     const title = player.club === null ? owner.name : `${owner.name} · ${text.playsFor(player.club)}`;
     return (
       <span className="scout-club-line" title={title}>
-        <ClubLogo uid={owner.uid} name={owner.name} size={PICTURE_SIZE.textLogo} />
+        <ClubLogo uid={owner.uid} name={owner.name} size={PICTURE_SIZE.textLogo} open />
         <span className="name-text">
           {owner.name}
           {player.club !== null && <span className="muted"> · {text.playsFor(player.club)}</span>}
@@ -124,7 +125,7 @@ export function ClubLine({ player, owner }: { player: PlayerSummary; owner?: { u
   }
   return (
     <span className="scout-club-line" title={player.club}>
-      <ClubLogo uid={player.clubUid} name={player.club} size={PICTURE_SIZE.textLogo} />
+      <ClubLogo uid={player.clubUid} name={player.club} size={PICTURE_SIZE.textLogo} open />
       <span className="name-text">{player.club}</span>
     </span>
   );

@@ -75,6 +75,22 @@ export async function run({ app, report, connection: c }) {
   // Nothing written yet.
   const log = await app.must("change_log");
   report.check("the change log starts empty", log.length === 0, `${log.length} changes`);
+
+  // A club's logo in the players' club column opens the club: the Clubs tab shows its profile.
+  await app.openTab("Players");
+  await app.waitFor(`${rows}.length > 0`, "the players' rows");
+  const logo = `${rows}.map((tr) => tr.querySelector(".col-club .logo-open")).find(Boolean)`;
+  await app.waitFor(logo, "a club's logo in the players' rows");
+  const clubName = await app.js(`${logo}.closest(".col-club").textContent.trim()`);
+  await app.click(logo, `the logo of ${clubName}`);
+  const activeTab = `document.querySelector("nav.tabs .tab.active")?.firstChild?.textContent`;
+  const clubHeading = `${VIS}(".profile:not(.popup) h2")?.textContent ?? ""`;
+  await app.waitFor(`${activeTab} === "Clubs" && (${clubHeading}).includes(${JSON.stringify(clubName)})`,
+    `the profile of ${clubName}`, 30000).catch(() => {});
+  const shownClub = await app.js(clubHeading);
+  report.check("a club's logo opens the club", (await app.js(activeTab)) === "Clubs" && shownClub.includes(clubName),
+    `${shownClub} (expected ${clubName})`);
+  await app.openTab("Players");
 }
 
 /**

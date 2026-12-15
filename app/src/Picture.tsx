@@ -1,4 +1,12 @@
-import { useReducer, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useReducer,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { intlLocale } from "./i18n";
 import { pictureUrl, type PictureKind } from "./pictures";
 
@@ -25,6 +33,8 @@ export const PICTURE_SIZE = {
   rowFace: 28,
   /** A club's logo in the header of its profile. */
   clubLogo: 56,
+  /** A person's face or a club's logo in a mini profile (see `MiniProfile`). */
+  mini: 40,
   /** A flag, in a table cell or a line of text: the 3:2 of most flags, small. */
   flag: { width: 16, height: 11 },
 } as const;
@@ -159,6 +169,17 @@ function hueOf(name: string): number {
   return (hash >>> 0) % 360;
 }
 
+/**
+ * Shows the profile of the club `uid` in the Clubs tab, as a club's logo asks (see `ClubLogo`); `before` runs once the
+ * club is there to show, to close the dialog the logo was in. `App` provides it while it is connected.
+ */
+export type OpenClub = (uid: number, before?: () => void) => void;
+
+export const ClubOpener = createContext<OpenClub | null>(null);
+
+/** Closes the profile shown as a dialog that a logo is in (see `ProfileFrame`); null outside one. */
+export const DialogCloser = createContext<(() => void) | null>(null);
+
 interface ClubLogoProps {
   /** The club's UID; null when there is no club (a free agent). */
   uid: number | null;
@@ -168,19 +189,47 @@ interface ClubLogoProps {
   size: number;
   /** The alt text; "" (the default) when the club's name is written beside the logo. */
   label?: string;
+  /** Whether a click on the logo opens the club's profile (see `ClubOpener`). */
+  open?: boolean;
 }
 
 /**
  * A club's logo; where no pack has it, a rounded badge with the club's initials on a colour that comes from its name.
- * With no club the box is left empty, so the text beside it lines up with that of the other rows.
+ * With no club the box is left empty, so the text beside it lines up with that of the other rows. With `open` it is a
+ * button that shows the club's profile, and its click and its keys stay out of the row or the button around it.
  */
-export function ClubLogo({ uid, name, size, label = "" }: ClubLogoProps) {
+export function ClubLogo({ uid, name, size, label = "", open = false }: ClubLogoProps) {
+  const opener = useContext(ClubOpener);
+  const closeDialog = useContext(DialogCloser);
   const badge = name ? (
     <span className="picture-badge" style={{ "--hue": hueOf(name) } as CSSProperties}>
       {clubInitials(name)}
     </span>
   ) : null;
-  return <Picture kind="club" id={uid} size={size} label={label} fallback={badge} />;
+  if (!open || uid === null || opener === null) {
+    return <Picture kind="club" id={uid} size={size} label={label} fallback={badge} />;
+  }
+  // Enter and Space press the button; a row around it would take them as its own too.
+  const keepKeys = (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.stopPropagation();
+    }
+  };
+  return (
+    <button
+      type="button"
+      className="logo-open"
+      aria-label={name ?? String(uid)}
+      data-tip={name ?? undefined}
+      onKeyDown={keepKeys}
+      onClick={(event) => {
+        event.stopPropagation();
+        opener(uid, closeDialog ?? undefined);
+      }}
+    >
+      <Picture kind="club" id={uid} size={size} label="" fallback={badge} />
+    </button>
+  );
 }
 
 interface PersonFaceProps {

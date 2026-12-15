@@ -2759,6 +2759,8 @@ export const es: Strings = {
     // Sobre la tabla
     players: (count) => entityCount("player", count),
     averageAge: (age) => `edad media ${age}`,
+    averageEnergy: (value: string) => `energía media ${value}`,
+    averageMorale: (value: string) => `moral media ${value}`,
     captains: (captain, viceCaptain) => `Capitán: ${captain} · Vicecapitán: ${viceCaptain}`,
 
     // Las acciones sobre todo el equipo
@@ -3704,6 +3706,12 @@ export const es: Strings = {
     failed: (reason: string) => `No se ha podido buscar tu club: ${reason}`,
     manager: (name: string) => `Mánager: ${name}`,
     following: "Un club que sigues",
+    nextMatch: (date: string) => `Próximo partido: ${date}`,
+    atHome: "L",
+    away: "V",
+    atHomeTitle: "En casa",
+    awayTitle: "Fuera",
+    opponentTitle: "Abrir el perfil de este club",
     clubsLabel: "Tus clubes",
     openProfile: "Perfil del club",
     openProfileTitle: "Abrir este club en la pestaña Clubes: instalaciones, finanzas, estadio y más",
@@ -3724,8 +3732,9 @@ export const es: Strings = {
       tiredHint: (below: string) => `Jugadores con la energía por debajo de ${below}`,
       unrestHint: "Jugadores con los que algunos compañeros están descontentos",
       contractsHint: (months: number) => `Jugadores cuyo contrato termina en menos de ${months} meses`,
-      none: "Ninguno",
       more: (count: number) => `y ${format(count)} más`,
+      listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}`,
+      showAll: "Mostrar todos",
     },
   },
 

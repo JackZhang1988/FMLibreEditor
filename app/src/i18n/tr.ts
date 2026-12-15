@@ -2719,6 +2719,8 @@ export const tr: Strings = {
     // Above the table
     players: (count) => `${format(count)} oyuncu`,
     averageAge: (age) => `yaş ortalaması ${age}`,
+    averageEnergy: (value: string) => `ortalama enerji ${value}`,
+    averageMorale: (value: string) => `ortalama moral ${value}`,
     captains: (captain, viceCaptain) => `Kaptan: ${captain} · Yardımcı kaptan: ${viceCaptain}`,
 
     // The actions on the whole team
@@ -3625,6 +3627,12 @@ export const tr: Strings = {
     failed: (reason: string) => `Kulübün aranamadı: ${reason}`,
     manager: (name: string) => `Teknik direktör: ${name}`,
     following: "Takip ettiğin kulüp",
+    nextMatch: (date: string) => `Sıradaki maç: ${date}`,
+    atHome: "İ",
+    away: "D",
+    atHomeTitle: "İç saha",
+    awayTitle: "Deplasman",
+    opponentTitle: "Bu kulübün profilini aç",
     clubsLabel: "Kulüplerin",
     openProfile: "Kulüp profili",
     openProfileTitle: "Bu kulübü Kulüpler sekmesinde aç: tesisler, finans, stadyum ve daha fazlası",
@@ -3646,8 +3654,9 @@ export const tr: Strings = {
       tiredHint: (below: string) => `Enerjisi ${below} değerinin altında olan oyuncular`,
       unrestHint: "Bazı takım arkadaşlarının memnun olmadığı oyuncular",
       contractsHint: (months: number) => `Sözleşmesi ${months} ay içinde biten oyuncular`,
-      none: "Yok",
       more: (count: number) => `ve ${format(count)} kişi daha`,
+      listed: (title: string, count: number) => `${title}: ${format(count)} oyuncu`,
+      showAll: "Tümünü göster",
     },
   },
 

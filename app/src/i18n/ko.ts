@@ -2690,6 +2690,8 @@ export const ko: Strings = {
     // Above the table
     players: (count) => playerCount(count),
     averageAge: (age) => `평균 연령 ${age}세`,
+    averageEnergy: (value: string) => `평균 컨디션 ${value}`,
+    averageMorale: (value: string) => `평균 사기 ${value}`,
     captains: (captain, viceCaptain) => `주장: ${captain} · 부주장: ${viceCaptain}`,
 
     // The actions on the whole team
@@ -3594,6 +3596,12 @@ export const ko: Strings = {
     failed: (reason: string) => `구단을 찾을 수 없습니다: ${reason}`,
     manager: (name: string) => `감독: ${name}`,
     following: "팔로우하는 구단",
+    nextMatch: (date: string) => `다음 경기: ${date}`,
+    atHome: "홈",
+    away: "원정",
+    atHomeTitle: "홈 경기",
+    awayTitle: "원정 경기",
+    opponentTitle: "이 구단의 프로필 열기",
     clubsLabel: "내 구단들",
     openProfile: "구단 프로필",
     openProfileTitle: "구단 탭에서 이 구단 열기: 시설, 재정, 경기장 등",
@@ -3614,8 +3622,9 @@ export const ko: Strings = {
       tiredHint: (below: string) => `컨디션이 ${below} 미만인 선수`,
       unrestHint: "일부 동료가 불만을 가진 선수",
       contractsHint: (months: number) => `계약이 ${months}개월 안에 끝나는 선수`,
-      none: "없음",
       more: (count: number) => `외 ${format(count)}명`,
+      listed: (title: string, count: number) => `${title}: ${format(count)}명`,
+      showAll: "모두 보기",
     },
   },
 

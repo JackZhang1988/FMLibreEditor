@@ -281,6 +281,22 @@ export interface MatchDay {
   next: FmDate | null;
 }
 
+/** A team's next match, on the game's day or after it, and whom against (see `nextMatch`). */
+export interface NextMatch {
+  day: FmDate;
+  /** Whether the team plays it at home. */
+  home: boolean;
+  /** Null where the other team is neither a club's the lists have nor a nation's. */
+  opponent: Opponent | null;
+}
+
+/** The other team of a match: a club's (`club`), by the club's UID and name, or a nation's, by its national team's. */
+export interface Opponent {
+  uid: number;
+  name: string;
+  club: boolean;
+}
+
 export interface TeamFreeze {
   /** How many of its players were frozen, or unfrozen, now: not those that already were. */
   changed: number;

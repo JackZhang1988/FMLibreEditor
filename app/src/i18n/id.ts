@@ -2640,6 +2640,8 @@ export const id: Strings = {
 
     players: (count: number) => `${format(count)} pemain`,
     averageAge: (age: string) => `rata-rata usia ${age}`,
+    averageEnergy: (value: string) => `rata-rata energi ${value}`,
+    averageMorale: (value: string) => `rata-rata moral ${value}`,
     captains: (captain: string, viceCaptain: string) => `Kapten: ${captain} · Wakil kapten: ${viceCaptain}`,
 
     actionsLabel: "Tindakan untuk seluruh tim",
@@ -3541,6 +3543,12 @@ export const id: Strings = {
     failed: (reason: string) => `Klubmu tidak bisa dicari: ${reason}`,
     manager: (name: string) => `Manajer: ${name}`,
     following: "Klub yang kamu ikuti",
+    nextMatch: (date: string) => `Laga berikutnya: ${date}`,
+    atHome: "K",
+    away: "T",
+    atHomeTitle: "Kandang",
+    awayTitle: "Tandang",
+    opponentTitle: "Buka profil klub ini",
     clubsLabel: "Klub-klubmu",
     openProfile: "Profil klub",
     openProfileTitle: "Buka klub ini di tab Klub: fasilitas, keuangan, stadion, dan lainnya",
@@ -3561,8 +3569,9 @@ export const id: Strings = {
       tiredHint: (below: string) => `Pemain dengan energi di bawah ${below}`,
       unrestHint: "Pemain yang membuat sebagian rekan setimnya tidak senang",
       contractsHint: (months: number) => `Pemain yang kontraknya habis dalam ${months} bulan`,
-      none: "Tidak ada",
       more: (count: number) => `dan ${format(count)} lainnya`,
+      listed: (title: string, count: number) => `${title}: ${format(count)} pemain`,
+      showAll: "Tampilkan semua",
     },
   },
 

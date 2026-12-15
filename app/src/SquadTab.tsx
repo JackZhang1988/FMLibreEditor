@@ -31,6 +31,7 @@ import {
   appText,
   developmentText,
   fieldLabel,
+  homeText,
   massEditText,
   positionLabel,
   profileText,
@@ -223,11 +224,24 @@ interface SquadTabProps {
   /** The tab it is the panel of, in a club's profile. Without one it is a part of a page, named by `label`. */
   panel?: PanelIds;
   label?: string;
-  /**
-   * Shown between the team's summary and its actions: what stands out in the shown team (see `MyClub`). `open` opens a
-   * player's profile over the squad, as his name in the table does; `from` takes focus back once it is closed.
-   */
-  overview?: (team: ClubTeam, open: (player: SquadPlayer, from: HTMLElement) => void) => ReactNode;
+  /** Shown between the team's summary and its actions: what stands out in the shown team (see `MyClub`). */
+  overview?: (team: ClubTeam, tools: OverviewTools) => ReactNode;
+}
+
+/** Players the table lists alone, picked over it (see `MyClub`): by what picked them, a card's title, and UIDs. */
+export interface ListedPlayers {
+  title: string;
+  uids: readonly number[];
+}
+
+/** What the overview over the table can do with the squad. */
+export interface OverviewTools {
+  /** Opens a player's profile over the squad, as his name in the table does; `from` takes focus back once closed. */
+  open: (player: SquadPlayer, from: HTMLElement) => void;
+  /** The players the table lists alone; null while it lists everyone. */
+  listed: ListedPlayers | null;
+  /** Lists only these players in the table, or everyone again (null). */
+  onList: (list: ListedPlayers | null) => void;
 }
 
 /** The squad of the club `clubUid`: a switch between its teams, the team's summary and actions, and its table. */
@@ -249,6 +263,8 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
   // The team that is shown, by its place among those the squad shows: the club's own, then its linked teams.
   const [teamSlot, setTeamSlot] = useState(0);
   const [order, setOrder] = useState(DEFAULT_ORDER);
+  // The players the table lists alone, picked over it, with the team they were picked in.
+  const [listing, setListing] = useState<{ team: string; list: ListedPlayers } | null>(null);
   // Whether a write is under way, or done and waiting for the squad to be read again.
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -265,7 +281,13 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
   // A team that is no longer there (the game changed) gives way to the first one.
   const team = teams?.[teamSlot] ?? teams?.[0];
   const slot = teams && team ? teams.indexOf(team) : 0;
-  const players = useMemo(() => (team ? sorted(team.players, order) : []), [team, order]);
+  const teamKey = team ? `${team.clubUid}:${team.index}` : "";
+  // Another team ends what was listed.
+  const listed = listing !== null && listing.team === teamKey ? listing.list : null;
+  const players = useMemo(() => {
+    const all = team ? sorted(team.players, order) : [];
+    return listed ? all.filter((player) => listed.uids.includes(player.uid)) : all;
+  }, [team, order, listed]);
   // What each of them was at the record the app compares with, where it keeps records of the career.
   const earlier = useEarlierAbilities(team?.players.map((player) => player.uid) ?? [], version);
   const shownResult =
@@ -520,11 +542,22 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
 
       {teams && team && (
         <>
-          <TeamSummary teams={teams} team={team} onTeam={setTeamSlot} />
+          <TeamSummary
+            teams={teams}
+            team={team}
+            onTeam={(next) => {
+              setTeamSlot(next);
+              setListing(null);
+            }}
+          />
 
-          {overview?.(team, (player, from) => {
-            opener.current = from;
-            setShown(player);
+          {overview?.(team, {
+            open: (player, from) => {
+              opener.current = from;
+              setShown(player);
+            },
+            listed,
+            onList: (list) => setListing(list && { team: teamKey, list }),
           })}
 
           <div className="squad-actions">
@@ -561,6 +594,19 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
             busy={busy}
             onUndo={(take) => void undo(slot, take)}
           />
+
+          {overview && (
+            <div className="squad-listed" aria-live="polite">
+              {listed && (
+                <>
+                  <p>{homeText.cards.listed(listed.title, players.length)}</p>
+                  <button type="button" onClick={() => setListing(null)}>
+                    {homeText.cards.showAll}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           <div className="squad-table-wrap">
             <table className="grid squad-grid" aria-label={text.tableLabel(teamLabel(team))}>
@@ -665,13 +711,23 @@ interface TeamSummaryProps {
   onTeam: (slot: number) => void;
 }
 
-/** The switch between the teams, and under it how many players the shown team lists and who its captains are. */
+/**
+ * The switch between the teams, and under it how many players the shown team lists, their average age, the average
+ * energy and morale of those who play for it, and who its captains are.
+ */
 function TeamSummary({ teams, team, onTeam }: TeamSummaryProps) {
   const ages = team.players.flatMap((player) => (player.age === null ? [] : [player.age]));
   const average = ages.length > 0 ? ages.reduce((sum, age) => sum + age, 0) / ages.length : null;
+  // Energy and morale are those of the players who play for the team.
+  const here = team.players.filter((player) => player.playsHere);
+  const mean = (value: (player: SquadPlayer) => number) =>
+    here.reduce((sum, player) => sum + value(player), 0) / here.length;
+  const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
   const summary = [
     text.players(team.players.length),
-    average !== null && text.averageAge(formatNumber(average, { minimumFractionDigits: 1, maximumFractionDigits: 1 })),
+    average !== null && text.averageAge(formatNumber(average, oneDecimal)),
+    here.length > 0 && text.averageEnergy(percentText(mean((player) => player.condition))),
+    here.length > 0 && text.averageMorale(formatNumber(mean((player) => player.morale), oneDecimal)),
   ]
     .filter(Boolean)
     .join(" · ");

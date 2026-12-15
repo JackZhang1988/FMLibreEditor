@@ -3032,6 +3032,8 @@ export const ptPT: Strings = {
     // Above the table
     players: (count: number) => (count === 1 ? "1 jogador" : `${format(count)} jogadores`),
     averageAge: (age: string) => `idade média ${age}`,
+    averageEnergy: (value: string) => `energia média ${value}`,
+    averageMorale: (value: string) => `moral média ${value}`,
     captains: (captain: string, viceCaptain: string) => `Capitão: ${captain} · Subcapitão: ${viceCaptain}`,
 
     // The actions on the whole team
@@ -3797,6 +3799,12 @@ export const ptPT: Strings = {
     failed: (reason: string) => `Não foi possível procurar o seu clube: ${reason}`,
     manager: (name: string) => `Treinador: ${name}`,
     following: "Um clube que acompanha",
+    nextMatch: (date: string) => `Próximo jogo: ${date}`,
+    atHome: "C",
+    away: "F",
+    atHomeTitle: "Em casa",
+    awayTitle: "Fora",
+    opponentTitle: "Abrir o perfil deste clube",
     clubsLabel: "Os seus clubes",
     openProfile: "Perfil do clube",
     openProfileTitle: "Abre este clube no separador Clubes: instalações, finanças, estádio e mais",
@@ -3816,8 +3824,9 @@ export const ptPT: Strings = {
       tiredHint: (below: string) => `Jogadores com energia abaixo de ${below}`,
       unrestHint: "Jogadores com quem alguns companheiros estão insatisfeitos",
       contractsHint: (months: number) => `Jogadores cujos contratos terminam nos próximos ${months} meses`,
-      none: "Nenhum",
       more: (count: number) => `e mais ${format(count)}`,
+      listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 jogador" : `${format(count)} jogadores`}`,
+      showAll: "Mostrar todos",
     },
   },
 

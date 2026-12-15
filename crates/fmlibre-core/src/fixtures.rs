@@ -68,6 +68,11 @@ impl Fixtures {
         self.days.get(&team)?.iter().copied().find(|&played| played > day)
     }
 
+    /// The first match the team at `team` plays on `day` or after it; `None` when the game has arranged it none.
+    pub fn next_match(&self, team: u64, day: FmDate) -> Option<&Match> {
+        self.matches.iter().find(|found| found.day >= day && (found.home == team || found.away == team))
+    }
+
     /// The days the team at `team` plays a match on, in order.
     pub fn days_of(&self, team: u64) -> impl Iterator<Item = FmDate> + '_ {
         self.days.get(&team).into_iter().flatten().copied()
@@ -221,6 +226,21 @@ mod tests {
         assert_eq!(fixtures.days_of(ARSENAL).count(), 3);
         // By day.
         assert_eq!(fixtures.matches()[0].day, day(7, 22));
+    }
+
+    #[test]
+    fn a_teams_next_match_is_its_first_on_or_after_the_day() {
+        let day = |month, day| FmDate { year: 2027, month, day };
+        let first = Match { home: 0x7b_0000_1000, away: ARSENAL, day: day(7, 22) };
+        let second = Match { home: ARSENAL, away: BRIGHTON, day: day(8, 14) };
+        let fixtures = Fixtures::new(vec![second, first]);
+        assert_eq!(fixtures.next_match(ARSENAL, day(7, 18)), Some(&first));
+        // Today's match counts.
+        assert_eq!(fixtures.next_match(ARSENAL, day(7, 22)), Some(&first));
+        assert_eq!(fixtures.next_match(ARSENAL, day(7, 23)), Some(&second));
+        assert_eq!(fixtures.next_match(BRIGHTON, day(7, 18)), Some(&second));
+        assert_eq!(fixtures.next_match(ARSENAL, day(8, 15)), None);
+        assert_eq!(fixtures.next_match(0x7b_0000_2000, day(7, 18)), None);
     }
 
     #[test]

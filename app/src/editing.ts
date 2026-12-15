@@ -36,6 +36,7 @@ import type {
   MassPreview,
   MassReport,
   MatchDay,
+  NextMatch,
   RecipeInfo,
   RecipePreview,
   MovePreview,
@@ -186,6 +187,12 @@ export const boostTeam = (club: number, team: number, on: boolean) =>
  * question on a day of the game reads all of the game's memory once, a second or two.
  */
 export const matchDay = (club: number, team: number) => call<MatchDay>("match_day", { club, team });
+
+/**
+ * The team's next match, on the game's day or after it, and its opponent; null when the game has arranged it none.
+ * Read as `matchDay` is.
+ */
+export const nextMatch = (club: number, team: number) => call<NextMatch | null>("next_match", { club, team });
 
 /**
  * Sets every attribute of the player `uid` to its best: 20, and 1 for injury proneness and dirtiness. The changes are

@@ -3019,6 +3019,8 @@ export const zhCN: Strings = {
     players: (count: number) => `${format(count)} 名球员`,
     /** `age` is written out already, with one decimal. */
     averageAge: (age: string) => `平均年龄 ${age}`,
+    averageEnergy: (value: string) => `平均体能 ${value}`,
+    averageMorale: (value: string) => `平均士气 ${value}`,
     /** `captain` and `viceCaptain` are names, or `profile.none` for nobody. */
     captains: (captain: string, viceCaptain: string) => `队长：${captain} · 副队长：${viceCaptain}`,
 
@@ -3956,6 +3958,12 @@ export const zhCN: Strings = {
     failed: (reason: string) => `无法查找你的俱乐部：${reason}`,
     manager: (name: string) => `主教练：${name}`,
     following: "你关注的俱乐部",
+    nextMatch: (date: string) => `下一场比赛：${date}`,
+    atHome: "主",
+    away: "客",
+    atHomeTitle: "主场",
+    awayTitle: "客场",
+    opponentTitle: "打开该俱乐部的资料",
     clubsLabel: "你的俱乐部",
     openProfile: "俱乐部档案",
     openProfileTitle: "在“俱乐部”标签页中打开此俱乐部：设施、财务、球场等",
@@ -3975,8 +3983,9 @@ export const zhCN: Strings = {
       tiredHint: (below: string) => `体能低于 ${below} 的球员`,
       unrestHint: "部分队友对其不满的球员",
       contractsHint: (months: number) => `合同将在 ${months} 个月内到期的球员`,
-      none: "无",
       more: (count: number) => `另有 ${format(count)} 人`,
+      listed: (title: string, count: number) => `${title}：${format(count)} 名球员`,
+      showAll: "显示全部",
     },
   },
 

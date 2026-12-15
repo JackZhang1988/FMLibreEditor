@@ -2838,6 +2838,14 @@ export const es: Strings = {
     },
     moreActions: "Más acciones",
     moreActionsTitle: "Las acciones sobre todo el equipo, una a una",
+    chooseButtons: "Elegir botones…",
+    chooseButtonsTitle: "Qué acciones son botones en la fila",
+    buttonsDialog: {
+      title: "Botones de la fila",
+      note: "Una acción marcada es un botón; las demás están en Más acciones.",
+      reset: "Restablecer",
+      close: "Cerrar",
+    },
     destroyDialog: {
       title: "¿Dejar el equipo por los suelos?",
       doesHeading: "Para cada jugador de la lista, también los cedidos",

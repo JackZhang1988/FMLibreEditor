@@ -5578,6 +5578,22 @@ button.destroy[aria-disabled="true"]:hover {
   border-top: 0;
 }
 
+/* A rule without a heading, such as over Choose buttons at the end of More actions. */
+.squad-menu-rule {
+  margin: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* The Choose buttons dialog: the team's actions, one check box a line. */
+.team-buttons-dialog {
+  width: min(360px, 100%);
+}
+
+.team-buttons-list {
+  display: grid;
+  gap: 2px;
+}
+
 /* A value of a template the player or club holds already: nothing is written, so it stays quiet. */
 .template-changes tr.same td {
   color: var(--muted);

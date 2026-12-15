@@ -2783,6 +2783,14 @@ export const tr: Strings = {
     },
     moreActions: "Diğer işlemler",
     moreActionsTitle: "Takımın tamamına yönelik işlemler, tek tek",
+    chooseButtons: "Düğmeleri seç…",
+    chooseButtonsTitle: "Sırada hangi işlemlerin düğme olacağını seç",
+    buttonsDialog: {
+      title: "İşlem düğmeleri",
+      note: "İşaretlediğin işlem düğme olur, diğerleri Diğer işlemler menüsünde kalır.",
+      reset: "Sıfırla",
+      close: "Kapat",
+    },
     destroyDialog: {
       title: "Takım en kötü hâline getirilsin mi?",
       doesHeading: "Listedeki her oyuncu için, kiralık gönderilenler de dahil",

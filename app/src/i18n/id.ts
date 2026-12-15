@@ -2707,6 +2707,14 @@ export const id: Strings = {
     },
     moreActions: "Tindakan lain",
     moreActionsTitle: "Tindakan untuk seluruh tim, satu per satu",
+    chooseButtons: "Pilih tombol…",
+    chooseButtonsTitle: "Tindakan mana yang menjadi tombol di baris",
+    buttonsDialog: {
+      title: "Tombol di baris",
+      note: "Tindakan yang dicentang menjadi tombol; sisanya ada di Tindakan lain.",
+      reset: "Atur ulang",
+      close: "Tutup",
+    },
     destroyDialog: {
       title: "Buat tim dalam kondisi terburuk?",
       doesHeading: "Untuk setiap pemain di daftar, termasuk yang sedang dipinjamkan",

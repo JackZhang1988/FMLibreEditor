@@ -2717,6 +2717,14 @@ export const ja: Strings = {
     },
     moreActions: "その他の操作",
     moreActionsTitle: "チーム全体への操作を1つずつ",
+    chooseButtons: "ボタンを選ぶ…",
+    chooseButtonsTitle: "列にボタンとして置く操作を選ぶ",
+    buttonsDialog: {
+      title: "列のボタン",
+      note: "チェックした操作はボタンになり、それ以外は「その他の操作」に入ります。",
+      reset: "リセット",
+      close: "閉じる",
+    },
     destroyDialog: {
       title: "チームを最悪の状態にしますか？",
       doesHeading: "一覧のすべての選手（ローン移籍中の選手も含む）が対象です",

@@ -2912,6 +2912,14 @@ export const de: Strings = {
     },
     moreActions: "Weitere Aktionen",
     moreActionsTitle: "Die Aktionen für die ganze Mannschaft, einzeln",
+    chooseButtons: "Schaltflächen wählen…",
+    chooseButtonsTitle: "Wählen, welche Aktionen als Schaltflächen in der Reihe stehen",
+    buttonsDialog: {
+      title: "Schaltflächen in der Reihe",
+      note: "Eine angehakte Aktion ist eine Schaltfläche, die übrigen stehen unter Weitere Aktionen.",
+      reset: "Zurücksetzen",
+      close: "Schließen",
+    },
     destroyDialog: {
       title: "Mannschaft in Tiefstform bringen?",
       doesHeading: "Für jeden Spieler der Liste, auch die verliehenen",

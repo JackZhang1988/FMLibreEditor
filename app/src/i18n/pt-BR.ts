@@ -3102,6 +3102,14 @@ export const ptBR: Strings = {
     },
     moreActions: "Mais ações",
     moreActionsTitle: "As ações sobre o time todo, uma de cada vez",
+    chooseButtons: "Escolher botões…",
+    chooseButtonsTitle: "Quais ações ficam como botões na linha",
+    buttonsDialog: {
+      title: "Botões da linha",
+      note: "Uma ação marcada é um botão; as outras ficam em Mais ações.",
+      reset: "Redefinir",
+      close: "Fechar",
+    },
     destroyDialog: {
       title: "Destruir este time?",
       doesHeading: "Para todos os jogadores da lista, inclusive os emprestados",

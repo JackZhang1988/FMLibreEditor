@@ -2750,6 +2750,14 @@ export const ko: Strings = {
     },
     moreActions: "다른 작업",
     moreActionsTitle: "팀 전체 작업을 하나씩",
+    chooseButtons: "버튼 선택…",
+    chooseButtonsTitle: "줄에 버튼으로 둘 작업 선택",
+    buttonsDialog: {
+      title: "줄의 버튼",
+      note: "체크한 작업은 버튼이 되고, 나머지는 다른 작업에 있습니다.",
+      reset: "초기화",
+      close: "닫기",
+    },
     destroyDialog: {
       title: "팀을 최악의 상태로 만들까요?",
       doesHeading: "목록의 모든 선수 대상(임대를 떠난 선수 포함)",

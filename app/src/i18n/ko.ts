@@ -260,6 +260,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "이 교체 규칙은 선택할 수 없습니다.",
   "subs.noSettings": () => "이 대회에는 교체 설정이 있는 시작된 단계가 없습니다.",
   "team.nobodyInjured": () => "이 팀에는 부상 선수가 없습니다.",
+  "development.targetDate": () => "게임 날짜 이후의 날짜를 고르세요.",
+  "development.targetLow": (p) =>
+    p.ability ? `현재 능력이 이미 ${p.ability}입니다. 더 높은 값을 고르세요.` : "현재 능력이 이미 그만큼입니다.",
+  "development.targetHigh": (p) =>
+    p.potential ? `잠재력(${p.potential})보다 높습니다.` : "잠재력보다 높습니다.",
+  "development.targetFast": () => "월 +20보다 빠른 속도가 필요합니다. 더 늦은 날짜나 더 낮은 목표를 고르세요.",
   "team.noCohesion": () => "이 팀의 결속력을 읽을 수 없습니다. 이 게임 버전에서 아직 확인되지 않았거나, 구단에 대한 결속력 항목이 있는 선수가 없습니다.",
   "boost.noDate": () =>
     "게임 날짜를 읽을 수 없어 경기일이 언제 끝나는지 알 수 없습니다.",
@@ -3481,6 +3487,9 @@ export const ko: Strings = {
     valueTitle: "가치",
     attributesTitle: "변한 능력치",
     noAttributeChanges: (date: string) => `${date} 이후 변한 능력치가 없습니다.`,
+    gameGave: "게임",
+    editorGave: "에디터",
+    shares: (game: string, editor: string) => `게임 ${game} · 에디터 ${editor}`,
     emptyTitle: "아직 비교할 기록이 없습니다",
     emptyText:
       "앱이 열려 있는 동안 게임 시간으로 일주일에 한 번 모든 선수의 능력, 가치, 능력치를 기록합니다. 앱을 연 채로 게임을 진행하면 이 선수의 성장이 여기에 표시됩니다.",
@@ -3493,19 +3502,25 @@ export const ko: Strings = {
   development: {
     label: "성장 속도",
     normal: "보통",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `월 +${amount}`,
     mixed: "혼합",
-    title: "게임이 올려 주는 현재 능력 상승분이 앱이 켜져 있는 동안 PA까지 이 배수로 적용됩니다",
+    title: "앱이 켜져 있는 동안 매달 최소 이만큼 현재 능력이 오릅니다(PA까지)",
     info: {
       label: "성장 속도는 어떻게 작동하나요?",
-      note:
-        "게임이 선수의 현재 능력을 올리면 앱이 그 상승분에 속도를 곱해 잠재력까지 반영합니다. 게임은 다음 성장 단계(월 1회 정도)에 능력치로 나눕니다. 앱이 켜져 있고 연결된 동안만 작동하며, 이 세이브에 대해 기억됩니다.",
+      note: "매달 최소 이만큼 현재 능력이 오릅니다. 게임이 올려 준 만큼도 여기에 포함됩니다. 잠재력에서 멈춥니다.",
     },
-    set: (count, speed) => `${playerCount(count)}의 성장 속도를 ×${speed}로 설정했습니다`,
+    set: (count, amount) => `${playerCount(count)}의 성장을 월 +${amount}로 설정했습니다`,
     normalAgain: (count) => `${playerCount(count)}의 성장을 보통으로 되돌렸습니다`,
-    tagTitle: (speed) => `앱이 켜져 있는 동안 ${speed}배 빠르게 성장합니다`,
+    tagTitle: (amount) => `앱이 켜져 있는 동안 매달 최소 ${amount}만큼 현재 능력이 오릅니다`,
     nationLabel: "소속 선수 성장 속도",
     nationTitle: (count) => `게임 속 이 국가의 ${playerCount(count)}에게 적용(소속팀 무관)`,
+    target: {
+      label: "목표",
+      ability: "도달할 현재 능력",
+      date: "도달할 날짜",
+      set: "설정",
+      title: "이 날짜까지 이 현재 능력에 도달하는 속도를 설정합니다",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

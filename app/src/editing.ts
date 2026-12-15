@@ -95,21 +95,29 @@ export const freezeAttributes = (uid: number, frozen: boolean) => call<number[]>
 /** The players whose attributes are frozen: while the app is connected, they do not get worse. */
 export const frozenPlayers = () => call<number[]>("frozen_players");
 
-/** The development speed of each of the players `uids` that the app speeds up, by UID; the others develop at the game's pace. */
+/**
+ * The development pace of each of the players `uids` that the app paces, by UID, in hundredths of a point of current
+ * ability a month; the others develop at the game's pace.
+ */
 export const developmentSpeeds = (uids: number[]) => call<Record<string, number>>("development_speeds", { uids });
 
 /**
- * Gives the players `uids` the development speed `speed` (1: the game's own pace): while the app is connected, each
- * rise of current ability the game gives them counts that many times, up to their potential. How many have it now.
+ * Gives the players `uids` the development pace `speed`, in hundredths of a point a month (0: the game's own pace):
+ * while the app is connected, each has at least as much current ability as a line rising by it says, up to his
+ * potential; what the game gives counts towards it. How many have it now.
  */
 export const setDevelopmentSpeed = (uids: number[], speed: number) =>
   call<number>("set_development_speed", { uids, speed });
+
+/** Paces the player `uid` so that he has `ability` current ability on the day `by`; the pace it set. */
+export const setDevelopmentTarget = (uid: number, ability: number, by: FmDate) =>
+  call<number>("set_development_target", { uid, ability, by });
 
 /** How the players of the nation `nation` (its UID) develop, the women's or the men's. */
 export const nationDevelopment = (nation: number, women: boolean) =>
   call<NationDevelopment>("nation_development", { nation, women });
 
-/** Gives every player of the nation `nation`, the women's or the men's, the development speed `speed`. */
+/** Gives every player of the nation `nation`, the women's or the men's, the development pace `speed` (see above). */
 export const setNationDevelopmentSpeed = (nation: number, women: boolean, speed: number) =>
   call<number>("set_nation_development_speed", { nation, women, speed });
 

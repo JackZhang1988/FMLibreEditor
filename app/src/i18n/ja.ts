@@ -115,6 +115,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "この交代ルールは選択できません。",
   "subs.noSettings": () => "この大会には交代設定のある開始済みステージがありません。",
   "team.nobodyInjured": () => "このチームに負傷者はいません。",
+  "development.targetDate": () => "ゲームの日付より後の日付を選んでください。",
+  "development.targetLow": (p) =>
+    p.ability ? `現在能力はすでに${p.ability}です。もっと高い値を選んでください。` : "現在能力はすでにその値です。",
+  "development.targetHigh": (p) =>
+    p.potential ? `潜在能力（${p.potential}）を超えています。` : "潜在能力を超えています。",
+  "development.targetFast": () => "月+20を超える速度が必要です。もっと後の日付か低い目標を選んでください。",
   "team.noCohesion": () => "エディターはこのチームの連携を読み取れません：このバージョンのゲームで未確認か、どの選手にもクラブとの連携の記録がありません。",
   "boost.noDate": () =>
     "ゲーム内の日付を読み取れないため、試合日がいつ終わるか判断できません。",
@@ -3446,6 +3452,9 @@ export const ja: Strings = {
     valueTitle: "市場価値",
     attributesTitle: "変化した能力値",
     noAttributeChanges: (date: string) => `${date}以降、変化した能力値はありません。`,
+    gameGave: "ゲーム",
+    editorGave: "エディター",
+    shares: (game: string, editor: string) => `ゲーム ${game} · エディター ${editor}`,
     emptyTitle: "比較できる記録がまだありません",
     emptyText:
       "アプリを開いている間、ゲーム内時間で週に1回、全選手の能力、市場価値、能力値を記録します。アプリを開いたままゲームを進めると、この選手の成長がここに表示されます。",
@@ -3458,19 +3467,25 @@ export const ja: Strings = {
   development: {
     label: "成長速度",
     normal: "通常",
-    times: (speed: number) => `×${speed}`,
+    perMonth: (amount: string) => `月+${amount}`,
     mixed: "混在",
-    title: "ゲームが上げる現在能力の上昇分をPAまで何倍かにします（アプリ起動中のみ）",
+    title: "アプリ起動中、毎月最低この分だけ現在能力が上がります（PAまで）",
     info: {
       label: "成長速度はどのように働きますか？",
-      note:
-        "ゲームが選手の現在能力を上げると、アプリはその上昇分を速度倍にし、潜在能力まで反映します。ゲームは次の成長ステップ（月に1回ほど）で能力値に振り分けます。アプリが起動して接続されている間だけ働き、このセーブについて記憶されます。",
+      note: "毎月最低この分だけ現在能力が上がります。ゲームが上げた分もこれに含まれます。潜在能力で止まります。",
     },
-    set: (count: number, speed: number) => `${playerCount(count)}の成長速度を×${speed}にしました`,
+    set: (count: number, amount: string) => `${playerCount(count)}の成長を月+${amount}にしました`,
     normalAgain: (count: number) => `${playerCount(count)}の成長を通常に戻しました`,
-    tagTitle: (speed: number) => `アプリ起動中は${speed}倍の速さで成長します`,
+    tagTitle: (amount: string) => `アプリ起動中は毎月最低${amount}だけ現在能力が上がります`,
     nationLabel: "所属選手の成長速度",
     nationTitle: (count: number) => `ゲーム内のこの国の${playerCount(count)}が対象（所属先は問いません）`,
+    target: {
+      label: "目標",
+      ability: "目指す現在能力",
+      date: "達成する日付",
+      set: "設定",
+      title: "この日付までにこの現在能力に届く速度を設定します",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

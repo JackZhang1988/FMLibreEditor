@@ -260,6 +260,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Questa regola sulle sostituzioni non è selezionabile.",
   "subs.noSettings": () => "Nessuna fase iniziata della competizione prevede regole sulle sostituzioni.",
   "team.nobodyInjured": () => "Nessuno in questa squadra è infortunato.",
+  "development.targetDate": () => "Scegli una data successiva a quella del gioco.",
+  "development.targetLow": (p) =>
+    p.ability ? `Ha già ${p.ability} di abilità attuale: scegli di più.` : "Ha già questa abilità attuale.",
+  "development.targetHigh": (p) =>
+    p.potential ? `È sopra il suo potenziale di ${p.potential}.` : "È sopra il suo potenziale.",
+  "development.targetFast": () => "Servirebbe più di +20 al mese: scegli una data più lontana o un obiettivo più basso.",
   "team.noCohesion": () =>
     "L'editor non riesce a leggere l'affiatamento di questa squadra: questa versione del gioco non è stata verificata, oppure nessuno dei suoi giocatori ha affiatamento con la società.",
   "boost.noDate": () =>
@@ -3609,6 +3615,9 @@ export const it: Strings = {
     valueTitle: "Valore",
     attributesTitle: "Attributi cambiati",
     noAttributeChanges: (date: string) => `Nessun attributo è cambiato dal ${date}.`,
+    gameGave: "Gioco",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Gioco ${game} · editor ${editor}`,
     emptyTitle: "Ancora niente con cui confrontare",
     emptyText:
       "Finché l'app è aperta, annota abilità, valore e attributi di tutti i giocatori una volta alla settimana del gioco. Continua a giocare con l'app aperta e qui vedrai come si sviluppa questo giocatore.",
@@ -3621,21 +3630,25 @@ export const it: Strings = {
   development: {
     label: "Ritmo di sviluppo",
     normal: "Normale",
-    times: (speed) => `×${speed}`,
+    perMonth: (amount) => `+${amount} al mese`,
     mixed: "Misto",
-    title: "Ogni aumento di AA dato dal gioco conta altrettante volte, fino ad AP, con l'app aperta",
+    title: "L'abilità attuale che guadagna almeno ogni mese, fino ad AP, con l'app aperta",
     info: {
       label: "Come funziona il ritmo di sviluppo?",
-      note:
-        "Quando il gioco aumenta l'abilità attuale di un giocatore, l'app moltiplica l'aumento per il ritmo, fino al " +
-        "suo potenziale. Il gioco lo distribuisce sui suoi attributi al successivo passo di sviluppo, circa una volta " +
-        "al mese. Funziona con l'app aperta e collegata e viene ricordato per questo salvataggio.",
+      note: "Guadagna almeno questa abilità attuale al mese; quello che dà il gioco conta. Si ferma al suo potenziale.",
     },
-    set: (count, speed) => `Ritmo di sviluppo ×${speed} per ${playerCount(count)}`,
+    set: (count, amount) => `Sviluppo +${amount} al mese per ${playerCount(count)}`,
     normalAgain: (count) => `Sviluppo normale per ${playerCount(count)}`,
-    tagTitle: (speed) => `Si sviluppa ${speed} volte più in fretta con l'app aperta`,
+    tagTitle: (amount) => `Guadagna almeno ${amount} di abilità attuale al mese con l'app aperta`,
     nationLabel: "Ritmo di sviluppo dei suoi giocatori",
     nationTitle: (count) => `Riguarda ${playerCount(count)} della nazione nel gioco, ovunque giochino`,
+    target: {
+      label: "Obiettivo",
+      ability: "Abilità attuale da raggiungere",
+      date: "Data entro cui raggiungerla",
+      set: "Imposta",
+      title: "Imposta il ritmo che lo porta a questa abilità attuale entro questa data",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

@@ -14,6 +14,7 @@ import {
   CURRENT_ABILITY,
   dayOf,
   DEFAULT_RANGE,
+  givenOf,
   POTENTIAL_ABILITY,
   rangesOf,
   referenceOf,
@@ -124,7 +125,12 @@ export function ProgressTab({ uid, loaded, panel }: ProgressTabProps) {
 
   return (
     <div className="progress-tab" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
-      <PlayerDevelopmentSpeed uid={uid} reread={loaded} />
+      <PlayerDevelopmentSpeed
+        uid={uid}
+        reread={loaded}
+        today={progress?.dates[progress.dates.length - 1] ?? null}
+        potential={progress?.series[POTENTIAL_ABILITY]?.slice(-1)[0] ?? null}
+      />
       {!loaded && (
         <p className="profile-status" role="status">
           {text.loading}
@@ -165,6 +171,12 @@ function ProgressBody({ progress, range, onRange }: ProgressBodyProps) {
   // A potential below zero is a range the game has yet to settle, not a number to draw.
   const potential = series(POTENTIAL_ABILITY)?.map((value) => (value !== null && value > 0 ? value : null));
   const value = series(VALUE);
+  // A paced player: under his current ability, what the game gave him, and how much of the period's rise each gave.
+  const given = givenOf(progress)?.slice(reference);
+  const game = given && current?.map((ca, at) => (ca === null ? null : ca - given[at]));
+  const known = current?.filter((ca): ca is number => ca !== null) ?? [];
+  const rise = known.length > 1 ? known[known.length - 1] - known[0] : 0;
+  const editorShare = given ? given[given.length - 1] - given[0] : 0;
   const changes = [...attributeChanges(progress, reference)].sort(
     ([a, one], [b, other]) =>
       Math.abs(other.to - other.from) - Math.abs(one.to - one.from) || labelOf(a).localeCompare(labelOf(b)),
@@ -196,11 +208,14 @@ function ProgressBody({ progress, range, onRange }: ProgressBodyProps) {
               ...(potential?.some((point) => point !== null)
                 ? [{ key: "potential", label: profileText.potentialAbility, values: potential }]
                 : []),
+              ...(game ? [{ key: "game", label: text.gameGave, values: game }] : []),
             ]}
+            band={game ? { lower: game, upper: current, label: text.editorGave } : undefined}
             shown={String}
             whole
             most={200}
           />
+          {game && <p className="progress-shares">{text.shares(share(rise - editorShare), share(editorShare))}</p>}
         </section>
       )}
 
@@ -251,6 +266,9 @@ function ProgressBody({ progress, range, onRange }: ProgressBodyProps) {
   );
 }
 
+/** A share of a rise as a signed number: "+3", "+0", "−1". */
+const share = (delta: number) => (delta === 0 ? "+0" : signed(delta));
+
 /** An attribute's name, or its key where the language has none. */
 const labelOf = (key: string) => ATTRIBUTE_LABELS[key as AttributeKey] ?? key;
 
@@ -271,6 +289,9 @@ interface LineChartProps {
   whole?: boolean;
   /** The most a value can be: the scale does not run past it. */
   most?: number;
+  /** A band filled between two of the lines, with its name in the legend: what the app gave, between what the game
+   * gave and his current ability. */
+  band?: { lower: (number | null)[]; upper: (number | null)[]; label: string };
 }
 
 /** The drawing's size in its own units; it scales with the panel. */
@@ -284,7 +305,7 @@ const DOTS_UP_TO = 40;
  * little past the least and the most, so that a line that does not move sits in the middle. Under it, each line's
  * name with its first and last value, which is also what a screen reader is told.
  */
-function LineChart({ title, dates, lines, shown, whole, most: ceiling = Infinity }: LineChartProps) {
+function LineChart({ title, dates, lines, shown, whole, most: ceiling = Infinity, band }: LineChartProps) {
   const numbers = lines.flatMap((line) => line.values.filter((value): value is number => value !== null));
   if (numbers.length === 0 || dates.length < 2) {
     return null;
@@ -303,6 +324,17 @@ function LineChart({ title, dates, lines, shown, whole, most: ceiling = Infinity
     return { ...line, from: known[0], to: known[known.length - 1] };
   });
   const summary = ends.map((line) => `${line.label}: ${shown(line.from)} → ${shown(line.to)}`).join("; ");
+  // The band runs along the dates both its lines have, along the upper line and back along the lower.
+  const both = band
+    ? dates.flatMap((date, at) => {
+        const [lower, upper] = [band.lower[at], band.upper[at]];
+        return lower === null || upper === null ? [] : [{ date, lower, upper }];
+      })
+    : [];
+  const bandPoints = [
+    ...both.map((point) => `${x(point.date).toFixed(1)},${y(point.upper).toFixed(1)}`),
+    ...[...both].reverse().map((point) => `${x(point.date).toFixed(1)},${y(point.lower).toFixed(1)}`),
+  ].join(" ");
 
   return (
     <figure className="progress-chart">
@@ -327,6 +359,7 @@ function LineChart({ title, dates, lines, shown, whole, most: ceiling = Infinity
             {formatDate(dates[dates.length - 1])}
           </text>
         </g>
+        {both.length > 1 && <polygon className="progress-band" points={bandPoints} />}
         {lines.map((line) => {
           const points = line.values.flatMap((value, at) => (value === null ? [] : [{ value, date: dates[at] }]));
           return (
@@ -352,6 +385,12 @@ function LineChart({ title, dates, lines, shown, whole, most: ceiling = Infinity
             </span>
           </span>
         ))}
+        {both.length > 1 && band && (
+          <span className="progress-key editor">
+            <span className="progress-swatch" aria-hidden="true" />
+            {band.label}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

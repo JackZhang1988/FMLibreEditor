@@ -125,6 +125,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "This substitution rule cannot be selected.",
   "subs.noSettings": () => "This competition has no started stage with substitution settings.",
   "team.nobodyInjured": () => "Nobody in this team is injured.",
+  "development.targetDate": () => "Pick a date after the game's date.",
+  "development.targetLow": (p) =>
+    p.ability ? `He has ${p.ability} current ability already: pick more.` : "He has that much current ability already.",
+  "development.targetHigh": (p) =>
+    p.potential ? `That is above his potential of ${p.potential}.` : "That is above his potential.",
+  "development.targetFast": () => "That needs more than +20 a month: pick a later date or a lower target.",
   "team.noCohesion": () =>
     "The editor cannot read this team's cohesion: this version of the game has not been checked for it, or none of its players has an entry for the club.",
   "boost.noDate": () =>
@@ -4158,6 +4164,11 @@ export const en = {
     valueTitle: "Value",
     attributesTitle: "Attributes that changed",
     noAttributeChanges: (date: string) => `No attribute has changed since ${date}.`,
+    /** A paced player's chart: the quiet line of what the game gave, the band of what the app added, and how much of
+     * the period's rise each gave ("+3", "+22"). */
+    gameGave: "Game",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Game ${game} · editor ${editor}`,
     /** With no record before today's: how the records come about. */
     emptyTitle: "Nothing to compare with yet",
     emptyText:
@@ -4169,35 +4180,41 @@ export const en = {
   },
 
   /**
-   * Development speed (`DevelopmentSpeed`): while the app is connected, each rise of current ability the game gives a
-   * player counts that many times, up to his potential. Set in the Development tab, a squad and a national team.
+   * Development speed (`DevelopmentSpeed`): while the app is connected, a player gains at least a pace of current
+   * ability a month, up to his potential; what the game gives counts towards it. Set in the Development tab, a squad
+   * and a national team.
    */
   development: {
     /** The label of the select. */
     label: "Development speed",
-    /** The game's own pace, and a speed. */
+    /** The game's own pace, and a pace: `amount` is points a month, written out ("2", "1.5"). */
     normal: "Normal",
-    times: (speed: number) => `×${speed}`,
-    /** The select over a team whose players have different speeds. */
+    perMonth: (amount: string) => `+${amount} a month`,
+    /** The select over a team whose players have different paces. */
     mixed: "Mixed",
     /** Hover text of the select. */
-    title: "Each rise of current ability the game gives counts this many times, up to PA, while the app is open",
+    title: "The least current ability he gains a month, up to PA, while the app is open",
     /** The (i) after the select. */
     info: {
       label: "How does development speed work?",
-      note:
-        "When the game raises a player's current ability, the app multiplies the rise by the speed, up to his " +
-        "potential. The game spreads it over his attributes at his next development step, about once a month. It " +
-        "works while the app is open and connected, and is remembered for this save.",
+      note: "He gains at least this much current ability a month; what the game gives counts towards it. It stops at his potential.",
     },
     /** In a squad's result line: what the select did, to `count` players. */
-    set: (count: number, speed: number) => `Development speed ×${speed} for ${playerCount(count)}`,
+    set: (count: number, amount: string) => `Development +${amount} a month for ${playerCount(count)}`,
     normalAgain: (count: number) => `Normal development for ${playerCount(count)}`,
-    /** Hover text of the tag after a sped-up player's name in a squad. */
-    tagTitle: (speed: number) => `Develops ${speed} times as fast while the app is open`,
+    /** Hover text of the tag after a paced player's name in a squad. */
+    tagTitle: (amount: string) => `Gains at least ${amount} current ability a month while the app is open`,
     /** A national team's profile: the select covers every player of the nation, men or women as the team. */
     nationLabel: "Its players' development speed",
     nationTitle: (count: number) => `Covers the nation's ${playerCount(count)} in the game, wherever they play`,
+    /** The target after the select in the Development tab: a current ability, a date, and the button. */
+    target: {
+      label: "Target",
+      ability: "Current ability to reach",
+      date: "Date to reach it by",
+      set: "Set",
+      title: "Set the pace that takes him to this current ability by this date",
+    },
   },
 
   /**

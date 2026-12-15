@@ -112,6 +112,12 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Aturan pergantian ini tidak dapat dipilih.",
   "subs.noSettings": () => "Belum ada fase yang dimulai dengan pengaturan pergantian untuk kompetisi ini.",
   "team.nobodyInjured": () => "Tidak ada yang cedera di tim ini.",
+  "development.targetDate": () => "Pilih tanggal setelah tanggal game.",
+  "development.targetLow": (p) =>
+    p.ability ? `Ia sudah punya ${p.ability} kemampuan saat ini: pilih lebih tinggi.` : "Ia sudah punya kemampuan saat ini sebanyak itu.",
+  "development.targetHigh": (p) =>
+    p.potential ? `Itu di atas potensinya, ${p.potential}.` : "Itu di atas potensinya.",
+  "development.targetFast": () => "Itu butuh lebih dari +20 per bulan: pilih tanggal lebih lambat atau target lebih rendah.",
   "team.noCohesion": () =>
     "Editor tidak dapat membaca kekompakan tim ini: versi game ini belum diperiksa untuk itu, atau tidak ada " +
     "pemainnya yang memiliki kekompakan dengan klub.",
@@ -3428,6 +3434,9 @@ export const id: Strings = {
     valueTitle: "Nilai",
     attributesTitle: "Atribut yang berubah",
     noAttributeChanges: (date: string) => `Tidak ada atribut yang berubah sejak ${date}.`,
+    gameGave: "Game",
+    editorGave: "Editor",
+    shares: (game: string, editor: string) => `Game ${game} · editor ${editor}`,
     emptyTitle: "Belum ada yang bisa dibandingkan",
     emptyText:
       "Selama aplikasi terbuka, aplikasi mencatat kemampuan, nilai, dan atribut semua pemain sekali seminggu waktu permainan. Lanjutkan bermain dengan aplikasi tetap terbuka, dan perkembangan pemain ini akan tampil di sini.",
@@ -3440,21 +3449,25 @@ export const id: Strings = {
   development: {
     label: "Kecepatan perkembangan",
     normal: "Normal",
-    times: (speed: number) => `×${speed}`,
+    perMonth: (amount: string) => `+${amount} per bulan`,
     mixed: "Campuran",
-    title: "Setiap kenaikan CA dari game dihitung sekian kali, hingga PA, selama aplikasi terbuka",
+    title: "CA minimal yang ia dapat tiap bulan, hingga PA, selama aplikasi terbuka",
     info: {
       label: "Bagaimana kecepatan perkembangan bekerja?",
-      note:
-        "Saat game menaikkan kemampuan saat ini seorang pemain, aplikasi mengalikan kenaikan itu dengan kecepatan, " +
-        "hingga potensinya. Game membaginya ke atribut pada langkah perkembangan berikutnya, sekitar sebulan sekali. " +
-        "Ini bekerja selama aplikasi terbuka dan terhubung, dan diingat untuk save ini.",
+      note: "Ia mendapat setidaknya sebanyak ini kemampuan saat ini per bulan; yang diberikan game ikut dihitung. Berhenti di potensinya.",
     },
-    set: (count: number, speed: number) => `Kecepatan perkembangan ×${speed} untuk ${playerCount(count)}`,
+    set: (count: number, amount: string) => `Perkembangan +${amount} per bulan untuk ${playerCount(count)}`,
     normalAgain: (count: number) => `Perkembangan normal untuk ${playerCount(count)}`,
-    tagTitle: (speed: number) => `Berkembang ${speed} kali lebih cepat selama aplikasi terbuka`,
+    tagTitle: (amount: string) => `Mendapat setidaknya ${amount} kemampuan saat ini per bulan selama aplikasi terbuka`,
     nationLabel: "Kecepatan perkembangan pemainnya",
     nationTitle: (count: number) => `Mencakup ${playerCount(count)} negara ini di game, di mana pun mereka bermain`,
+    target: {
+      label: "Target",
+      ability: "Kemampuan saat ini yang dituju",
+      date: "Tanggal mencapainya",
+      set: "Atur",
+      title: "Atur kecepatan yang membawanya ke kemampuan saat ini ini pada tanggal ini",
+    },
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */

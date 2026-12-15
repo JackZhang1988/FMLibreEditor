@@ -5500,6 +5500,38 @@ button.destroy[aria-disabled="true"]:hover {
   min-width: min(340px, 85vw);
 }
 
+/* The target after it in a player's Development tab: a current ability, a date and Set, on one small line. */
+.development-target {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.development-target input {
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+}
+
+.development-target input[type="number"] {
+  width: 64px;
+}
+
+.development-target button {
+  min-height: 26px;
+  padding: 2px 10px;
+}
+
 /* The box that freezes a player's energy and sharpness, under them in the Medical group, and what it does while on. */
 .fitness-freeze {
   margin: 2px 0 10px;
@@ -8884,6 +8916,37 @@ kbd {
 
 .progress-line.potential polyline {
   stroke-dasharray: 5 4;
+}
+
+/* What the game gave, under the current ability of a paced player: a quiet line; the editor's share is the band
+   between the two. */
+.progress-line.game,
+.progress-key.game {
+  --line: var(--muted);
+}
+
+.progress-line.game polyline {
+  stroke-width: 1.5;
+}
+
+.progress-band {
+  fill: var(--accent-text);
+  opacity: 0.14;
+}
+
+.progress-key.editor .progress-swatch {
+  height: 10px;
+  border-top: 0;
+  background: var(--accent-text);
+  opacity: 0.3;
+}
+
+.progress-shares {
+  margin: 4px 0 0;
+  padding-left: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-chart figcaption {

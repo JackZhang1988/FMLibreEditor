@@ -9,7 +9,7 @@ import { Ability } from "./Ability";
 import { BatchTraitsDialog } from "./BatchTraitsDialog";
 import { CaptainMenu } from "./CaptainMenu";
 import { DestroyDialog } from "./DestroyDialog";
-import { DevelopmentSpeedSelect } from "./DevelopmentSpeed";
+import { DevelopmentSpeedSelect, paceAmount, paceTag } from "./DevelopmentSpeed";
 import {
   batchTraitsTeam,
   boostTeam,
@@ -434,13 +434,13 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
       };
     });
 
-  // A development speed writes nothing now either: the squad is read again for its rows to say so.
-  const develop = (target: ClubTeam, speed: number) =>
+  // A development pace writes nothing now either: the squad is read again for its rows to say so.
+  const develop = (target: ClubTeam, pace: number) =>
     write(slot, async () => {
-      const count = await setDevelopmentSpeed(target.players.map((player) => player.uid), speed);
+      const count = await setDevelopmentSpeed(target.players.map((player) => player.uid), pace);
       return {
         team: slot,
-        message: speed === 1 ? developmentText.normalAgain(count) : developmentText.set(count, speed),
+        message: pace === 0 ? developmentText.normalAgain(count) : developmentText.set(count, paceAmount(pace)),
         failed: false,
         problems: [],
         undo: null,
@@ -827,8 +827,8 @@ interface TeamFreezesProps {
   onFreeze: (kind: FreezeKind, on: boolean) => void;
   /** Boosts the team for the match of the day, or puts its boosted players back now. */
   onBoost: (on: boolean) => void;
-  /** Gives every player of the team a development speed, 1 for the game's own pace. */
-  onDevelopment: (speed: number) => void;
+  /** Gives every player of the team a development pace, 0 for the game's own. */
+  onDevelopment: (pace: number) => void;
   /** Read again when it changes: after a write, or once the game was read again. */
   version: number;
 }
@@ -950,10 +950,10 @@ function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelopment, v
   );
 }
 
-/** The development speed the players of `team` share, 1 for the game's own pace; null while theirs differ. */
+/** The development pace the players of `team` share, 0 for the game's own; null while theirs differ. */
 function teamSpeed(team: ClubTeam): number | null {
-  const speeds = new Set(team.players.map((player) => player.developmentSpeed ?? 1));
-  return speeds.size === 1 ? [...speeds][0] : speeds.size === 0 ? 1 : null;
+  const paces = new Set(team.players.map((player) => player.developmentSpeed ?? 0));
+  return paces.size === 1 ? [...paces][0] : paces.size === 0 ? 0 : null;
 }
 
 interface FreezeBoxProps {
@@ -1201,8 +1201,8 @@ function Tags({ player }: { player: SquadPlayer }) {
         </span>
       )}
       {player.developmentSpeed !== null && (
-        <span className="tag frozen" title={developmentText.tagTitle(player.developmentSpeed)}>
-          {developmentText.times(player.developmentSpeed)}
+        <span className="tag frozen" title={developmentText.tagTitle(paceAmount(player.developmentSpeed))}>
+          {paceTag(player.developmentSpeed)}
         </span>
       )}
     </>

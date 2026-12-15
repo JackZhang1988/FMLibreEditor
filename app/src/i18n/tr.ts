@@ -101,7 +101,7 @@ const UNSUPPORTED: Partial<Record<string, string>> = {
   "the in-game date is not known": "oyun içi tarih bilinmiyor",
 };
 
-const reload = "verileri yeniden okuyup tekrar deneyin";
+const reload = "verileri yeniden okuyup tekrar dene";
 
 /** The departments of a club's staff, as `staff.noRoom` names them. */
 const STAFF_DEPARTMENTS: Partial<Record<string, string>> = {
@@ -166,7 +166,7 @@ const errors: ErrorTexts = {
   "move.freeAgent": () => "Oyuncu serbest: ayrılacağı ya da takas edileceği bir kulübü yok.",
   "move.sameClub": () => "Oyuncu zaten bu kulüpte.",
   "move.onLoan": () =>
-    "Oyuncu kiralık: önce profilindeki Kiralık bölümünden geri çağırın ya da kiralığı kalıcı yapın.",
+    "Oyuncu kiralık: önce profilindeki Kiralık bölümünden geri çağır ya da kiralığı kalıcı yap.",
   "move.notOnLoan": () => "Oyuncu kiralık değil.",
   "move.playerCoach": () => "Oyuncu-antrenörler taşınamıyor: aynı zamanda personel olarak da çalışıyorlar.",
   "move.unusualContract": () => "Oyuncunun sözleşmesi olağan bir oyuncu sözleşmesi değil.",
@@ -180,7 +180,7 @@ const errors: ErrorTexts = {
   "sign.noPool": () =>
     "Düzenleyici, oyunun bu sürümünde sözleşmeleri nerede tuttuğunu bulamıyor; bu yüzden serbest oyuncuya sözleşme veremiyor.",
   "sign.poolFull": () =>
-    "Oyunun başka bir sözleşmeye yeri yok; yer, oyun günler geçtikçe kendi sözleşmelerini yaptıkça açılır. Oyunda bir gün ilerleyip tekrar deneyin.",
+    "Oyunun başka bir sözleşmeye yeri yok; yer, oyun günler geçtikçe kendi sözleşmelerini yaptıkça açılır. Oyunda bir gün ilerleyip tekrar dene.",
   "arrange.unknown": () => "Düzenleyici, oyunun bu sürümünde transferlerin nerede tutulduğunu bulamıyor.",
   "arrange.underWay": () => "Oyuncunun anlaşılmış bir transferi ya da henüz yanıtlanmamış bir teklifi var.",
   "arrange.noMemory": () =>
@@ -191,12 +191,12 @@ const errors: ErrorTexts = {
     "Kulübün A takımında yeni sözleşmeye örnek alınacak, olağan sözleşmeli bir oyuncu yok.",
   "sign.noDate": () => "Düzenleyici oyun içi tarihi okuyamıyor; yeni sözleşme o tarihte başlar.",
   "loan.end": (p) => `Kiralık, oyuncu katıldıktan sonra ve sözleşmesinden geç olmayacak şekilde bitmeli: ${dayText(p.earliest)} ile ${dayText(p.latest)} arası.`,
-  "loan.noModel": () => "Oyunun bunu örnek alacağı, süren kendi kiralığı yok; oyunda bir gün geçince yeniden deneyin.",
-  "move.sellOn": () => "1 ile 50 arasında bir yüzde girin.",
+  "loan.noModel": () => "Oyunun bunu örnek alacağı, süren kendi kiralığı yok; oyunda bir gün geçince yeniden dene.",
+  "move.sellOn": () => "1 ile 50 arasında bir yüzde gir.",
   "move.sellOnLayout": () => "Oyunun bu sürümü sonraki satıştan payı desteklemiyor.",
-  "move.profitShare": () => "Kâr payı için 1 ile 50 arasında bir yüzde girin.",
+  "move.profitShare": () => "Kâr payı için 1 ile 50 arasında bir yüzde gir.",
   "move.profitShareLayout": () => "Oyunun bu sürümü sonraki satış kârından payı desteklemiyor.",
-  "move.bothShares": () => "Oyun sonraki satıştan yalnızca bir pay öder: bedelden ya da kârdan pay verin, ikisini birden değil.",
+  "move.bothShares": () => "Oyun sonraki satıştan yalnızca bir pay öder: bedelden ya da kârdan pay ver, ikisini birden değil.",
   "move.outOfRange": (p) => `${field(p.field)} için ${p.value} geçersiz: ${p.min} ile ${p.max} arasında olmalı.`,
   "move.changed": () => `Oyun bu belleği o zamandan beri değiştirmiş; ${reload}.`,
   "move.notApplied": () => "Belleğe yazıldı ama geri okunan farklı çıktı.",
@@ -217,14 +217,14 @@ const errors: ErrorTexts = {
   "clause.notInClause": (p) => `Bu maddenin değiştirilecek bir ${p.field === "clause.amount" ? "tutarı" : "koşulu"} yok.`,
   "clause.same": () => "Sözleşmede bu zaten var.",
   "clause.noRoom": () =>
-    "Sözleşmenin madde listesinde yer yok ve düzenleyici listeyi büyütemiyor; bunun yerine bir maddeyi değiştirin.",
+    "Sözleşmenin madde listesinde yer yok ve düzenleyici listeyi büyütemiyor; bunun yerine bir maddeyi değiştir.",
   "relation.missing": () => `Oyuncunun listesinde bu uyruk ya da yetiştiği yer artık yok; ${reload}.`,
   "relation.noRoom": () =>
-    "Oyuncunun listesinde yer yok ve düzenleyici listeyi büyütemiyor; bunun yerine kayıtlardan birini değiştirin.",
+    "Oyuncunun listesinde yer yok ve düzenleyici listeyi büyütemiyor; bunun yerine kayıtlardan birini değiştir.",
   "relation.target": () => "Bu, bu kaydın alabileceği türde oyundaki bir ülke ya da kulüp değil.",
   "relation.same": () => "Oyuncuda bu zaten var.",
   "relation.rule": (p) => `${p.rule} numaralı yerli kuralı, düzenleyicinin yazdığı kurallardan değil.`,
-  "staff.you": () => "Bu sizsiniz, yönettiğiniz teknik direktör.",
+  "staff.you": () => "Bu sensin, yönettiğin teknik direktör.",
   "staff.unemployed": () => "Bu personelin bir kulübü yok.",
   "staff.role": () =>
     "Kulüp ya da takımlarından biri bu personele doğrudan işaret ediyor (futbol direktörlüğünü de yapan bir teknik " +
@@ -236,7 +236,7 @@ const errors: ErrorTexts = {
     "Editör, oyunun bu sürümünde kişilerin adlarını nerede tuttuğunu bulamıyor; bu yüzden onları değiştiremiyor.",
   "names.noRoom": (p) =>
     `Oyunda şu an yeni bir ${({ first: "ad", last: "soyad", common: "bilinen ad" } as Record<string, string>)[p.table] ?? "ad"} için yer yok. ` +
-    "Yeni oyuncular ve personel geldikçe oyun kendisi yer açar; ya da oyunu kaydedin, kaydı yeniden yükleyin ve tekrar deneyin.",
+    "Yeni oyuncular ve personel geldikçe oyun kendisi yer açar; ya da oyunu kaydet, kaydı yeniden yükle ve tekrar dene.",
   "names.same": () => "Ad zaten bu.",
   "names.bad": (p) =>
     `Ad ya da soyad boş olamaz; hiçbir ad boşlukla başlayıp bitemez, denetim karakteri içeremez ve ${p.max} bayttan uzun olamaz.`,
@@ -247,17 +247,17 @@ const errors: ErrorTexts = {
   "stadium.badName": () => "Stadyum adı boş olamaz, boşlukla başlayıp bitemez ve denetim karakteri içeremez.",
   "staff.job": (p) => `Düzenleyici, görevi ${jobName(p.job)} olan personeli henüz taşıyamıyor ve bu görevi veremiyor.`,
   "staff.directorTaken": (p) =>
-    `Kulübün zaten bir futbol direktörü var: ${p.name ?? "başka biri"}. Bu personele orada başka bir görev verin ya ` +
-    "da önce mevcut futbol direktörünü başka bir yere taşıyın.",
-  "staff.team": () => "Bu kulübün kendi takımlarından birini seçin.",
+    `Kulübün zaten bir futbol direktörü var: ${p.name ?? "başka biri"}. Bu personele orada başka bir görev ver ya ` +
+    "da önce mevcut futbol direktörünü başka bir yere taşı.",
+  "staff.team": () => "Bu kulübün kendi takımlarından birini seç.",
   "staff.teamJob": () => "Bu görev yalnızca A takımında verilebilir.",
   "staff.managerTaken": (p) =>
-    `Takımın zaten bir teknik direktörü var: ${p.name ?? "başka biri"}. Bu personele orada başka bir görev verin ya ` +
-    "da önce mevcut teknik direktörü başka bir yere taşıyın.",
+    `Takımın zaten bir teknik direktörü var: ${p.name ?? "başka biri"}. Bu personele orada başka bir görev ver ya ` +
+    "da önce mevcut teknik direktörü başka bir yere taşı.",
   "staff.yourClub": () =>
-    "Bu kulübü siz yönetiyorsunuz. Bu personele orada başka bir görev verin: FMLibreEditor sizin yerinizi hiçbir " +
+    "Bu kulübü sen yönetiyorsun. Bu personele orada başka bir görev ver: FMLibreEditor senin yerini hiçbir " +
     "zaman almaz.",
-  "staff.noJob": () => "Kulüpte alacağı görevi seçin.",
+  "staff.noJob": () => "Kulüpte alacağı görevi seç.",
   "staff.noModel": (p) =>
     p.staff === "0"
       ? "Bu kulübün hiç personeli yok: oyun, bu kayıtta oynanabilir olmayan liglerdeki kulüplerde personel tutmuyor."
@@ -265,13 +265,13 @@ const errors: ErrorTexts = {
   "squad.noTeam": () => `Kulübün böyle bir takımı yok ya da takım doğrulanamadı; ${reload}.`,
   "captain.notInTeam": () => "Oyuncu bu takımda oynamıyor; kaptan ancak takımın kendi oyuncularından seçilebilir.",
   "captain.unchanged": () => "Oyuncu bu görevi zaten üstleniyor.",
-  "session.notRunning": () => "Football Manager 27 çalışmıyor. Oyunu başlatıp bir kayıt yükleyin, sonra tekrar deneyin.",
+  "session.notRunning": () => "Football Manager 27 çalışmıyor. Oyunu başlatıp bir kayıt yükle, sonra tekrar dene.",
   "session.noSuchProcess": (p) => `${p.pid} işlem numaralı bir ${p.exe ?? "fm.exe"} yok.`,
-  "session.severalRunning": (p) => `${p.exe ?? "fm.exe"} için ${p.count} kopya çalışıyor (${p.pids}); birini seçin.`,
-  "session.pluginNotLoaded": () => "Oyunun verisi henüz yüklenmedi; ana menüyü bekleyip tekrar deneyin.",
+  "session.severalRunning": (p) => `${p.exe ?? "fm.exe"} için ${p.count} kopya çalışıyor (${p.pids}); birini seç.`,
+  "session.pluginNotLoaded": () => "Oyunun verisi henüz yüklenmedi; ana menüyü bekleyip tekrar dene.",
   "session.unsupportedEdition": (p) => `FM${p.edition} henüz desteklenmiyor.`,
   "session.unknownEdition": () => "Bunun hangi Football Manager olduğu anlaşılamadı.",
-  "session.playersNotFound": () => "Oyuncu listesi bulunamadı; bir kayıt yükleyin (ana menü yetmez) ve tekrar deneyin.",
+  "session.playersNotFound": () => "Oyuncu listesi bulunamadı; bir kayıt yükle (ana menü yetmez) ve tekrar dene.",
   "memory.win32": (p) => `Windows bir işlemi reddetti (${p.operation}, hata ${p.code}).`,
   "memory.read": (p) => `Oyunun belleği okunamadı (sistem hatası ${p.code}).`,
   "memory.write": (p) => `Oyunun belleğine yazılamadı (sistem hatası ${p.code}).`,
@@ -283,22 +283,22 @@ const errors: ErrorTexts = {
   "memory.posix": (p) => `macOS bir işlemi reddetti (${p.operation}, errno ${p.code}).`,
   "memory.noBridge": () =>
     "macOS, FMLibreEditor'ın oyuna girmesine izin vermiyor: oyun, FMLibreEditor köprüsü olmadan başlatılmış. " +
-    "Köprüyü kurun, ardından oyunu Steam'den yeniden başlatın.",
+    "Köprüyü kur, ardından oyunu Steam'den yeniden başlat.",
   "memory.bridge": (p) => `Oyundaki FMLibreEditor köprüsü belleği vermedi (${p.reason}).`,
-  "scout.noClub": () => "Bu kayıtta bir kulüp çalıştırmıyorsunuz, bu yüzden gözlem yapılacak kimse yok.",
+  "scout.noClub": () => "Bu kayıtta bir kulüp çalıştırmıyorsun, bu yüzden gözlem yapılacak kimse yok.",
   "scout.noTactic": (p) => `${p.club} kulübünün taktiği oyundan okunamadı.`,
   "scout.notPlaced": () => "Oyuncu taktiğin hiçbir pozisyonunda değil.",
   "scout.unknownRole": (p) => `Editör ${p.role} rolünü tanımıyor.`,
   "setup.steamRunning": () =>
     "Steam açık olduğu için FM27'nin başlatma seçeneklerine dokunulmadı; köprünün kendisi kuruldu. Steam'den çıkıp " +
-    "yeniden deneyin ya da başlatma seçeneğini Steam'de kendiniz girin.",
-  "setup.noSteamAccount": () => "Bu Mac'te bir Steam hesabı bulunamadı; Steam'i bir kez açıp giriş yapın.",
+    "yeniden dene ya da başlatma seçeneğini Steam'de kendin gir.",
+  "setup.noSteamAccount": () => "Bu Mac'te bir Steam hesabı bulunamadı; Steam'i bir kez açıp giriş yap.",
   "setup.noLibrary": (p) => `Köprü kütüphanesi uygulamada eksik: ${p.path}`,
   "setup.unknownConfig": (p) => `${p.path} FMLibreEditor'ın tanıdığı biçimde değil, bu yüzden dokunulmadı.`,
   "setup.io": (p) => `${p.path}: ${p.error}`,
   "app.internal": () => "Uygulamada beklenmeyen bir hata oluştu.",
   "app.notConnected": () => "Oyuna bağlı değil.",
-  "app.notFound": (p) => `Listelerde ${p.uid} kimlikli bir ${recordNoun(p.entity)} yok; verileri yeniden okuyun.`,
+  "app.notFound": (p) => `Listelerde ${p.uid} kimlikli bir ${recordNoun(p.entity)} yok; verileri yeniden oku.`,
   "app.dataChanged": () => `Bu veriler oyunda değişti; ${reload}.`,
   "app.noChange": (p) => `${p.id} numaralı bir değişiklik yok.`,
   "app.alreadyUndone": () => "Bu değişiklik zaten geri alındı.",
@@ -307,17 +307,17 @@ const errors: ErrorTexts = {
   "export.failed": (p) => `Dosya yazılamadı: ${p.reason}`,
   "export.notAllowed": (p) =>
     `FMLibreEditor ${p.folder} klasörüne yazamıyor. macOS, Belgeler klasörünü kullanıp kullanamayacağını sorduysa ` +
-    "Sistem Ayarları › Gizlilik ve Güvenlik › Dosyalar ve Klasörler'den izin verin, sonra yeniden dışa aktarın.",
+    "Sistem Ayarları › Gizlilik ve Güvenlik › Dosyalar ve Klasörler'den izin ver, sonra yeniden dışa aktar.",
   "export.noFolder": () => "Dışa aktarılacak bir klasör yok.",
   "export.notExported": () => "Bu, FMLibreEditor'ün dışa aktardığı bir dosya değil.",
   "export.openFailed": (p) => `Açılamadı: ${p.reason}`,
-  "mass.noOperations": () => "Değiştirilecek en az bir alan seçin.",
+  "mass.noOperations": () => "Değiştirilecek en az bir alan seç.",
   "mass.tooMany": (p) =>
-    `${p.count} sonuç var. Toplu düzenleme için aramayı ya da filtreleri en fazla ${p.limit} sonuca daraltın.`,
-  "recipe.tooOld": (p) => `Oyuncu ${p.age} yaşında: bu tarif ${p.oldest} yaş ve altındaki oyuncular için.`,
-  "recipe.ageUnknown": () => "Oyuncunun yaşı bilinmiyor; bu tarif yaşa göre çalışır.",
-  "recipe.outOfDate": () => "Bu önizleme eskidi. Tarifi yeniden açın.",
-  "mass.outOfDate": () => "Bu önizleme eskidi. Toplu düzenlemeyi yeniden önizleyin.",
+    `${p.count} sonuç var. Toplu düzenleme için aramayı ya da filtreleri en fazla ${p.limit} sonuca daralt.`,
+  "recipe.tooOld": (p) => `Oyuncu ${p.age} yaşında: bu hazır işlem ${p.oldest} yaş ve altındaki oyuncular için.`,
+  "recipe.ageUnknown": () => "Oyuncunun yaşı bilinmiyor; bu hazır işlem yaşa göre çalışır.",
+  "recipe.outOfDate": () => "Bu önizleme eskidi. Hazır işlemi yeniden aç.",
+  "mass.outOfDate": () => "Bu önizleme eskidi. Toplu düzenlemeyi yeniden önizle.",
 };
 
 const TRAIT_NAMES_TR: readonly (string | undefined)[] = [
@@ -743,7 +743,7 @@ export const tr: Strings = {
     close: "Profili kapat",
     loading: "Profil yükleniyor…",
     resize: "Profil panelini boyutlandır",
-    resizeHint: "Paneli genişletmek ya da daraltmak için sürükleyin; eski genişliğine döndürmek için çift tıklayın",
+    resizeHint: "Paneli genişletmek ya da daraltmak için sürükle; eski genişliğine döndürmek için çift tıkla",
     none: "—",
 
     // Header
@@ -841,7 +841,7 @@ export const tr: Strings = {
     removingUnhappiness: "Kaldırılıyor…",
     removeUnhappinessTitle: "Mutsuzluk nedenlerinin hepsini listesinden kaldırır",
     removeUnhappinessFollows:
-      "Takım arkadaşlarının onunla ilgili nedenleri oyun ilerleyince biter: oyunda Devam'a basın",
+      "Takım arkadaşlarının onunla ilgili nedenleri oyun ilerleyince biter: oyunda Devam'a bas",
     concernSince: (date) => `${date} tarihinden beri`,
     concernAbout: (name) => `${name} hakkında`,
     concernKind: (kind) => (kind === 1 ? "Endişeli" : kind === 2 ? "İçsel" : `Tür ${kind}`),
@@ -867,9 +867,9 @@ export const tr: Strings = {
     recalledWaiting: "Geri çağrıldı · dönüşü bekleniyor",
     endsTodayWaiting: "Bugün bitiyor · dönüşü bekleniyor",
     pendingTitle:
-      (parent) => `Kiralık bugün bitiyor: oyunda bir gün devam edin, oyuncu ${parent} kulübüne dönmüş olacak`,
+      (parent) => `Kiralık bugün bitiyor: oyunda bir gün devam et, oyuncu ${parent} kulübüne dönmüş olacak`,
     endPassed: (date) =>
-      `Kiralığın ${date} tarihinde bitmesi gerekiyordu ama oyun oyuncuyu geri getirmedi. Tekrar geri çağırıp bir gün devam edin.`,
+      `Kiralığın ${date} tarihinde bitmesi gerekiyordu ama oyun oyuncuyu geri getirmedi. Tekrar geri çağırıp bir gün devam et.`,
     loanCanRecall: "Geri çağrılabilir",
     loanCanRecallTitle: "Kulübünün onu oyunda geri çağırıp çağıramayacağı. Buradaki Kiralıktan geri çağır her iki durumda da çalışır",
     loanCanTerminate: "Erken bitirilebilir",
@@ -954,9 +954,9 @@ export const tr: Strings = {
       "geliştirmez, puanları ne yükselir ne düşer. Uygulama bunu bu kayıt için hatırlar.",
 
     // Staff
-    you: "Siz",
-    youTitle: "Bu kayıtta yönettiğiniz teknik direktör",
-    unsackableTitle: "Oyunun “Kovulmak Yok” ayrıcalığı: hiçbir sebeple kovulmazsınız.",
+    you: "Sen",
+    youTitle: "Bu kayıtta yönettiğin teknik direktör",
+    unsackableTitle: "Oyunun “Kovulmak Yok” ayrıcalığı: hiçbir sebeple kovulmazsın.",
     id: "ID",
     job: "Görev",
     changeJob: "Görevi değiştir",
@@ -1080,7 +1080,7 @@ export const tr: Strings = {
       attributes: {
         heading: "Özellikler",
         attribute: "Özellik",
-        pick: "Özellik seçin",
+        pick: "Özellik seç",
         min: (name) => (name ? `En az ${name}` : "En az"),
         max: (name) => (name ? `En çok ${name}` : "En çok"),
         add: "Özellik ekle",
@@ -1100,8 +1100,8 @@ export const tr: Strings = {
         replaceQuestion: (name) => `“${name}” adında bir kayıtlı filtre zaten var. Değiştirilsin mi?`,
         replace: "Değiştir",
         full: (max) =>
-          `En fazla ${max} filtre kaydedilebilir. Önce birini silin ya da ` +
-          "değiştirmek için kayıtlı bir filtrenin adını kullanın.",
+          `En fazla ${max} filtre kaydedilebilir. Önce birini sil ya da ` +
+          "değiştirmek için kayıtlı bir filtrenin adını kullan.",
         readyGroup: "Hazır",
         savedGroup: "Kayıtlı",
       },
@@ -1169,8 +1169,8 @@ export const tr: Strings = {
     // The tabs under the header
     tabsLabel: "Kulüp bölümleri",
     tabs: { overview: "Genel", squad: "Kadro", staff: "Personel", stadium: "Stadyum" },
-    squadLocked: "Kadroyu açmak için düzenlemeyi bitirin",
-    staffLocked: "Personeli açmak için düzenlemeyi bitirin",
+    squadLocked: "Kadroyu açmak için düzenlemeyi bitir",
+    staffLocked: "Personeli açmak için düzenlemeyi bitir",
 
     facilities: "Tesisler",
 
@@ -1206,14 +1206,14 @@ export const tr: Strings = {
     noStadium: "Bu kulübün stadyumu okunamadı.",
     stadiumName: "Adı",
     rename: "Adını değiştir",
-    renameTitle: "Stadyuma başka bir ad verin; hemen yazılır",
+    renameTitle: "Stadyuma başka bir ad ver; hemen yazılır",
     renameInfoLabel: "Yeniden adlandırma nasıl çalışır?",
     renameInfo:
       "Oyun stadyum adlarını kayıt dosyasında tutmaz; her kayıt yüklenişinde adları kendi veritabanından alır. Bu " +
       "yüzden FMLibreEditor yeni adı bu kayıt için hatırlar ve oyun kaydı her yüklediğinde birkaç saniye içinde yeniden " +
       "yazar; bunun için uygulamanın açık ve oyuna bağlı kalması gerekir. Kayıt uygulama kapalıyken yüklenirse oyun " +
       "kendi adını gösterir; uygulama yeniden bağlanınca yeni ad geri gelir. Eski ada dönmek için değişikliği " +
-      "Değişiklikler bölümünden geri alın ya da stadyuma eski adını yeniden verin.",
+      "Değişiklikler bölümünden geri al ya da stadyuma eski adını yeniden ver.",
     saveName: "Kaydet",
     renaming: "Kaydediliyor…",
     cancelRename: "Vazgeç",
@@ -1292,9 +1292,9 @@ export const tr: Strings = {
     actionsLabel: "Bütün personele yönelik işlemler",
     massEditTitle: "Bütün personelin değerlerini, önce önizleme yaparak değiştir",
     releaseAll: (count) => (count === 0 ? "Tüm personeli serbest bırak" : `Tüm personeli serbest bırak (${format(count)})`),
-    releaseAllTitle: "Siz ve yönetim dışında kulübün bütün personelini serbest bırak; önce sorar",
+    releaseAllTitle: "Sen ve yönetim dışında kulübün bütün personelini serbest bırak; önce sorar",
     releaseNone: "Bu kulübün personelinden serbest bırakılabilecek kimse yok",
-    hint: "Siz ve yönetim dışında herkes kulüpten hemen ayrılır. Geri alma Değişiklikler bölümünde de var.",
+    hint: "Sen ve yönetim dışında herkes kulüpten hemen ayrılır. Geri alma Değişiklikler bölümünde de var.",
     released: (count) => `${format(count)} personel serbest bırakıldı`,
     refused: (name, reason) => `${name}: ${reason}`,
     undo: "Geri al",
@@ -1304,7 +1304,7 @@ export const tr: Strings = {
     openProfile: "Profili aç",
     staysColumn: "Kalıyor",
     stays: {
-      you: "Siz",
+      you: "Sen",
       board: "Yönetim",
       player: "Aynı zamanda oyuncu",
       held: "Kulüp başka bir yerde tutuyor",
@@ -1321,7 +1321,7 @@ export const tr: Strings = {
       "Her biri kulübün personelinden hemen ayrılır ve sözleşmesi sona erer: oyunun kendi kulüpsüz personeli gibi işsiz kalır",
       "Kimseye ödeme yapılmaz",
       "Teknik direktörlük ya da futbol direktörlüğü yeri, kulüp doldursun diye boş kalır",
-      "Siz, yönetim ve editörün serbest bırakamadıkları kalır",
+      "Sen, yönetim ve editörün serbest bırakamadıkları kalır",
       "Değişiklikler bölümünde listelenir; tek geri alma hepsini aynı sözleşmelerle geri getirir",
     ],
     dialogHint: "Hepsini serbest bırak düğmesine basana kadar oyunda hiçbir şey değişmez.",
@@ -1330,20 +1330,20 @@ export const tr: Strings = {
     cancel: "İptal",
 
     moveAll: "Tüm personeli taşı",
-    moveAllTitle: "Siz ve yönetim dışında kulübün bütün personelini başka bir kulübe taşı; önce sorar",
+    moveAllTitle: "Sen ve yönetim dışında kulübün bütün personelini başka bir kulübe taşı; önce sorar",
     moveNone: "Bu kulübün personelinden taşınabilecek kimse yok",
     moved: (count, club) => `${format(count)} personel ${club} kulübüne taşındı`,
     undoMoveTitle: "Taşınan personeli sözleşmeleriyle bu kulübe geri getir",
     moveTitle: "Tüm personeli taşı",
     moveSearch: "Personelin taşınacağı kulübü ara",
-    movePick: "Personelin taşınacağı kulübü seçin.",
+    movePick: "Personelin taşınacağı kulübü seç.",
     movePlanning: "Kimlerin taşınabileceğine bakılıyor…",
     movePlan: (count, club) => `${format(count)} personel ${club} kulübüne taşınır`,
     moveNobody: (club) => `Bu kulübün personelinden ${club} kulübüne taşınabilecek kimse yok.`,
     moveStays: {
       managerTaken: (club) => `${club} kulübünün teknik direktörü var`,
       directorTaken: (club) => `${club} kulübünün futbol direktörü var`,
-      yourClub: (club) => `${club} kulübünü siz yönetiyorsunuz`,
+      yourClub: (club) => `${club} kulübünü sen yönetiyorsun`,
       other: "Taşınamaz",
     },
     moveDoes: [
@@ -1351,7 +1351,7 @@ export const tr: Strings = {
       "Görevi, maaşı ve sözleşme bitişi aynı kalır; her sözleşme oyundaki tarihle başlar",
       "Teknik direktör ya da futbol direktörü yalnızca yeni kulüpteki yeri boşsa katılır; burada boşalan yer, kulüp " +
         "doldursun diye boş kalır",
-      "Siz, yönetim ve editörün taşıyamadıkları kalır",
+      "Sen, yönetim ve editörün taşıyamadıkları kalır",
       "Değişiklikler bölümünde listelenir; tek geri alma hepsini bu kulübe geri getirir",
     ],
     moveHint: "Hepsini taşı düğmesine basana kadar oyunda hiçbir şey değişmez.",
@@ -1511,8 +1511,8 @@ export const tr: Strings = {
     everyClub: (league) =>
       `Bu değişiklik yalnızca bu kulübü değil, ${league} içindeki her kulübü etkiler. Oyun bunu kayıtta tutar, ama yalnızca bu sezon için: sonraki sezonu yine kendi tutarlarıyla kurar. Değişiklikler sekmesindeki Geri al eski tutarları geri getirir.`,
     infoLabel: "Para ödülündeki bir değişiklik ne kadar sürer",
-    invalid: (most) => `0 ile ${most} arasında tam bir tutar girin.`,
-    allNothing: "Hiçbir şey ödemeyen bir aşama artık listelenmez: en az bir tutarı sıfırın üzerinde bırakın.",
+    invalid: (most) => `0 ile ${most} arasında tam bir tutar gir.`,
+    allNothing: "Hiçbir şey ödemeyen bir aşama artık listelenmez: en az bir tutarı sıfırın üzerinde bırak.",
     placeField: (place) => `${format(place)}. sıra için lig para ödülü`,
     changedIn: (league, groups) =>
       groups > 1 ? `${league} içindeki her kulüp için, ${format(groups)} grupta` : `${league} içindeki her kulüp için`,
@@ -1654,7 +1654,7 @@ export const tr: Strings = {
     notSavedTitle: "Kayıtta böyle bir kural yok, değişiklik kayıt yüklenince kaybolurdu: editör bu kurala dokunmuyor",
     notACountTitle: "Bu bir oyuncu sayısı değil, bir para tutarı: editör buna dokunmuyor.",
     noneChangeable: "Bu kurallar şimdilik hiçbir tarihte değiştirilemiyor: editör bir kuralı yalnızca kayıtta tutulan kurallarda da bulduğunda değiştirir (böylece değişiklik kayıt yüklendiğinde yerinde kalır) ve bu organizasyonun kurallarını orada bulamadı. Şimdilik kadın ligleri, MLS ve birkaç kupa bu durumda.",
-    unsavedNote: "Oyun bu organizasyonun kurallarını hiçbir kayıtta tutmaz: her kayıt yüklemesinde ve her yeni sezonda kendisi yeniden kurar. Bu yüzden editör buradaki değişikliği tutar: çalışan oyuna yazar, bu kariyer için hatırlar ve oyuna her bağlandığında ya da verileri yeniden okuduğunda yeniden yazar. Bir kayıt yükledikten sonra değişikliğin geri gelmesi için editörü bir kez bağlayın (ya da Verileri yeniden oku'ya basın). Değişiklikler sekmesindeki Geri al tutmayı bırakır.",
+    unsavedNote: "Oyun bu organizasyonun kurallarını hiçbir kayıtta tutmaz: her kayıt yüklemesinde ve her yeni sezonda kendisi yeniden kurar. Bu yüzden editör buradaki değişikliği tutar: çalışan oyuna yazar, bu kariyer için hatırlar ve oyuna her bağlandığında ya da verileri yeniden okuduğunda yeniden yazar. Bir kayıt yükledikten sonra değişikliğin geri gelmesi için editörü bir kez bağla (ya da Verileri yeniden oku'ya bas). Değişiklikler sekmesindeki Geri al tutmayı bırakır.",
     heldTag: "Tutuluyor",
     heldTitle: (original) =>
       `Editör bu sayıyı tutuyor ve oyunu her okuduğunda yeniden yazıyor; oyunun kendi değeri ${format(original)}`,
@@ -1666,7 +1666,7 @@ export const tr: Strings = {
     save: "Kuralları kaydet",
     saving: "Kaydediliyor…",
     cancel: "Vazgeç",
-    invalid: (most) => `0 ile ${format(most)} arasında bir tam sayı girin.`,
+    invalid: (most) => `0 ile ${format(most)} arasında bir tam sayı gir.`,
     shared: (names) => `Bu kurallar şunların da kurallarıdır: ${names}. Yapılan değişiklik onlar için de geçerli olur.`,
     currentNote: (turn) =>
       `Buradaki değişiklik bu sezonun sonuna kadar geçerlidir${turn === null ? "" : `; sezon ${turn} günü döner`}. Oyun kadroları değişikliğe göre hemen sayar; oyunun kendi ekranları değişikliği bir gün geçince gösterir.`,
@@ -1689,16 +1689,16 @@ export const tr: Strings = {
     themeDark: "Koyu",
     settingsBack: "Geri",
 
-    noteEditable: "Düzenlemeler yalnızca uyguladığınızda oyuna işlenir. Önce kayıt dosyanızı yedekleyin.",
+    noteEditable: "Düzenlemeler yalnızca uyguladığında oyuna işlenir. Önce kayıt dosyanı yedekle.",
     noteReadOnly: "Salt okunur: Windows, FMLibreEditor'ın oyuna yazmasına izin vermedi.",
     noteUnknownBuild: "Salt okunur: oyunun bu sürümü FMLibreEditor için yeni.",
-    noteNotConnected: "Siz düzenleyip uygulamadan oyunda hiçbir şey değişmez.",
+    noteNotConnected: "Sen düzenleyip uygulamadan oyunda hiçbir şey değişmez.",
 
     notConnected: "Bağlı değil",
     previewTag: "tarayıcı önizlemesi · örnek veriler",
     noDate: "Oyun içi tarih yok",
     noDateTitle:
-      "Oyun içi tarih okunamadı: yaşlar gösterilmiyor, yaş filtreleri kimseyi bulmuyor. Güncellemeleri kontrol edin.",
+      "Oyun içi tarih okunamadı: yaşlar gösterilmiyor, yaş filtreleri kimseyi bulmuyor. Güncellemeleri kontrol et.",
     reload: "Verileri yeniden oku",
     refresh: "Yenile",
     detecting: "Football Manager aranıyor…",
@@ -1735,14 +1735,14 @@ export const tr: Strings = {
       label: "Maç için güçlendirme nasıl çalışır?",
       note:
         "Yalnızca bir maç günü için: takımın maçı olan gün işaretlenirse her özellik oyunun günü değişene kadar en iyi " +
-        "değerinde kalır, sonra eski hâline döner. O zamana kadar uygulamayı açık tutun.",
+        "değerinde kalır, sonra eski hâline döner. O zamana kadar uygulamayı açık tut.",
     },
 
     freezeInfo: {
       label: "Dondurma nasıl çalışır?",
       note:
         "Dondurma oyunu kalıcı olarak değiştirmez: FMLibreEditor her 2 saniyede bir oyunun düşürdüğünü geri koyar. Bu " +
-        "yüzden yalnızca uygulama açık ve oyuna bağlıyken çalışır; uygulamayı kapatırsanız oyun değerleri yine " +
+        "yüzden yalnızca uygulama açık ve oyuna bağlıyken çalışır; uygulamayı kapatırsan oyun değerleri yine " +
         "düşürür. Uygulama bu kayıtta neyin dondurulduğunu hatırlar ve kayda bir sonraki bağlanışında yine dondurur.",
     },
 
@@ -1750,13 +1750,13 @@ export const tr: Strings = {
       title: "Football Manager 27'ye bağlan",
       intro:
         "FMLibreEditor, oyun çalışırken oyunun belleğini okur. " +
-        "Oyunu başlatıp bir kayıt yükleyin, ardından bağlanın.",
+        "Oyunu başlatıp bir kayıt yükle, ardından bağlan.",
       notRunning: "Football Manager 27 çalışmıyor.",
       openFailed: (error) => `Oyun açılamadı: ${error}`,
       game: "Oyun",
       gameData: "Oyun verisi",
       loaded: "Yüklendi",
-      stillLoading: "Hâlâ yükleniyor; ana menüyü bekleyin",
+      stillLoading: "Hâlâ yükleniyor; ana menüyü bekle",
       process: "İşlem",
       pid: (pid) => `pid ${pid}`,
       several: "Oyunun birden fazla kopyası çalışıyor; ilki kullanılıyor.",
@@ -1776,14 +1776,14 @@ export const tr: Strings = {
         set: "Steam'de ayarlı",
         notSet: "Ayarlı değil",
         ready:
-          "Hazır. FM27'yi Steam'den başlatın (açıksa kapatıp yeniden başlatın), bir kayıt yükleyin, ardından bağlanın.",
+          "Hazır. FM27'yi Steam'den başlat (açıksa kapatıp yeniden başlat), bir kayıt yükle, ardından bağlan.",
         steamRunning:
-          "Steam açık ve açıkken başlatma seçeneklerini kendisi tutuyor. Seçeneğin sizin için ayarlanması için " +
-          "Steam'den çıkın ya da seçeneği Steam'de kendiniz girin.",
+          "Steam açık ve açıkken başlatma seçeneklerini kendisi tutuyor. Seçeneğin senin için ayarlanması için " +
+          "Steam'den çık ya da seçeneği Steam'de kendin gir.",
         setUp: "Köprüyü kur",
         remove: "Köprüyü kaldır",
         manual:
-          "Ya da Steam'de Football Manager 27'ye sağ tıklayıp Özellikler › Genel › Başlatma Seçenekleri'ne şunu girin:",
+          "Ya da Steam'de Football Manager 27'ye sağ tıklayıp Özellikler › Genel › Başlatma Seçenekleri'ne şunu gir:",
         copy: "Kopyala",
         copied: "Kopyalandı",
       },
@@ -1805,7 +1805,7 @@ export const tr: Strings = {
     unknownBuild: (game) => `FMLibreEditor henüz ${game} ile denenmedi`,
     unknownBuildText:
       "Oyun büyük ihtimalle güncellendi. FMLibreEditor oyunun verilerini buldu ve denetledi, ama denenmediği bir sürüme " +
-      "siz izin vermeden yazmaz. Bu sürümü tanıyan yeni bir FMLibreEditor genellikle birkaç gün içinde çıkar.",
+      "sen izin vermeden yazmaz. Bu sürümü tanıyan yeni bir FMLibreEditor genellikle birkaç gün içinde çıkar.",
     failedTitle: "Oyunun verilerinin bir kısmı denetimden geçmedi",
     reloadHint: "Kayıt hâlâ yükleniyorduysa “Verileri yeniden oku” yeniden denetler.",
     noDate: "Oyun içi tarih denetimden geçmedi, bu yüzden yaşlar gösterilmiyor.",
@@ -1814,7 +1814,7 @@ export const tr: Strings = {
     join: (names) =>
       names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} ve ${names[names.length - 1]}`,
     allow: "Yine de düzenle",
-    allowTitle: "Düzenlemeyi uygulama kapanana ya da yeniden bağlanana kadar açar. Önce kayıt dosyanızı yedekleyin.",
+    allowTitle: "Düzenlemeyi uygulama kapanana ya da yeniden bağlanana kadar açar. Önce kayıt dosyanı yedekle.",
   },
 
   diagnostics: {
@@ -1841,24 +1841,24 @@ export const tr: Strings = {
 
   update: {
     available: (version) => `FMLibreEditor ${version} yayımlandı`,
-    youHave: (version) => `Sizdeki sürüm: ${version}.`,
+    youHave: (version) => `Sendeki sürüm: ${version}.`,
     download: "İndir",
     install: "Güncelle",
     installTitle: "Yeni sürümü indir ve kur; uygulama kapanıp yeni sürümle yeniden açılır",
     preparing: "Hazırlanıyor…",
     downloading: (percent) => (percent === null ? "İndiriliyor…" : `İndiriliyor… %${percent}`),
     installing: "Kuruluyor: FMLibreEditor kapanıp yeni sürümle yeniden açılacak.",
-    installFailed: (reason) => `Güncellenemedi: ${reason}. Bunun yerine sayfasından indirin.`,
-    notInstallable: "Bu sürüm buradan kurulamıyor. Bunun yerine sayfasından indirin.",
+    installFailed: (reason) => `Güncellenemedi: ${reason}. Bunun yerine sayfasından indir.`,
+    notInstallable: "Bu sürüm buradan kurulamıyor. Bunun yerine sayfasından indir.",
     later: "Sonra",
     check: "Güncellemeleri denetle",
     checking: "Güncellemeler denetleniyor…",
-    upToDate: "En son sürümü kullanıyorsunuz.",
+    upToDate: "En son sürümü kullanıyorsun.",
     failed: "Güncellemeler denetlenemedi.",
   },
 
   star: {
-    title: "FMLibreEditor'ı beğendiniz mi?",
+    title: "FMLibreEditor'ı beğendin mi?",
     text: "GitHub'da bir yıldız, daha çok oyuncuya ulaşmasına ve daha hızlı gelişmesine yardımcı olur.",
     star: "GitHub'da yıldız ver",
     dismiss: "Kapat",
@@ -1872,10 +1872,10 @@ export const tr: Strings = {
     startFailed: (reason) => `Düzenleme başlatılamadı: ${reason}`,
     positionRating: (position) => `${position} puanı`,
     was: (value) => `önceki: ${value}`,
-    invalid: (min, max) => `${min} ile ${max} arasında bir tam sayı girin`,
-    invalidDate: (from, to) => `${from} ile ${to} arasında bir tarih girin`,
-    invalidMoney: (from, to) => `${from} ile ${to} arasında tam bir tutar girin`,
-    invalidPercentage: (from, to) => `${from} ile ${to} arasında tam sayı bir yüzde girin`,
+    invalid: (min, max) => `${min} ile ${max} arasında bir tam sayı gir`,
+    invalidDate: (from, to) => `${from} ile ${to} arasında bir tarih gir`,
+    invalidMoney: (from, to) => `${from} ile ${to} arasında tam bir tutar gir`,
+    invalidPercentage: (from, to) => `${from} ile ${to} arasında tam sayı bir yüzde gir`,
     percent: "%",
     yes: "Evet",
     no: "Hayır",
@@ -1890,7 +1890,7 @@ export const tr: Strings = {
     discard: "Vazgeç",
     apply: "Uygula",
     applying: "Uygulanıyor…",
-    applyBlocked: "Önce geçersiz değerleri düzeltin",
+    applyBlocked: "Önce geçersiz değerleri düzelt",
     done: "Bitti",
     confirmDiscard: (count) => `${format(count)} değişiklikten vazgeçilsin mi?`,
     keepEditing: "Düzenlemeye devam et",
@@ -1933,7 +1933,7 @@ export const tr: Strings = {
     confirmClear: "Bu kariyerin geçmişi temizlensin mi? Değişiklikler oyunda kalır, ama artık buradan geri alınamaz.",
     keepHistory: "Vazgeç",
     clearConfirm: "Temizle",
-    continueHint: "Oyun değişiklikleri bir kez ilerleyince gösterir: oyunda Devam'a basın.",
+    continueHint: "Oyun değişiklikleri bir kez ilerleyince gösterir: oyunda Devam'a bas.",
     swappedWith: (name) => `Takas: ${name}`,
     released: (name) => `${name} serbest bırakıldı`,
     fee: (amount) => `Bedel ${amount}`,
@@ -1948,8 +1948,8 @@ export const tr: Strings = {
       return undone === 0 ? count : `${count} · ${undone} geri alındı`;
     },
     empty:
-      "Henüz değişiklik yok. Bir oyuncu, personel veya kulüp açıp Düzenle düğmesine basın " +
-      "ya da bir listede Toplu düzenleme düğmesini kullanın.",
+      "Henüz değişiklik yok. Bir oyuncu, personel veya kulüp açıp Düzenle düğmesine bas " +
+      "ya da bir listede Toplu düzenleme düğmesini kullan.",
     columns: {
       time: "Saat",
       name: "İsim",
@@ -2087,7 +2087,7 @@ export const tr: Strings = {
     folder: (folder) => `Klasör: ${folder}`,
     skipped: (entity, count) => `${entityCount(entity, count)} okunurken oyunda değişti ve dışarıda bırakıldı.`,
     open: "Aç",
-    openTitle: "Dosyayı sisteminizin onu açtığı uygulamada aç",
+    openTitle: "Dosyayı sisteminin onu açtığı uygulamada aç",
     show: "Klasörde göster",
     showTitle: "Dosyayı klasöründe göster",
     close: "Kapat",
@@ -2130,7 +2130,7 @@ export const tr: Strings = {
     scopeTooMany: (entity, total, limit) =>
       `Listenin gösterdiği ${entityCount(entity, total)}, ` +
       `bir toplu düzenlemenin kaldırabileceğinden (${format(limit)}) fazla. ` +
-      "Önce aramayı veya filtreleri daraltın.",
+      "Önce aramayı veya filtreleri daralt.",
     loadingFields: "Alanlar okunuyor…",
     fieldsFailed: (reason) => `Alanlar okunamadı: ${reason}`,
 
@@ -2178,9 +2178,9 @@ export const tr: Strings = {
     percentTitle: "Mevcut değerin yüzdesi: 100 değeri korur, 110 onda bir artırır, 50 yarıya indirir",
     addYearsTitle: "Her tarihe eklenecek yıl sayısı; negatif sayı tarihi geri alır, 29 Şubat 28 Şubat olabilir",
     years: "yıl",
-    invalidAdd: (min, max) => `${format(min)} ile ${format(max)} arasında bir tam sayı girin`,
-    invalidPercent: (min, max) => `${min} ile ${max} arasında tam sayı bir yüzde girin`,
-    invalidYears: (min: number, max: number) => `${format(min)} ile ${format(max)} arasında tam bir yıl sayısı girin`,
+    invalidAdd: (min, max) => `${format(min)} ile ${format(max)} arasında bir tam sayı gir`,
+    invalidPercent: (min, max) => `${min} ile ${max} arasında tam sayı bir yüzde gir`,
+    invalidYears: (min: number, max: number) => `${format(min)} ile ${format(max)} arasında tam bir yıl sayısı gir`,
     dateSetOnly: "Tarih yalnızca ayarlanabilir ya da yıl eklenerek kaydırılabilir",
     yearsDateOnly: "Yalnızca tarihe yıl eklenebilir",
     addField: "Alan ekle",
@@ -2191,7 +2191,7 @@ export const tr: Strings = {
     // The preview
     preview: "Önizle",
     previewing: "Önizleniyor…",
-    previewBlocked: "Önizlemek için her alanı geçerli bir değerle doldurun",
+    previewBlocked: "Önizlemek için her alanı geçerli bir değerle doldur",
     // "237 oyuncunun 140 tanesi için 312 değişiklik · 97 oyuncuda bu değerler zaten var · 12 değere dokunulmadı";
     // with every target changed: "237 oyuncu için 312 değişiklik".
     summary: (entity: Entity, preview: MassPreview) => {
@@ -2219,9 +2219,9 @@ export const tr: Strings = {
     apply: "Uygula",
     applying: "Uygulanıyor…",
     applyTitle: (count) => `Oyuna ${changes(count)} yaz`,
-    applyFirst: "Önce toplu düzenlemeyi önizleyin",
+    applyFirst: "Önce toplu düzenlemeyi önizle",
     applyNothing: "Önizlemede yazılacak değişiklik yok",
-    hint: "Siz uygulamadan oyunda hiçbir şey değişmez.",
+    hint: "Sen uygulamadan oyunda hiçbir şey değişmez.",
     applied: (count) => (count === 0 ? "Hiçbir değişiklik yazılmadı" : `${changes(count)} uygulandı`),
     failure: (name, label, reason) => `${name} · ${label}: ${reason}`,
     undo: "Bu toplu düzenlemeyi geri al",
@@ -2237,7 +2237,7 @@ export const tr: Strings = {
     compare: "Karşılaştır",
     add: "Karşılaştırmaya ekle",
     remove: "Karşılaştırmadan çıkar",
-    full: (max) => `Karşılaştırma en fazla ${max} oyuncu alır. Bu oyuncuyu eklemek için birini çıkarın.`,
+    full: (max) => `Karşılaştırma en fazla ${max} oyuncu alır. Bu oyuncuyu eklemek için birini çıkar.`,
 
     // The tray under the player list
     trayLabel: "Karşılaştırılacak oyuncular",
@@ -2251,7 +2251,7 @@ export const tr: Strings = {
     hint:
       "Her satırdaki en iyi değer vurgulanır: en yüksek olan ya da " +
       "düşük değerin daha iyi olduğu satırlarda en düşük olan.",
-    tooFew: "Karşılaştırmak için en az iki oyuncu ekleyin.",
+    tooFew: "Karşılaştırmak için en az iki oyuncu ekle.",
     loading: "Oyuncular yükleniyor…",
     tableLabel: "Karşılaştırılan oyuncuların değerleri",
     highest: "en yüksek",
@@ -2288,12 +2288,12 @@ export const tr: Strings = {
     sellOn: "Sonraki Satış Bedelinden Alınacak Pay",
     sellOnTip: "Oyuncu tekrar satıldığında eski kulübü bonservis bedelinden bu payı alır.",
     sellOnSummary: (percent: number) => `%${percent} sonraki satış payı`,
-    sellOnInvalid: "1 ile 50 arasında bir yüzde girin.",
+    sellOnInvalid: "1 ile 50 arasında bir yüzde gir.",
     profitShare: "Sonraki Satıştan Elde Edilecek Kârdan Pay (%)",
     profitShareTip: "Eski kulüp, sonraki bonservis bedelinin bugünkü bedeli aşan kısmından bu payı alır.",
     profitShareSummary: (percent: number) => `%${percent} sonraki satış kârı payı`,
-    profitShareInvalid: "Kâr payı için 1 ile 50 arasında bir yüzde girin.",
-    oneShare: "Oyun iki paydan yalnızca birini öder: bunu kullanmak için diğerini boşaltın.",
+    profitShareInvalid: "Kâr payı için 1 ile 50 arasında bir yüzde gir.",
+    oneShare: "Oyun iki paydan yalnızca birini öder: bunu kullanmak için diğerini boşalt.",
     arrangeFee: (amount) => `Bonservis bedeli ${amount}, o gün oyun tarafından ödenir`,
     arrangeContract: (wage, expires) => `Sözleşme: haftalık ${wage}, ${expires} tarihine kadar`,
     arrangeDoes: [
@@ -2318,17 +2318,17 @@ export const tr: Strings = {
     loanDoes: [
       "Şimdi anlaşıldı: oyun, ertesi güne ulaşınca kiralığı yapar",
       "Oyuncunun geçmişinde kiralık görünür; son günün ertesinde kendi kulübüne döner",
-      "Kulüp maaşın payını öder; aylık bedel girdiyseniz onu da öder",
+      "Kulüp maaşın payını öder; aylık bedel girdiysen onu da öder",
       "Opsiyon varsa, kiralık bitince katıldığı kulüp onu bu bedelle alabilir",
     ],
     loanDoesHeading: "Kiralık ne yapar",
-    loanHint: "Siz Kiralığı ayarla'ya basmadan oyunda hiçbir şey değişmez.",
+    loanHint: "Sen Kiralığı ayarla'ya basmadan oyunda hiçbir şey değişmez.",
     loanButton: "Kiralığı ayarla",
     loanLastDay: "Kiralığın son günü",
     loanLastDayHint: "Ertesi gün kendi kulübüne döner",
     loanShare: "Ödenen maaş payı",
     loanShareHint: "Katıldığı kulüp öder, kalanını kendi kulübü öder",
-    loanShareInvalid: "0 ile 100 arasında bir tam sayı girin",
+    loanShareInvalid: "0 ile 100 arasında bir tam sayı gir",
     loanMonthly: "Aylık kiralık bedeli",
     loanOptionFee: "Satın alma opsiyonu",
     loanOptionFeeHint: "Kiralık bitince katıldığı kulüp onu bu bedelle alabilir; boşsa opsiyon yok",
@@ -2338,26 +2338,26 @@ export const tr: Strings = {
     resultsLabel: "Bulunan kulüpler",
     searching: "Kulüpler aranıyor…",
     searchFailed: (reason) => `Kulüpler aranamadı: ${reason}`,
-    more: (count) => `ve ${format(count)} tane daha; aramayı daraltmak için yazın`,
+    more: (count) => `ve ${format(count)} tane daha; aramayı daraltmak için yaz`,
     change: "Başka kulüp seç",
 
     // The fee
     feeHeading: "Bedel",
     fee: "Bonservis bedeli",
-    feeHint: "Bedelsiz transfer için boş bırakın",
-    feeInvalid: (max) => `0 ile ${max} arasında tam bir tutar girin`,
+    feeHint: "Bedelsiz transfer için boş bırak",
+    feeInvalid: (max) => `0 ile ${max} arasında tam bir tutar gir`,
     pays: (club, fee, balance, budget) =>
       `${club} öder: ${fee}. Bakiye ${balance}${budget === null ? "" : `, transfer bütçesi ${budget}`}`,
     receives: (club, fee, balance) => `${club} alır: ${fee}. Bakiye ${balance}`,
     noFinances: (club) => `${club} için oyunda finans kaydı yok: parası değişmez`,
 
     // The contract
-    wageInvalid: "0 veya daha büyük, tam bir tutar girin",
-    expiresInvalid: "Bir tarih girin",
+    wageInvalid: "0 veya daha büyük, tam bir tutar gir",
+    expiresInvalid: "Bir tarih gir",
 
     // What the dialog says about the move itself
-    chooseClub: "Oyuncunun transfer edileceği kulübü seçin.",
-    fixTerms: "Önce bedeli ya da sözleşme değerlerini düzeltin.",
+    chooseClub: "Oyuncunun transfer edileceği kulübü seç.",
+    fixTerms: "Önce bedeli ya da sözleşme değerlerini düzelt.",
     checking: "Transfer kontrol ediliyor…",
     route: (from, to) => `${from} → ${to}`,
     doesHeading: "Transfer ne yapar",
@@ -2365,7 +2365,7 @@ export const tr: Strings = {
       "Yeni kulübün A takımına katılır",
       "Sözleşme oyundaki tarihle başlar; forma numarası silinir",
       "Transfer ve kiralık listelerinden çıkar",
-      "Maaş ve sözleşme bitişi, siz yeni değer girmedikçe aynı kalır",
+      "Maaş ve sözleşme bitişi, sen yeni değer girmedikçe aynı kalır",
       "Bedel, alan kulübün bakiyesinden ve transfer bütçesinden düşer, satan kulübün bakiyesine eklenir",
       "Eski kulübündeki kaptanlığı boş kalır",
       "Oyunun transfer geçmişinde henüz görünmez",
@@ -2393,7 +2393,7 @@ export const tr: Strings = {
       "Serbest bırakılan oyuncu o kulübün bütün takımlarından ayrılır, sözleşmesi biter: serbest oyuncu olur",
       "Sözleşme oyundaki tarihle başlar; forma numarası silinir",
       "Transfer ve kiralık listelerinden çıkar",
-      "Maaş ve sözleşme bitişi, siz yeni değer girmedikçe aynı kalır",
+      "Maaş ve sözleşme bitişi, sen yeni değer girmedikçe aynı kalır",
       "Bedel, alan kulübün bakiyesinden ve transfer bütçesinden düşer, satan kulübün bakiyesine eklenir",
       "İkisinin de ayrıldığı kulüpteki kaptanlığı boş kalır",
       "Oyunun transfer geçmişinde henüz görünmez",
@@ -2415,10 +2415,10 @@ export const tr: Strings = {
     // What the dialog says about the swap
     swapContract: "Her oyuncu kendi sözleşmesini korur; maaşlar ve sözleşme bitişleri değişmez.",
     staffButtonTitle: "Bu personeli oyunda başka bir kulübe taşı",
-    staffChooseClub: "Personelin taşınacağı kulübü seçin.",
+    staffChooseClub: "Personelin taşınacağı kulübü seç.",
     staffContract: "Görevi, maaşı ve sözleşme bitişi aynı kalır; sözleşme oyundaki tarihle başlar.",
     staffJob: "Görev",
-    staffJobChoose: "Görev seçin…",
+    staffJobChoose: "Görev seç…",
     staffJobKept: (job) => `${job} (aynı kalır)`,
     staffNewJob: "Yeni görevi alır; maaşı ve sözleşme bitişi aynı kalır, sözleşme oyundaki tarihle başlar.",
     staffDoes: [
@@ -2430,10 +2430,10 @@ export const tr: Strings = {
     ],
     staffSignButtonTitle: "Kulübü olmayan bu personeli oyunda bir kulübe imzalat",
     staffSignTitle: "Personel imzalat",
-    staffSignChooseClub: "Personelin imzalayacağı kulübü seçin.",
-    staffSignChooseJob: "Kulüpte alacağı görevi seçin.",
+    staffSignChooseClub: "Personelin imzalayacağı kulübü seç.",
+    staffSignChooseJob: "Kulüpte alacağı görevi seç.",
     staffSignTerms:
-      "Boş bırakırsanız maaş, kulüpte görevi ona en çok benzeyen personelinki olur; sözleşme gelecek sezonun sonuna " +
+      "Boş bırakırsan maaş, kulüpte görevi ona en çok benzeyen personelinki olur; sözleşme gelecek sezonun sonuna " +
       "kadar sürer.",
     staffSignRoute: (to) => `Kulübü yok → ${to}`,
     staffSignContract: (wage, expires) => `Yeni sözleşme: haftalık ${wage}, ${expires} tarihine kadar`,
@@ -2443,11 +2443,11 @@ export const tr: Strings = {
       "Oyunun kendi boş sözleşme yerlerinden birinde, oyunun yaptığı gibi, oyundaki tarihle başlayan yeni bir sözleşme",
       "Kulübün aynı görevdeki (yoksa aynı bölümdeki, o da yoksa herhangi bir), yeteneği ona en yakın personelinin " +
         "sözleşmesi örnek alınır",
-      "Sizin maaşınız ve bitiş tarihiniz ya da o sözleşmenin maaşı ve gelecek sezonun sonu; madde ya da prim yok",
+      "Senin maaşın ve bitiş tarihin ya da o sözleşmenin maaşı ve gelecek sezonun sonu; madde ya da prim yok",
       "Değişiklikler bölümünde listelenir; tek geri alma hepsini geri alır",
     ],
-    swapChooseClub: "Takas edilecek oyuncunun kulübünü seçin.",
-    swapChoosePlayer: "Takas edilecek oyuncuyu seçin.",
+    swapChooseClub: "Takas edilecek oyuncunun kulübünü seç.",
+    swapChoosePlayer: "Takas edilecek oyuncuyu seç.",
     swapChecking: "Takas kontrol ediliyor…",
     swapRoute: (player, from, to, other) => `${player}: ${from} → ${to}\n${other}: ${to} → ${from}`,
     swapDoesHeading: "Takas işlemi ne yapar",
@@ -2463,10 +2463,10 @@ export const tr: Strings = {
     // Signing a free agent
     signButtonTitle: "Bu serbest oyuncuyu oyunda bir kulüple sözleşme imzalat",
     signTitle: "Serbest oyuncuyla sözleşme",
-    signChooseClub: "Oyuncunun imza atacağı kulübü seçin.",
+    signChooseClub: "Oyuncunun imza atacağı kulübü seç.",
     signChecking: "İmza kontrol ediliyor…",
     signTerms:
-      "Boş bırakırsanız maaş, kulüpte yeteneği ona en yakın oyuncunun maaşı olur; sözleşme gelecek sezonun sonuna " +
+      "Boş bırakırsan maaş, kulüpte yeteneği ona en yakın oyuncunun maaşı olur; sözleşme gelecek sezonun sonuna " +
       "kadar sürer.",
     signRoute: (to) => `Serbest oyuncu → ${to}`,
     signContract: (wage, expires, status) => `Yeni sözleşme: haftalık ${wage}, ${expires} tarihine kadar, ${status}`,
@@ -2475,23 +2475,23 @@ export const tr: Strings = {
       "Kulübün A takımına katılır; kadro listesi doluysa büyütülür",
       "Oyundaki tarihle başlayan yeni bir sözleşme, oyunun kendi boş sözleşme yuvalarından birinde, oyunun yaptığı gibi",
       "Sözleşme, kulüpte yeteneği ona en yakın oyuncununkini örnek alır: aynı sözleşme türü ve aynı forma süresi",
-      "Sizin girdiğiniz maaş ve bitiş tarihi; boşsa o oyuncunun maaşı ve gelecek sezonun sonu",
+      "Senin girdiğin maaş ve bitiş tarihi; boşsa o oyuncunun maaşı ve gelecek sezonun sonu",
       "Forma numarası, sadakat primi, madde ve prim yok",
       "Oyunun transfer geçmişinde henüz görünmez",
       "Değişiklikler bölümünde listelenir; tek geri alma hepsini geri alır",
     ],
-    signHint: "Siz imzalatmadan oyunda hiçbir şey değişmez.",
+    signHint: "Sen imzalatmadan oyunda hiçbir şey değişmez.",
     sign: "İmzalat",
     signing: "İmzalatılıyor…",
 
     // The foot
-    hint: "Siz transfer etmeden oyunda hiçbir şey değişmez.",
-    arrangeHint: "Siz Transferi ayarla'ya basmadan oyunda hiçbir şey değişmez.",
-    moveNowHint: "Siz Şimdi taşı'ya basmadan oyunda hiçbir şey değişmez.",
+    hint: "Sen transfer etmeden oyunda hiçbir şey değişmez.",
+    arrangeHint: "Sen Transferi ayarla'ya basmadan oyunda hiçbir şey değişmez.",
+    moveNowHint: "Sen Şimdi taşı'ya basmadan oyunda hiçbir şey değişmez.",
     move: "Transfer et",
     moving: "Transfer ediliyor…",
     cancel: "İptal",
-    swapHint: "Siz takas etmeden oyunda hiçbir şey değişmez.",
+    swapHint: "Sen takas etmeden oyunda hiçbir şey değişmez.",
     swap: "Takas et",
     swapping: "Takas ediliyor…",
   },
@@ -2530,7 +2530,7 @@ export const tr: Strings = {
     permitInfoLabel: "Bu ne işe yarar?",
     permitInfo:
       "Oyun, Brexit'ten önce İngiltere ya da İskoçya'da bulunan Avrupa Birliği oyuncularının orada belli bir süre " +
-      "çalışma izni olmadan oynamasına izin verir. Bunu verdiğiniz oyuncunun da o ülkede oynamak için çalışma iznine " +
+      "çalışma izni olmadan oynamasına izin verir. Bunu verdiğin oyuncunun da o ülkede oynamak için çalışma iznine " +
       "ihtiyacı olmaz; süresi o oyuncularınkiyle aynı gün dolar (kayıtta kimsede yoksa on yıl).",
     newRule: "Yeni ülkenin yerli kuralı",
     add: "Ekle",
@@ -2563,7 +2563,7 @@ export const tr: Strings = {
     addRelease: "Serbest kalma maddesi ekle",
     releaseAmount: "Yeni serbest kalma maddesinin tutarı",
     add: "Ekle",
-    outOfRange: (max) => `0 ile ${max} arasında bir tam sayı girin.`,
+    outOfRange: (max) => `0 ile ${max} arasında bir tam sayı gir.`,
     working: "Oyuna yazılıyor…",
     close: "Kapat",
   },
@@ -2595,7 +2595,7 @@ export const tr: Strings = {
     ],
 
     // The foot
-    hint: "Siz serbest bırakmadan oyunda hiçbir şey değişmez.",
+    hint: "Sen serbest bırakmadan oyunda hiçbir şey değişmez.",
     release: "Serbest bırak",
     releasing: "Serbest bırakılıyor…",
     cancel: "İptal",
@@ -2612,25 +2612,25 @@ export const tr: Strings = {
     last: "Soyad",
     common: "Bilinen ad",
     commonHint:
-      "Oyunun ad ve soyad yerine gösterdiği isim (Pedri ya da Vinícius Júnior gibi). Yoksa boş bırakın",
+      "Oyunun ad ve soyad yerine gösterdiği isim (Pedri ya da Vinícius Júnior gibi). Yoksa boş bırak",
     full: "Tam isim",
-    fullHint: "Profilde yazan tam isim. Yoksa boş bırakın",
+    fullHint: "Profilde yazan tam isim. Yoksa boş bırak",
     none: "Yok",
     required: "Boş bırakılamaz",
     tooLong: (max: number) => `Çok uzun: en fazla ${max} bayt`,
     noRoom:
-      "Oyunda şu an bu türden yeni bir ad için yer yok: oyunu kaydedin, kaydı yeniden yükleyin ve tekrar deneyin",
+      "Oyunda şu an bu türden yeni bir ad için yer yok: oyunu kaydet, kaydı yeniden yükle ve tekrar dene",
     unavailable: "Editör oyunun bu sürümünde adları değiştiremiyor",
     doesHeading: "Yeniden adlandırma ne yapar",
     does: [
-      "Oyun yeni adı, oyunda Devam'a bastığınızda gösterir",
-      "Oyunu kaydettiğinizde yeni ad kayıtta kalır",
+      "Oyun yeni adı, oyunda Devam'a bastığında gösterir",
+      "Oyunu kaydettiğinde yeni ad kayıtta kalır",
       "Yeni bir ad, soyad ya da bilinen ad oyunun ad tablolarına girer; oyun onu yalnızca bu kişi için kullanır",
       "Değişiklikler bölümünde her ad ayrı bir satırda listelenir; Geri al eski adı geri getirir",
     ],
 
     // The foot
-    hint: "Siz Yeniden adlandır'a basmadan oyunda hiçbir şey değişmez.",
+    hint: "Sen Yeniden adlandır'a basmadan oyunda hiçbir şey değişmez.",
     rename: "Yeniden adlandır",
     renaming: "Yeniden adlandırılıyor…",
     cancel: "İptal",
@@ -2650,7 +2650,7 @@ export const tr: Strings = {
       "Değişiklikler bölümünde transfer olarak listelenir; tek geri alma kiralığı geri getirir",
     ],
     optionFee: (money) => `Kiralığın satın alma opsiyonundan dolduruldu: ${money}`,
-    hint: "Siz kalıcı yapmadan oyunda hiçbir şey değişmez.",
+    hint: "Sen kalıcı yapmadan oyunda hiçbir şey değişmez.",
     confirm: "Kalıcı yap",
     confirming: "Kalıcı yapılıyor…",
     cancel: "İptal",
@@ -2663,7 +2663,7 @@ export const tr: Strings = {
     doesHeading: "Geri çağırma ne yapar",
     does: (parent) => [
       "Kiralığın son günü bugün olur: gün bitince oyun kiralığı kendisi sona erdirir",
-      `Oyunda bir gün devam ettiğinizde oyuncu ${parent} kulübüne dönmüş olur`,
+      `Oyunda bir gün devam ettiğinde oyuncu ${parent} kulübüne dönmüş olur`,
       "O zamana kadar Değişiklikler bölümünde listelenir; geri alma kiralığın eski bitiş tarihini geri getirir",
     ],
     termsHeading: "Oyunda",
@@ -2672,7 +2672,7 @@ export const tr: Strings = {
     worksAnyway: "Buradaki geri çağırma yine de çalışır: oyunun geri çağırmasını kullanmaz, kiralığın son gününü değiştirir",
     dropsOption: (club, amount) =>
       `${club} kulübünün onu ${amount} karşılığında alma opsiyonu kaldırılır; yoksa kiralık bitince oyun onu ${club} kulübüne satabilir`,
-    hint: "Siz geri çağırmadan oyunda hiçbir şey değişmez.",
+    hint: "Sen geri çağırmadan oyunda hiçbir şey değişmez.",
     confirm: "Geri çağır",
     confirming: "Geri çağrılıyor…",
     cancel: "İptal",
@@ -2742,7 +2742,7 @@ export const tr: Strings = {
       hint:
         "Ekranın bir seçenek için gösterdiği en düşük değer olan %10'dan %100'e kadar. Özellikler değişmez. Antrenman " +
         "eskidikçe, yaklaşık altı hafta sonra alanlar yeniden düşer ve başka bir taktik için yeniden basmak gerekir. Oyun " +
-        "bunları bir kez ilerleyince gösterir: oyunda Devam'a basın",
+        "bunları bir kez ilerleyince gösterir: oyunda Devam'a bas",
       apply: "Ayarla",
       applying: "Ayarlanıyor…",
       cancel: "İptal",
@@ -2798,7 +2798,7 @@ export const tr: Strings = {
     freezeAttributesTitle: "Uygulama açık ve oyuna bağlıyken bu takımdaki her oyuncunun özellikleri düşmez",
     freezeFitness: "Enerji ve maç kondisyonunu dondur",
     freezeFitnessTitle:
-      "Uygulama bağlıyken her oyuncunun enerjisi ve maç kondisyonu düşmez; %100 için önce Hepsini dinlendir'e basın",
+      "Uygulama bağlıyken her oyuncunun enerjisi ve maç kondisyonu düşmez; %100 için önce Hepsini dinlendir'e bas",
     freezePositions: "Pozisyonları dondur",
     freezePositionsTitle:
       "Uygulama açık ve oyuna bağlıyken bu takımdaki her oyuncunun pozisyon puanları olduğu gibi kalır",
@@ -2819,7 +2819,7 @@ export const tr: Strings = {
       count === 0 ? "Pozisyonları zaten donduruluydu" : `${format(count)} oyuncunun pozisyonları donduruldu`,
     unfrozePositions: (count) => `${format(count)} oyuncunun pozisyonlarındaki dondurma kaldırıldı`,
     boost: "Maç için güçlendir",
-    boostTitle: "Oyunun günü değişene kadar her özellik en iyi değerinde, sonra eski hâline döner; uygulamayı açık tutun",
+    boostTitle: "Oyunun günü değişene kadar her özellik en iyi değerinde, sonra eski hâline döner; uygulamayı açık tut",
     boostLooking: "Takımın bugünkü maçına bakılıyor…",
     boostNoMatch: (next) =>
       next === null
@@ -2926,7 +2926,7 @@ export const tr: Strings = {
 
   scouting: {
     nav: "Gözlem",
-    reading: "Kulübünüz okunuyor…",
+    reading: "Kulübün okunuyor…",
     refresh: "Yenile",
     refreshTitle: "Kulübü oyundan yeniden oku",
     searching: "Aranıyor…",
@@ -3066,7 +3066,7 @@ export const tr: Strings = {
       value: "Değer",
     },
     probabilityInfo:
-      "Oyuncunun takımınıza transfer olma ihtimali — değeri, sözleşmesi, kulübü ve itibarından yapılan bir tahmin.",
+      "Oyuncunun takımına transfer olma ihtimali — değeri, sözleşmesi, kulübü ve itibarından yapılan bir tahmin.",
     probabilityInfoLabel: "Olasılık nedir?",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
@@ -3472,7 +3472,7 @@ export const tr: Strings = {
 
   /** Recipes (`RecipeMenu`): see `en.ts`. */
   recipes: {
-    button: "Tarifler",
+    button: "Hazır işlemler",
     buttonTitle: "Hazır değişiklik setleri; önce önizlenir",
     names: {
       wonderkid: "Geleceğin yıldızı yap",
@@ -3491,7 +3491,7 @@ export const tr: Strings = {
       topFacilities: "Beş tesisin hepsi 20 olur.",
     },
     tooOld: (oldest: number) => `${oldest} yaş ve altındaki oyuncular için`,
-    command: (recipe: string) => `Tarif: ${recipe}`,
+    command: (recipe: string) => `Hazır işlem: ${recipe}`,
     working: "Değişiklikler hesaplanıyor…",
     summary: (changes: number, kept: number, left: number) =>
       [
@@ -3501,13 +3501,13 @@ export const tr: Strings = {
       ]
         .filter(Boolean)
         .join(" · "),
-    tableLabel: "Tarifin yapacağı değişiklikler",
+    tableLabel: "Hazır işlemin yapacağı değişiklikler",
     keptHeading: (count: number) => `${format(count)} değer olduğu gibi kalıyor: zaten yeterince iyi`,
     keptLabel: "Zaten yeterince iyi olan değerler",
     valueColumn: "Değer",
-    leftLabel: "Tarifin dokunmadıkları",
-    undo: "Bu tarifi geri al",
-    undoTitle: "Bu tarifin değiştirdiği her şeyi oyuna geri yaz",
+    leftLabel: "Hazır işlemin dokunmadıkları",
+    undo: "Bu hazır işlemi geri al",
+    undoTitle: "Bu hazır işlemin değiştirdiği her şeyi oyuna geri yaz",
     templates: "Şablonlar",
     template: "Şablon",
     templateValues: (count: number) => `${count} değer`,
@@ -3524,7 +3524,7 @@ export const tr: Strings = {
   progress: {
     tabsLabel: "Oyuncu profilinin bölümleri",
     tabs: { overview: "Profil", progress: "Gelişim" },
-    lockedWhileEdited: "Bu sekmeyi açmak için düzenlemeyi bitirin",
+    lockedWhileEdited: "Bu sekmeyi açmak için düzenlemeyi bitir",
     openTab: "Gelişim sekmesini aç",
     loading: "Ölçümler okunuyor…",
     failed: (reason: string) => `Ölçümler okunamadı: ${reason}`,
@@ -3542,10 +3542,10 @@ export const tr: Strings = {
     shares: (game: string, editor: string) => `Oyun ${game} · editör ${editor}`,
     emptyTitle: "Henüz karşılaştırılacak ölçüm yok",
     emptyText:
-      "Uygulama açıkken, oyun zamanıyla haftada bir, bütün oyuncuların yeteneklerini, değerini ve özelliklerini ölçer. Uygulamayı kapatmadan oyunda ilerleyin; bu oyuncunun gelişimi burada görünür.",
+      "Uygulama açıkken, oyun zamanıyla haftada bir, bütün oyuncuların yeteneklerini, değerini ve özelliklerini ölçer. Uygulamayı kapatmadan oyunda ilerle; bu oyuncunun gelişimi burada görünür.",
     offTitle: "Bu kariyerin gelişimi izlenmiyor",
     offText:
-      "Uygulama gelişimi, sizin yönettiğiniz bir menajerin bulunduğu kariyerlerde ve verileri denetimlerinden geçen oyun sürümlerinde izler.",
+      "Uygulama gelişimi, senin yönettiğin bir menajerin bulunduğu kariyerlerde ve verileri denetimlerinden geçen oyun sürümlerinde izler.",
   },
 
   /** Development speed (see en.ts). */
@@ -3588,7 +3588,7 @@ export const tr: Strings = {
     showAll: (count: number, list: string) => `${list}: ${format(count)} sonucun hepsini göster`,
     searching: "Aranıyor…",
     empty: (query: string) => `“${query}” ile eşleşen bir şey yok.`,
-    notConnected: "Oyuncu, personel ve kulüp aramak için oyuna bağlanın.",
+    notConnected: "Oyuncu, personel ve kulüp aramak için oyuna bağlan.",
     failed: (reason: string) => `Arama yapılamadı: ${reason}`,
     hintMove: "Gezin",
     hintOpen: "Aç",
@@ -3601,16 +3601,16 @@ export const tr: Strings = {
   /** "My club", the page the app opens on (see en.ts). */
   home: {
     nav: "Kulübüm",
-    loading: "Kulübünüz aranıyor…",
-    failed: (reason: string) => `Kulübünüz aranamadı: ${reason}`,
+    loading: "Kulübün aranıyor…",
+    failed: (reason: string) => `Kulübün aranamadı: ${reason}`,
     manager: (name: string) => `Teknik direktör: ${name}`,
-    following: "Takip ettiğiniz kulüp",
-    clubsLabel: "Kulüpleriniz",
+    following: "Takip ettiğin kulüp",
+    clubsLabel: "Kulüplerin",
     openProfile: "Kulüp profili",
     openProfileTitle: "Bu kulübü Kulüpler sekmesinde aç: tesisler, finans, stadyum ve daha fazlası",
-    noClubTitle: "Bu kayıtta yönettiğiniz bir kulüp yok",
+    noClubTitle: "Bu kayıtta yönettiğin bir kulüp yok",
     noClubText:
-      "Onun yerine burada takip edeceğiniz bir kulüp seçin: kadrosu, ilgilenilmesi gerekenler ve tüm takıma " +
+      "Onun yerine burada takip edeceğin bir kulüp seç: kadrosu, ilgilenilmesi gerekenler ve tüm takıma " +
       "uygulanan işlemler.",
     chooseAnother: "Başka kulüp seç",
     searchLabel: "Takip edilecek kulüp",
@@ -3721,7 +3721,7 @@ export const tr: Strings = {
           text: "Transfer penceresindeki yeni Kiralık seçeneği, kiralamayı oyunun ertesi gününe ayarlıyor; transfer döneminde de dışında da. Son gününü, maaşın karşı kulübün ödeyeceği payını, aylık ücreti ve istersen satın alma opsiyonunu sen belirliyorsun.",
         },
         {
-          title: "Tarifler.",
+          title: "Hazır işlemler.",
           text: "Bir oyuncu ya da kulüp için hazır değişiklik setleri: Geleceğin yıldızı yap, Sakatlanmaz yap, Kariyerini uzat, Kulübü zengin yap ve Tesisleri en üst düzeye çıkar. Her biri bir şey yazmadan önce neyi değiştireceğini gösteriyor; tek bir Geri al hepsini geri alıyor.",
         },
         {
@@ -3770,11 +3770,11 @@ export const tr: Strings = {
       "0.5.3": [
         {
           title: "FM27'nin 17 Kasım güncellemesi.",
-          text: "Windows'ta ve macOS'ta Game Pass 0.9.2524.0 ve Steam 26620374 sürümleri tanınıyor; güncellemenin yerini değiştirdiği kulüp finansları ve takımınızın oynadığı taktik yeniden okunuyor.",
+          text: "Windows'ta ve macOS'ta Game Pass 0.9.2524.0 ve Steam 26620374 sürümleri tanınıyor; güncellemenin yerini değiştirdiği kulüp finansları ve takımının oynadığı taktik yeniden okunuyor.",
         },
         {
           title: "Milli takımlar.",
-          text: "Kulüp listesinin üstündeki seçici her ülkenin erkek ve kadın milli takımlarını gösteriyor: takımın kadrosu, genç takımları (U21, U20 ve diğerleri) ve onların kadroları, her birinin düzenleyebileceğiniz itibarıyla.",
+          text: "Kulüp listesinin üstündeki seçici her ülkenin erkek ve kadın milli takımlarını gösteriyor: takımın kadrosu, genç takımları (U21, U20 ve diğerleri) ve onların kadroları, her birinin düzenleyebileceğin itibarıyla.",
         },
         {
           title: "Lig para ödülü.",
@@ -3788,31 +3788,31 @@ export const tr: Strings = {
       "0.5.2": [
         {
           title: "Kulübüm.",
-          text: "Uygulama yönettiğiniz kulüple açılıyor: ilgilenmeniz gereken oyuncular, kulübün parası ve kadro işlemleri tek yerde. Kendi kulübünüz yoksa bir kulübü takip edebilirsiniz.",
+          text: "Uygulama yönettiğin kulüple açılıyor: ilgilenmen gereken oyuncular, kulübün parası ve kadro işlemleri tek yerde. Kendi kulübün yoksa bir kulübü takip edebilirsin.",
         },
         {
           title: "Komut paleti.",
-          text: "Ctrl+K (Mac'te ⌘K) bir oyuncuyu, personeli, kulübü ya da bir komutu bulur; kısayollarla sekmeler arasında geçebilirsiniz.",
+          text: "Ctrl+K (Mac'te ⌘K) bir oyuncuyu, personeli, kulübü ya da bir komutu bulur; kısayollarla sekmeler arasında geçebilirsin.",
         },
         {
           title: "Gözlem.",
-          text: "Piyasadaki fırsatlar, gözden çıkaracağınız bir oyuncuya benzeyenler, mevkisindeki 1 numaranızla karşılaştırma, resim ya da PDF olarak kaydedilen gözlem raporları, sahada kadro ve altyapı alımları.",
+          text: "Piyasadaki fırsatlar, gözden çıkaracağın bir oyuncuya benzeyenler, mevkisindeki 1 numaranla karşılaştırma, resim ya da PDF olarak kaydedilen gözlem raporları, sahada kadro ve altyapı alımları.",
         },
         {
-          title: "Oyuncuyu yeniden adlandırın.",
+          title: "Oyuncuyu yeniden adlandır.",
           text: "Ad, soyad, bilinen ad ve tam ad. Oyun yeni adı kayıtlarında tutar.",
         },
         {
           title: "Sözleşmeler ve personel.",
-          text: "Bir sözleşmeyi tek tıkla beş yıl uzatın ya da toplu düzenlemede birçoğuna yıl ekleyin. Bir personeli ya da kulübün bütün personelini serbest bırakın, tek Geri al ile geri getirin.",
+          text: "Bir sözleşmeyi tek tıkla beş yıl uzat ya da toplu düzenlemede birçoğuna yıl ekle. Bir personeli ya da kulübün bütün personelini serbest bırak, tek Geri al ile geri getir.",
         },
         {
           title: "Taktiği tamamla.",
           text: "Kulübün Kadro sekmesinde takımın taktik aşinalığını en üste çıkarır. Mutsuzluk nedenleri de artık oyunun kendi sözleriyle yazılıyor.",
         },
         {
-          title: "Değişiklikleriniz kalıyor.",
-          text: "Her kariyerin değişiklikleri uygulamayı yeniden açtıktan sonra da Değişiklikler sekmesinde; arayabilir, süzebilir ve dışa aktarabilirsiniz.",
+          title: "Değişikliklerin kalıyor.",
+          text: "Her kariyerin değişiklikleri uygulamayı yeniden açtıktan sonra da Değişiklikler sekmesinde; arayabilir, süzebilir ve dışa aktarabilirsin.",
         },
         {
           title: "Kulüp filtreleri.",

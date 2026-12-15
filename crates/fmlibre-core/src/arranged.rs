@@ -648,7 +648,7 @@ impl Session {
             }
             Deal::Loan(loan) => check_loan(&loan)?,
         }
-        let leaving = self.departure(player, human_clubs)?;
+        let leaving = self.departure_for_deal(player, human_clubs)?;
         if process.read_u32(club.address + layout.club.uid)? != club.uid {
             return Err(MoveError::NotAClub { uid: club.uid });
         }

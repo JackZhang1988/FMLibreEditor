@@ -344,6 +344,8 @@ const errors: ErrorTexts = {
   "move.onLoan": () =>
     "Le joueur est en prêt\u00a0: rappelez-le d'abord de son prêt, ou rendez le prêt définitif, dans la partie Prêt de " +
     "son profil.",
+  "move.bTeam": () =>
+    "Il joue dans l'équipe réserve de son club, que le jeu tient pour un club à part. Arrangez le transfert pour le lendemain : le jeu le fera lui-même.",
   "move.notOnLoan": () => "Le joueur n'est pas en prêt.",
   "move.playerCoach": () =>
     "Les joueurs-entraîneurs ne peuvent pas être transférés\u00a0: ils font aussi partie du staff.",

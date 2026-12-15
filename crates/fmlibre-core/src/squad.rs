@@ -191,7 +191,7 @@ impl Session {
     }
 
     /// Whether the club at `club` lists the team at `team` among its linked teams, as it lists its B team's.
-    fn links_team(&self, club: u64, team: u64) -> bool {
+    pub(crate) fn links_team(&self, club: u64, team: u64) -> bool {
         let Some(offset) = self.layout.club.linked_teams else {
             return false;
         };

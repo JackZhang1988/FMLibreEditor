@@ -390,3 +390,21 @@ whom Sporting let go to Le Mans for no fee on 1 July 2027.
 - The records the career screen reads: where the game keeps them while the season runs.
 - Loans and moves without a fee arranged for a later day (entry kinds 1 and 7), and a move from or to a club of a
   human manager on another day than the next.
+
+## A player of a B team
+
+A club's B team that the game keeps as a club of its own (Real Madrid Castilla, Sevilla Atlético) holds players whose
+contract is with the club itself: the contract's team is the club's senior team, while the player plays for a team
+of the B club. That is the shape of a loan, but the club lists the B club's team among its linked teams
+(`[club] linked_teams`) and the game holds no loan for him.
+
+- The editor moves no such player itself: his record of other contracts points at a `db::B_CLUB_CONTRACT` the editor
+  does not know how the game takes away. A move now, a swap and a release say so (`move.bTeam`).
+- A transfer arranged for the next day is made by the game. The seller of the offer is the club's senior team, as for
+  any of its players.
+
+Checked on Windows, Game Pass 0.9.2667.0, 3 to 5 September 2033: Aitor (2002106581), Real Madrid Castilla, arranged
+to Sevilla F.C. for £2,000,000 on 3 September, for the 4th. On the 5th he is Sevilla's: his contract was signed on
+4 September 2033, Castilla's list no longer holds him and Sevilla's does; the game's own Transfer History of Sevilla
+lists him among Transfers In, from "CAS", at €2.3M. Not checked: Steam, macOS, a loan arranged for a B team's player,
+a save and load after the move.

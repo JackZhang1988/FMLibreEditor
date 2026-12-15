@@ -1,9 +1,11 @@
 // "Squad depth": the ten lines of the senior squad, on a pitch or as one table (goalkeepers first): how each stands
 // against what a squad usually carries, its players best first, who else can play there, and a way to ask for advice.
+// The third view is the best XI for the tactic the first team plays (see `ScoutEleven`).
 
 import { formatNumber } from "./format";
 import { scoutingText as text } from "./labels";
 import { needsLook, ScoutDepthPitch } from "./ScoutDepthPitch";
+import { ScoutEleven } from "./ScoutEleven";
 import { depthLineName } from "./ScoutParts";
 import type { DepthLine, DepthPlayer, DepthStatus, PlayerSummary, SquadReport } from "./types";
 
@@ -15,10 +17,10 @@ const SHOWN = 4;
 
 const STATUSES: DepthStatus[] = ["missing", "thin", "fine", "crowded"];
 
-/** How the lines are shown. */
-export type DepthView = "pitch" | "table";
+/** How the lines are shown, or the best XI for the first team's tactic. */
+export type DepthView = "pitch" | "table" | "eleven";
 
-export const DEPTH_VIEWS: DepthView[] = ["pitch", "table"];
+export const DEPTH_VIEWS: DepthView[] = ["pitch", "table", "eleven"];
 
 export function ScoutDepth({
   report,
@@ -40,7 +42,6 @@ export function ScoutDepth({
     ...report.lines.filter((line) => !ORDER.includes(line.key)),
   ];
   const age = report.averageAge === null ? null : formatNumber(report.averageAge, { maximumFractionDigits: 1 });
-  const flagged = lines.filter(needsLook);
   return (
     <div className="scout-depth">
       <div className="scout-depth-head">
@@ -61,6 +62,32 @@ export function ScoutDepth({
           ))}
         </div>
       </div>
+      {view === "eleven" ? (
+        <ScoutEleven report={report} onOpen={onOpen} />
+      ) : (
+        <DepthViews lines={lines} report={report} view={view} onOpen={onOpen} onAdvice={onAdvice} />
+      )}
+    </div>
+  );
+}
+
+/** The lines on the pitch or in the table, with what needs a look above them and what the statuses mean below. */
+function DepthViews({
+  lines,
+  report,
+  view,
+  onOpen,
+  onAdvice,
+}: {
+  lines: DepthLine[];
+  report: SquadReport;
+  view: DepthView;
+  onOpen: (player: PlayerSummary) => void;
+  onAdvice: (position: string) => void;
+}) {
+  const flagged = lines.filter(needsLook);
+  return (
+    <>
       <p className="scout-depth-attention">
         {flagged.length === 0 ? (
           text.depth.allFine
@@ -91,7 +118,7 @@ export function ScoutDepth({
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 

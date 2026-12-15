@@ -208,6 +208,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "你在此存档中没有执教俱乐部，因此没有可供考察的对象。",
   "scout.noTactic": (p) => `无法从游戏中读取 ${p.club} 的战术。`,
   "scout.notPlaced": () => "该球员没有被安排在战术阵型中的任何位置。",
+  "scouting.noTactic": () => "游戏中没有该球队的战术。",
   "scout.unknownRole": (p) => `编辑器不认识“${p.role}”这个职责。`,
   "setup.steamRunning": () =>
     "Steam 正在运行，因此未更改 FM27 的启动选项；bridge 已安装。请退出 Steam 后重试，或自行在 Steam 中填写启动选项。",
@@ -3378,6 +3379,7 @@ export const zhCN: Strings = {
       probability: "可能性",
       fee: "转会费",
       similarity: "相似度",
+      gain: "提升",
     },
     backToScoutOrder: "恢复球探推荐顺序",
     showMore: (count: number) => `再显示 ${format(count)} 人`,
@@ -3397,11 +3399,14 @@ export const zhCN: Strings = {
       wage: "周薪",
       note: "球探意见",
       money: "费用",
+      gain: "提升",
       value: "数值",
     },
     probabilityInfo:
       "球员加盟你所在俱乐部的可能性估算，参考其身价、合同、所属俱乐部和声望。",
     probabilityInfoLabel: "什么是可能性？",
+    /** The hover of the Gain column. */
+    gainTitle: "他加入后最佳阵容的总适配度会提高多少分",
     /** The hover of a fit: his attributes for each role (1–20) and how well he plays the position. */
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
@@ -3442,7 +3447,14 @@ export const zhCN: Strings = {
       attention: "需要关注：",
       allFine: "各条线配置均衡。",
       /** The switch between the pitch and the table. */
-      views: { label: "阵容显示方式", pitch: "球场", table: "表格" },
+      views: { label: "阵容显示方式", pitch: "球场", table: "表格", eleven: "最佳阵容" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "无人",
+        total: (n: string) => `总适配度 ${n}`,
+        leftOut: (names: string) => `未入选：${names}`,
+        withUnavailable: "也计入伤病和禁赛球员",
+      },
       pitchLabel: "球场上的阵容，按条线排列",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)} 人可以客串`,

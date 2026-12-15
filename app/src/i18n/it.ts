@@ -449,6 +449,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "In questo salvataggio non gestisci nessuna società, quindi non c'è nessuno per cui osservare.",
   "scout.noTactic": (p) => `Non è stato possibile leggere dal gioco la tattica di ${p.club}.`,
   "scout.notPlaced": () => "Il giocatore non occupa nessuna posizione della tattica.",
+  "scouting.noTactic": () => "Il gioco non ha una tattica per questa squadra.",
   "scout.unknownRole": (p) => `L'editor non conosce il ruolo ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam è aperto, quindi le opzioni di avvio di FM27 non sono state toccate; il bridge in sé è installato. Chiudi " +
@@ -3147,6 +3148,7 @@ export const it: Strings = {
       probability: "probabilità",
       fee: "costo",
       similarity: "somiglianza",
+      gain: "guadagno",
     },
     backToScoutOrder: "Torna all'ordine dell'osservatore",
     showMore: (count) => `Mostra altri ${format(count)}`,
@@ -3165,11 +3167,14 @@ export const it: Strings = {
       wage: "Stipendio",
       note: "Nota dell'osservatore",
       money: "Costo",
+      gain: "Guadagno",
       value: "Valore",
     },
     probabilityInfo:
       "Quanto è probabile che il giocatore venga nella tua società: una stima dal suo valore, contratto, società e reputazione.",
     probabilityInfoLabel: "Che cos'è la probabilità?",
+    /** The hover of the Gain column. */
+    gainTitle: "Di quanti punti salirebbe l'idoneità totale del miglior undici con lui",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `In possesso: ${inPossession}`,
@@ -3210,7 +3215,14 @@ export const it: Strings = {
       },
       attention: "Da guardare:",
       allFine: "Ogni reparto sembra equilibrato.",
-      views: { label: "Mostra la rosa come", pitch: "Campo", table: "Tabella" },
+      views: { label: "Mostra la rosa come", pitch: "Campo", table: "Tabella", eleven: "Miglior undici" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "nessuno",
+        total: (n: string) => `Idoneità totale ${n}`,
+        leftOut: (names: string) => `Esclusi: ${names}`,
+        withUnavailable: "Conta anche infortunati e squalificati",
+      },
       pitchLabel: "La rosa in campo, reparto per reparto",
       coverCount: (count) => `${format(count)} ${count === 1 ? "può" : "possono"} coprire`,
       adviceFor: (position) => `Consigli di mercato per ${position}`,

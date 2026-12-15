@@ -8242,15 +8242,55 @@ async fn club_weakest(app: tauri::AppHandle, club: u32) -> Result<Vec<WeakLine>,
     .await?
 }
 
-/// Players a scout would recommend for the position `request` describes, for the human manager's club. Only reads
-/// memory.
+/// Players a scout would recommend for the position `request` describes, for the human manager's club, each with what
+/// he would add to the best eleven for the tactic its first team plays, where that tactic can be read (the injured and
+/// the banned left out of the squad); without it the suggestions carry no gain. Only reads memory.
 #[tauri::command(async)]
 fn scouting_suggest(state: State<'_, AppState>, request: ScoutRequest) -> Result<Scouted, Failure> {
     let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
-    Ok(connection.session.scout(&request, &buyer, &connection.players, &connection.clubs, &connection.human_clubs)?)
+    let session = &connection.session;
+    let slots = session.team_slots(club, 0).ok().flatten();
+    let squad = slots.as_ref().and_then(|_| session.eleven_squad(club, 0, &connection.players, false).ok());
+    let eleven = slots
+        .as_deref()
+        .zip(squad.as_ref())
+        .map(|(slots, squad)| fmlibre_core::ElevenOf { slots, squad: &squad.squad });
+    let (players, clubs, humans) = (&connection.players, &connection.clubs, &connection.human_clubs);
+    Ok(session.scout(&request, &buyer, players, clubs, humans, eleven)?)
+}
+
+/// What `best_eleven` answers: the club, the places of its first team's tactic with their first and second choices,
+/// the first choices' total fit, and the players left out as injured or banned.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BestElevenAnswer {
+    club: ClubSummary,
+    #[serde(flatten)]
+    eleven: fmlibre_core::BestEleven,
+    left_out: Vec<fmlibre_core::Unavailable>,
+}
+
+/// The best eleven of the human manager's club for the tactic its first team plays, read through the game's tactics
+/// manager (no pass over memory): the squad is the team's players who play for it, the injured and the banned left out
+/// unless `with_unavailable`. Fails with `scouting.noTactic` where the tactic cannot be read. Only reads memory.
+#[tauri::command(async)]
+fn best_eleven(state: State<'_, AppState>, with_unavailable: bool) -> Result<BestElevenAnswer, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let club = scouting_club(connection)?;
+    let slots = connection
+        .session
+        .team_slots(club, 0)?
+        .ok_or_else(|| Failure::new("scouting.noTactic", "The game has no tactic for this team."))?;
+    let squad = connection.session.eleven_squad(club, 0, &connection.players, with_unavailable)?;
+    Ok(BestElevenAnswer {
+        club: club.clone(),
+        eleven: fmlibre_core::best_eleven(&slots, &squad.squad),
+        left_out: squad.left_out,
+    })
 }
 
 /// The players of one list of opportunities (contracts running out, release clauses below a player's value, unhappy
@@ -9403,6 +9443,7 @@ pub fn run() {
             club_squads,
             scouting_overview,
             scouting_suggest,
+            best_eleven,
             scouting_opportunities,
             scouting_similar,
             role_fit,

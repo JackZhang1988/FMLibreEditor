@@ -5,6 +5,7 @@
 
 mod addressables;
 mod arranged;
+mod best_eleven;
 #[cfg(target_os = "macos")]
 pub mod bridge_setup;
 mod calibrate;
@@ -69,6 +70,9 @@ mod unity;
 mod youth_intake;
 
 pub use arranged::{Arranged, ArrangedPlan, LoanDeal, TransferShares, season_loan_end};
+pub use best_eleven::{
+    BestEleven, ElevenPick, ElevenPlace, ElevenSquad, PlaceFit, Unavailable, best_eleven, eleven_gain, place_fit,
+};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
 pub use clauses::{
     ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE, RELEASE_CLAUSES,
@@ -150,9 +154,9 @@ pub use scout_lists::{
     POOL_MOST, Similar, SimilarPlayer, SimilarRequest, Starter, Why,
 };
 pub use scouting::{
-    Buyer, ClubTactic, Fitting, LIKELY, Line, NOT_FOR_SALE, Phase, Purpose, ROLES, Reason, Role, RoleAttribute,
-    RoleFit, SCOUT_POSITIONS, ScoutError, ScoutOrder, ScoutPosition, ScoutRequest, Scouted, Side, Suggestion,
-    TacticSlot, role, role_fit, role_of_mask, scout_position,
+    Buyer, ClubTactic, ElevenOf, Fitting, LIKELY, Line, NOT_FOR_SALE, Phase, Purpose, ROLES, Reason, Role,
+    RoleAttribute, RoleFit, SCOUT_POSITIONS, ScoutError, ScoutOrder, ScoutPosition, ScoutRequest, Scouted, Side,
+    Suggestion, TacticSlot, role, role_fit, role_of_mask, scout_position,
 };
 pub use session::{
     ArraySource, FinanceClass, IGNORE_PROFILES, SaveVouched, Session, SessionError, find_game, profiles_ignored,

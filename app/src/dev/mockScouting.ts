@@ -3,7 +3,9 @@
 // worked out from the fixture players, so the tab can be tried without the game.
 
 import type {
+  BestEleven,
   City,
+  ElevenPick,
   ClubSummary,
   Departure,
   DepartureReason,
@@ -27,6 +29,7 @@ import type {
   SimilarRequest,
   Starter,
   Suggestion,
+  TacticSlot,
   WeakLine,
   Why,
   YouthIntakes,
@@ -377,8 +380,13 @@ export function scoutingSuggest(f: ScoutingFixtures, request: ScoutRequest): Sco
     : order === "probability" ? b.probability - a.probability
     : order === "fee" ? (a.fee ?? Infinity) - (b.fee ?? Infinity)
     : b.score - a.score);
+  // What each would add to the best XI: steady made-up numbers, nothing for every third player.
+  const withGains = suggestions.slice(0, request.limit ?? 50).map((s) => {
+    const gain = s.player.uid % 3 === 0 ? 0 : Math.round(Math.max(0, s.fit - bestOwn) + (s.player.uid % 7)) / 10;
+    return gain > 0 ? { ...s, gain, gainSlot: s.player.uid % 11 } : { ...s, gain: 0 };
+  });
   return {
-    suggestions: suggestions.slice(0, request.limit ?? 50),
+    suggestions: withGains,
     squad: own.slice(0, 5),
     transferBudget: TRANSFER_BUDGET,
     wageRoom: WAGE_ROOM,
@@ -386,6 +394,90 @@ export function scoutingSuggest(f: ScoutingFixtures, request: ScoutRequest): Sco
     candidates: fitting.length,
     eligible: suggestions.length,
   };
+}
+
+/** The 4-3-3 the human manager plays in the fixtures: [position, role with the ball, role without it]. */
+const FOUR_THREE_THREE: [string, string, string][] = [
+  ["gk", "gk", "gk"],
+  ["dr", "fb", "fb"],
+  ["dc", "cb", "cb"],
+  ["dc", "bcb", "ccb"],
+  ["dl", "ifb", "fb"],
+  ["dm", "dm", "dm"],
+  ["mc", "cm", "cm"],
+  ["mc", "ap", "pcm"],
+  ["amr", "if", "w"],
+  ["aml", "w", "w"],
+  ["st", "cfd", "cfd"],
+];
+
+const LINE_OF: Record<string, Line> = {
+  gk: "goalkeeper",
+  dr: "fullBack",
+  dc: "centreBack",
+  dl: "fullBack",
+  dm: "defensiveMidfield",
+  mc: "centralMidfield",
+  amr: "wide",
+  aml: "wide",
+  st: "striker",
+};
+
+/**
+ * The best XI of the human manager's club for its 4-3-3, as `best_eleven` gives it: every place to the free player
+ * who fits it best, then the second choices from those left; a fixture player in a few is injured or banned and left
+ * out unless `withUnavailable`.
+ */
+export function bestEleven(f: ScoutingFixtures, withUnavailable: boolean): BestEleven {
+  const club = humanClub(f);
+  const own = f.players.filter((p) => p.clubUid === club.uid);
+  const injured = (p: PlayerSummary) => p.uid % 19 === 0;
+  const banned = (p: PlayerSummary) => p.uid % 23 === 0;
+  const leftOut = withUnavailable
+    ? []
+    : own.filter((p) => injured(p) || banned(p)).map((p) => ({ uid: p.uid, name: p.name, injured: injured(p), banned: banned(p) }));
+  const squad = own.filter((p) => !leftOut.some((l) => l.uid === p.uid));
+  const fitOf = (p: PlayerSummary, position: string): ElevenPick | null => {
+    const own = rating(f, p.uid, position);
+    const factor = own >= 18 ? 1 : own >= 15 ? 0.97 : own >= 13 ? 0.88 : own >= 10 ? 0.75 : 0;
+    if (factor === 0) return null;
+    const base = Math.min(20, 4 + p.currentAbility / 13 + ((p.uid >> 3) % 5) / 2);
+    const fitIn = Math.round(base * factor * 10) / 10;
+    const fitOut = Math.round((base - 0.6) * factor * 10) / 10;
+    return { uid: p.uid, name: p.name, fit: Math.round(((fitIn + fitOut) / 2) * 10) / 10, fitIn, fitOut };
+  };
+  const pickFrom = (pool: PlayerSummary[]) => {
+    const taken = new Set<number>();
+    return FOUR_THREE_THREE.map(([position]) => {
+      const best = pool
+        .filter((p) => !taken.has(p.uid))
+        .map((p) => fitOf(p, position))
+        .filter((pick): pick is ElevenPick => pick !== null)
+        .sort((a, b) => b.fit - a.fit)[0];
+      if (best) taken.add(best.uid);
+      return best ?? null;
+    });
+  };
+  const first = pickFrom(squad);
+  const chosen = new Set(first.flatMap((pick) => (pick ? [pick.uid] : [])));
+  const second = pickFrom(squad.filter((p) => !chosen.has(p.uid)));
+  const places = FOUR_THREE_THREE.map(([position, inPossession, outOfPossession], index) => {
+    const place: TacticSlot = {
+      index,
+      inPossession,
+      outOfPossession,
+      inPossessionMask: "",
+      outOfPossessionMask: "",
+      line: LINE_OF[position],
+      side: position.endsWith("r") ? "right" : position.endsWith("l") ? "left" : null,
+      position,
+      positionWithout: position,
+      player: null,
+    };
+    return { place, first: first[index], second: second[index] };
+  });
+  const total = Math.round(first.reduce((sum, pick) => sum + (pick ? pick.fit * 10 : 0), 0)) / 10;
+  return { club, places, total, leftOut };
 }
 
 /** The position among the core's a fixture player plays best: the one he is rated highest at. */

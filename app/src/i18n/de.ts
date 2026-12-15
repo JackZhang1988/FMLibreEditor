@@ -467,6 +467,7 @@ const errors: ErrorTexts = {
     "Sie trainieren in diesem Spielstand keinen Verein, daher gibt es niemanden, für den gescoutet werden könnte.",
   "scout.noTactic": (p) => `Die Taktik von ${p.club} konnte nicht aus dem Spiel gelesen werden.`,
   "scout.notPlaced": () => "Der Spieler steht auf keiner Position der Taktik.",
+  "scouting.noTactic": () => "Das Spiel hat für diese Mannschaft keine Taktik.",
   "scout.unknownRole": (p) => `Der Editor kennt die Rolle ${p.role} nicht.`,
   "setup.steamRunning": () =>
     "Steam läuft, daher wurden die Startoptionen von FM27 nicht verändert; die Bridge selbst ist installiert. Beenden " +
@@ -3192,6 +3193,7 @@ export const de: Strings = {
       probability: "Wahrscheinlichkeit",
       fee: "Ablöse",
       similarity: "Ähnlichkeit",
+      gain: "Zugewinn",
     },
     backToScoutOrder: "Zurück zur Reihenfolge des Scouts",
     showMore: (count) => (count === 1 ? "1 weiteren zeigen" : `${format(count)} weitere zeigen`),
@@ -3212,12 +3214,15 @@ export const de: Strings = {
       wage: "Gehalt",
       note: "Notiz des Scouts",
       money: "Ablöse",
+      gain: "Zugewinn",
       value: "Wert",
     },
     probabilityInfo:
       "Wie wahrscheinlich der Spieler zu Ihrem Verein wechselt — eine Schätzung aus seinem Wert, seinem Vertrag, seinem " +
       "Verein und seinem Ansehen.",
     probabilityInfoLabel: "Was bedeutet die Wahrscheinlichkeit?",
+    /** The hover of the Gain column. */
+    gainTitle: "Um wie viele Punkte die Gesamteignung der besten Elf mit ihm steigen würde",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Mit Ball: ${inPossession}`,
@@ -3260,7 +3265,14 @@ export const de: Strings = {
       },
       attention: "Genauer ansehen:",
       allFine: "Jeder Mannschaftsteil wirkt ausgewogen.",
-      views: { label: "Kader darstellen als", pitch: "Spielfeld", table: "Tabelle" },
+      views: { label: "Kader darstellen als", pitch: "Spielfeld", table: "Tabelle", eleven: "Beste Elf" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "niemand",
+        total: (n: string) => `Eignung gesamt ${n}`,
+        leftOut: (names: string) => `Nicht dabei: ${names}`,
+        withUnavailable: "Verletzte und Gesperrte mitzählen",
+      },
       pitchLabel: "Der Kader auf dem Spielfeld, Mannschaftsteil für Mannschaftsteil",
       coverCount: (count) => (count === 1 ? "1 kann aushelfen" : `${format(count)} können aushelfen`),
       adviceFor: (position) => `Transferempfehlungen für ${position}`,

@@ -1013,7 +1013,7 @@ impl Session {
 
     /// The tactic in the block at `block`, with the players of `eleven` in its places, and its roles' masks as its
     /// key. `None` for a block that holds something else, as one the game has given up.
-    fn read_tactic(
+    pub(crate) fn read_tactic(
         &self,
         block: u64,
         eleven: &[u32],
@@ -1298,6 +1298,21 @@ pub struct Suggestion {
     /// second team he plays in), which would sell him.
     pub owner_club: Option<String>,
     pub owner_club_uid: Option<u32>,
+    /// How much the total fit of the club's best eleven for its tactic would rise with him in the squad, to one
+    /// decimal (0 when he would not make it), and the index of the place he would take there; none where the caller
+    /// did not hand [`Session::scout`] the tactic's places (see [`crate::eleven_gain`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gain: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gain_slot: Option<usize>,
+}
+
+/// The tactic's places and the squad that fills them, against which [`Session::scout`] weighs what each suggestion
+/// would add to the best eleven.
+#[derive(Debug, Clone, Copy)]
+pub struct ElevenOf<'a> {
+    pub slots: &'a [TacticSlot],
+    pub squad: &'a [&'a PlayerSummary],
 }
 
 /// The recommendations and what they were measured against.
@@ -1347,14 +1362,14 @@ impl<'a> Buyer<'a> {
 }
 
 /// The attribute weights of a role, by place in [`PlayerSummary::attributes`].
-fn weights(role: &Role, places: &HashMap<&str, usize>) -> Vec<(usize, f32)> {
+pub(crate) fn weights(role: &Role, places: &HashMap<&str, usize>) -> Vec<(usize, f32)> {
     let key = role.key_attributes.iter().map(|key| (key, 3.0));
     let other = role.other_attributes.iter().map(|key| (key, 1.0));
     key.chain(other).filter_map(|(key, weight)| places.get(*key).map(|&i| (i, weight))).collect()
 }
 
 /// A player's attributes for a role, 1–20.
-fn role_rating(attributes: &[u8], weights: &[(usize, f32)]) -> Option<f32> {
+pub(crate) fn role_rating(attributes: &[u8], weights: &[(usize, f32)]) -> Option<f32> {
     let (mut sum, mut total) = (0.0, 0.0);
     for &(i, weight) in weights {
         let value = *attributes.get(i)?;
@@ -1366,7 +1381,7 @@ fn role_rating(attributes: &[u8], weights: &[(usize, f32)]) -> Option<f32> {
 
 /// How much of his attributes a player brings to a position rated `rating` (1–20): all of them from 15, where the
 /// game calls him accomplished there, less below.
-fn position_factor(rating: u8) -> f32 {
+pub(crate) fn position_factor(rating: u8) -> f32 {
     match rating {
         18.. => 1.0,
         15..=17 => 0.97,
@@ -1406,7 +1421,7 @@ pub struct RoleFit {
 }
 
 /// A number to one decimal.
-fn one_decimal(value: f32) -> f32 {
+pub(crate) fn one_decimal(value: f32) -> f32 {
     (value * 10.0).round() / 10.0
 }
 
@@ -1549,7 +1564,8 @@ const PROSPECT_AGE: u16 = 21;
 
 impl Session {
     /// Players to recommend for the position `request` describes, best first, for `buyer`, with the club's own
-    /// players there to compare. Reads the shortlisted players' reputation, ambition and contract from memory.
+    /// players there to compare. Reads the shortlisted players' reputation, ambition and contract from memory. With
+    /// `eleven`, each recommendation says what he would add to the club's best eleven for that tactic.
     pub fn scout(
         &self,
         request: &ScoutRequest,
@@ -1557,6 +1573,7 @@ impl Session {
         players: &PlayerIndex,
         clubs: &SearchIndex<ClubSummary>,
         human_clubs: &[u32],
+        eleven: Option<ElevenOf<'_>>,
     ) -> Result<Scouted, ScoutError> {
         let measure = Measure::new(request)?;
         let today = self.game_date();
@@ -1650,6 +1667,14 @@ impl Session {
             }),
         }
         suggestions.truncate(request.limit.unwrap_or(50).clamp(1, 200));
+        if let Some(eleven) = eleven {
+            let base = crate::best_eleven::Board::new(eleven.slots, eleven.squad);
+            for suggestion in &mut suggestions {
+                let (gain, slot) = base.gain(&suggestion.fitting.player);
+                suggestion.gain = Some(gain);
+                suggestion.gain_slot = slot;
+            }
+        }
         Ok(Scouted {
             suggestions,
             squad,
@@ -1695,6 +1720,8 @@ impl Session {
             score: score(purpose, m.fit, probability, player),
             owner_club: lent.and_then(|uid| looking.clubs.get(uid)).map(|club| club.name.clone()),
             owner_club_uid: lent,
+            gain: None,
+            gain_slot: None,
         }
     }
 

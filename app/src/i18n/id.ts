@@ -279,6 +279,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "Kamu tidak mengelola klub di save ini, jadi tidak ada yang perlu dipantau.",
   "scout.noTactic": (p) => `Taktik ${p.club} tidak bisa dibaca dari game.`,
   "scout.notPlaced": () => "Pemain tidak ada di posisi mana pun dalam taktik.",
+  "scouting.noTactic": () => "Game tidak punya taktik untuk tim ini.",
   "scout.unknownRole": (p) => `Editor tidak mengenal peran ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam sedang berjalan, jadi opsi peluncuran FM27 dibiarkan; jembatannya sendiri sudah terpasang. Tutup Steam " +
@@ -2975,6 +2976,7 @@ export const id: Strings = {
       probability: "peluang",
       fee: "biaya",
       similarity: "kemiripan",
+      gain: "tambahan",
     },
     backToScoutOrder: "Kembali ke urutan pemandu bakat",
     showMore: (count: number) => `Tampilkan ${format(count)} lagi`,
@@ -2993,11 +2995,14 @@ export const id: Strings = {
       wage: "Gaji",
       note: "Catatan pemandu",
       money: "Biaya",
+      gain: "Tambahan",
       value: "Nilai",
     },
     probabilityInfo:
       "Seberapa besar peluang pemain bergabung dengan klubmu — perkiraan dari nilai, kontrak, klub, dan reputasinya.",
     probabilityInfoLabel: "Apa itu peluang?",
+    /** The hover of the Gain column. */
+    gainTitle: "Berapa poin total kecocokan XI terbaik akan naik dengan dia",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `Saat menguasai bola: ${inPossession}`,
@@ -3036,7 +3041,14 @@ export const id: Strings = {
       },
       attention: "Perlu dilihat:",
       allFine: "Setiap lini terlihat seimbang.",
-      views: { label: "Tampilkan skuad sebagai", pitch: "Lapangan", table: "Tabel" },
+      views: { label: "Tampilkan skuad sebagai", pitch: "Lapangan", table: "Tabel", eleven: "XI terbaik" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "tidak ada",
+        total: (n: string) => `Total kecocokan ${n}`,
+        leftOut: (names: string) => `Tidak dipilih: ${names}`,
+        withUnavailable: "Hitung juga pemain cedera dan yang dilarang main",
+      },
       pitchLabel: "Skuad di lapangan, lini demi lini",
       coverCount: (count) => `${format(count)} bisa menggantikan`,
       adviceFor: (position) => `Saran transfer untuk ${position}`,

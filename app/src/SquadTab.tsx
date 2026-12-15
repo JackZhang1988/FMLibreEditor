@@ -241,6 +241,8 @@ interface SquadTabProps {
   label?: string;
   /** Shown between the team's summary and its actions: what stands out in the shown team (see `MyClub`). */
   overview?: (team: ClubTeam, tools: OverviewTools) => ReactNode;
+  /** An additional club-wide view beside the teams, as on My club. */
+  extraView?: { label: string; content: ReactNode };
 }
 
 /** Players the table lists alone, picked over it (see `MyClub`): by what picked them, a card's title, and UIDs. */
@@ -260,7 +262,7 @@ export interface OverviewTools {
 }
 
 /** The squad of the club `clubUid`: a switch between its teams, the team's summary and actions, and its table. */
-export function SquadTab({ clubUid, clubName, version, panel, label, overview }: SquadTabProps) {
+export function SquadTab({ clubUid, clubName, version, panel, label, overview, extraView }: SquadTabProps) {
   const { editable, onEdited } = useContext(EditorContext);
   const loaded = useSquads(clubUid, version);
   // The team Destroy's question is up for.
@@ -279,6 +281,8 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
   const wasTactics = useRef(false);
   // The team that is shown, by its place among those the squad shows: the club's own, then its linked teams.
   const [teamSlot, setTeamSlot] = useState(0);
+  const [extraSelected, setExtraSelected] = useState(false);
+  const showingExtra = extraView !== undefined && extraSelected;
   const [order, setOrder] = useState(DEFAULT_ORDER);
   // The players the table lists alone, picked over it, with the team they were picked in.
   const [listing, setListing] = useState<{ team: string; list: ListedPlayers } | null>(null);
@@ -543,19 +547,37 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
           {loaded.error}
         </div>
       )}
-      {teams?.length === 0 && <p className="empty">{text.noTeams}</p>}
+      {teams && (team || extraView) && (
+        <div className="squad-summary">
+          <div className="squad-teams" role="group" aria-label={text.teamsLabel}>
+            {teams.map((candidate, index) => (
+              <button
+                key={`${candidate.clubUid}:${candidate.index}`}
+                type="button"
+                aria-pressed={!showingExtra && team !== undefined && sameTeam(candidate, team)}
+                onClick={() => {
+                  setExtraSelected(false);
+                  setTeamSlot(index);
+                  setListing(null);
+                }}
+              >
+                {teamLabel(candidate)}
+              </button>
+            ))}
+            {extraView && (
+              <button type="button" aria-pressed={showingExtra} onClick={() => setExtraSelected(true)}>
+                {extraView.label}
+              </button>
+            )}
+          </div>
+          {team && !showingExtra && <TeamSummary team={team} />}
+        </div>
+      )}
+      {showingExtra && extraView.content}
+      {!showingExtra && teams?.length === 0 && <p className="empty">{text.noTeams}</p>}
 
-      {teams && team && (
+      {teams && team && !showingExtra && (
         <>
-          <TeamSummary
-            teams={teams}
-            team={team}
-            onTeam={(next) => {
-              setTeamSlot(next);
-              setListing(null);
-            }}
-          />
-
           {overview?.(team, {
             open: (player, from) => {
               opener.current = from;
@@ -710,17 +732,14 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview }:
 }
 
 interface TeamSummaryProps {
-  teams: readonly ClubTeam[];
   team: ClubTeam;
-  /** Shows another team, by its place in `teams`. */
-  onTeam: (slot: number) => void;
 }
 
 /**
- * The switch between the teams, and under it how many players the shown team lists, their average age, the average
+ * How many players the shown team lists, their average age, the average
  * energy and morale of those who play for it, and who its captains are.
  */
-function TeamSummary({ teams, team, onTeam }: TeamSummaryProps) {
+function TeamSummary({ team }: TeamSummaryProps) {
   const ages = team.players.flatMap((player) => (player.age === null ? [] : [player.age]));
   const average = ages.length > 0 ? ages.reduce((sum, age) => sum + age, 0) / ages.length : null;
   // Energy and morale are those of the players who play for the team.
@@ -743,22 +762,10 @@ function TeamSummary({ teams, team, onTeam }: TeamSummaryProps) {
       : (team.players.find((player) => player.uid === uid)?.name ?? `${profileText.uid} ${uid}`);
 
   return (
-    <div className="squad-summary">
-      <div className="squad-teams" role="group" aria-label={text.teamsLabel}>
-        {teams.map((candidate, slot) => (
-          <button
-            key={`${candidate.clubUid}:${candidate.index}`}
-            type="button"
-            aria-pressed={sameTeam(candidate, team)}
-            onClick={() => onTeam(slot)}
-          >
-            {teamLabel(candidate)}
-          </button>
-        ))}
-      </div>
+    <>
       <p className="squad-count">{summary}</p>
       <p className="squad-captains">{text.captains(nameOf(team.captain), nameOf(team.viceCaptain))}</p>
-    </div>
+    </>
   );
 }
 

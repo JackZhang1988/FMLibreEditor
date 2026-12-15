@@ -48,6 +48,39 @@ export async function run({ app, report }) {
   const rows = await app.js(`document.querySelectorAll(".home .squad-grid tbody tr").length`);
   report.check("the squad under them lists the first team", rows === first.players.length, `${rows} of ${first.players.length}`);
 
+  const teamButtons = `document.querySelector(".home > .squad-tab > .squad-summary .squad-teams")`;
+  const staffTab = `[...${teamButtons}.querySelectorAll("button")].find((button) => button.textContent === "Staff")`;
+  const staffPanel = `document.querySelector(".home .club-staff-tab")`;
+  const clubStaff = await app.must("club_staff", { club: own[0] });
+  await app.click(staffTab, "My club's Staff tab");
+  await app.waitFor(`${staffPanel}?.getAttribute("aria-busy") !== "true" && !!${staffPanel}?.querySelector(".squad-count")`,
+    "the club's staff", 30000);
+  const expectedStaff = clubStaff.map((member) => `staff:${member.uid}`).sort();
+  const shownStaff = await app.js(`[...${staffPanel}.querySelectorAll("tbody button[data-mini]")].map((button) => button.dataset.mini).sort()`);
+  report.check("My club's Staff tab lists every member of the club's staff",
+    JSON.stringify(shownStaff) === JSON.stringify(expectedStaff),
+    `${shownStaff.length} of ${expectedStaff.length}`);
+  report.check("Staff replaces the player overview and has its own selected button",
+    await app.js(`${staffTab}.getAttribute("aria-pressed") === "true"
+      && ${teamButtons}.querySelectorAll('[aria-pressed="true"]').length === 1
+      && !document.querySelector(".home .home-card") && !document.querySelector(".home .squad-captains")`));
+  if (clubStaff.length > 0) {
+    const member = clubStaff[0];
+    const staffName = `${staffPanel}.querySelector('button[data-mini="staff:${member.uid}"]')`;
+    await app.click(staffName, member.name);
+    await app.waitFor(`${POPUP}?.getAttribute("aria-busy") === "false"`, "the staff profile", 30000);
+    report.check("a staff name opens that member's profile over My club",
+      await app.js(`${POPUP}.querySelector("h2")?.textContent.includes(${JSON.stringify(member.name)})`));
+    await app.press("Escape");
+    await app.waitFor(`!${POPUP}`, "the staff profile to close");
+    report.check("closing the staff profile returns focus to the name",
+      await app.js(`document.activeElement === ${staffName}`));
+  }
+  await app.click(`${teamButtons}.querySelector("button")`, "the first team");
+  await app.waitFor(`!${staffPanel} && !!document.querySelector(".home .home-card")`, "the player overview");
+  report.check("switching back restores the first team's players",
+    await app.js(`document.querySelectorAll(".home .squad-grid tbody tr").length === ${first.players.length}`));
+
   // The three cards after those about players: development, the weakest positions, the latest changes.
   const CARD = (key) => `document.querySelector('.home-card[data-card="${key}"]')`;
   const there = await app.waitFor(`!!${CARD("development")} && !!${CARD("weakest")} && !!${CARD("latest")}`,

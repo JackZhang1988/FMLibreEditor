@@ -187,6 +187,8 @@ async function staffTemplate({ app, report, probe }) {
     const row = `[...document.querySelectorAll(".views > .workspace:not(.inactive) tbody tr")].find((tr) => tr.textContent.includes(${JSON.stringify(colleague.name)}))`;
     await app.waitFor(row, "the colleague's row", 15000);
     await app.click(row, "the colleague's row");
+    // The button is above the attributes, on the Attributes tab.
+    await app.profileTab("Attributes");
     const toggle = `[...document.querySelectorAll(".recipe-toggle")].find((b) => b.getClientRects().length > 0)`;
     await app.waitFor(toggle, "the button of the ready-made actions in his profile", 15000);
     await app.click(toggle, "the button of the ready-made actions");

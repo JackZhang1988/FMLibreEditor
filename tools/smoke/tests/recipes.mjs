@@ -184,6 +184,8 @@ export async function run({ app, report, probe }) {
   await app.waitFor(`${profile} && ${profile}.getAttribute("aria-busy") === "false"`, "his profile", 30000);
   const toggle = `${profile}.querySelector(".attribute-buttons .recipe-toggle")`;
   await app.waitFor(`${toggle} && !${toggle}.disabled`, "the Recipes button");
+  // The row is on the Attributes tab, which must be on show for its height.
+  await app.profileTab("Attributes");
   const row = await app.js(`[...${profile}.querySelector(".attribute-buttons").children].map((c) => c.textContent.trim())`);
   const oneLine = await app.js(`${profile}.querySelector(".attribute-buttons").getBoundingClientRect().height < 48`);
   report.check(

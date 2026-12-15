@@ -7,7 +7,7 @@ import { call } from "./api";
 import { PlayerDevelopmentSpeed } from "./DevelopmentSpeed";
 import { formatDate, formatMoney } from "./format";
 import { ATTRIBUTE_LABELS, profileText, progressText as text, type AttributeKey } from "./labels";
-import { LOWER_IS_BETTER, type Loaded, type PanelIds } from "./ProfileParts";
+import { LOWER_IS_BETTER, type Loaded } from "./ProfileParts";
 import { SkeletonBlocks } from "./Skeleton";
 import {
   attributeChanges,
@@ -120,7 +120,6 @@ interface ProgressTabProps {
   /** The player's UID, for his development speed. */
   uid: number;
   loaded: Loaded<PlayerProgress> | null;
-  panel: PanelIds;
 }
 
 /**
@@ -128,12 +127,12 @@ interface ProgressTabProps {
  * reach back far enough for a choice, his abilities and his value as lines over the game's time, and the attributes
  * that changed, the most first. With no record before today's, it says how the records come about instead.
  */
-export function ProgressTab({ uid, loaded, panel }: ProgressTabProps) {
+export function ProgressTab({ uid, loaded }: ProgressTabProps) {
   const [range, setRange] = useState<ProgressRange>(DEFAULT_RANGE);
   const progress = loaded?.details;
 
   return (
-    <div className="progress-tab" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
+    <div className="progress-tab">
       <PlayerDevelopmentSpeed
         uid={uid}
         reread={loaded}

@@ -6,7 +6,14 @@ import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
 import { describeError, formatDate, formatMoney, formatNumber } from "./format";
-import { appText, PERSONALITY_LABELS, PERSONALITY_TYPE_LABELS, profileText, type PersonalityKey } from "./labels";
+import {
+  appText,
+  PERSONALITY_LABELS,
+  PERSONALITY_TYPE_LABELS,
+  profileTabsText,
+  profileText,
+  type PersonalityKey,
+} from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import { FIRST_NEWGEN_UID, personalityType, type PersonalityValues } from "./personality";
 import { DialogCloser } from "./Picture";
@@ -29,11 +36,25 @@ const REPUTATION_MAX = 10000;
 
 export type Loaded<T> = { details: T; error?: undefined } | { details?: undefined; error: string };
 
-/** What ties a tab to its panel for assistive technology: the panel's own id, and the id of the tab that names it. */
+/**
+ * What ties a tab to its panel for assistive technology: the panel's own id, and the id of the tab that names it; and
+ * whether the panel is hidden, another tab being on show (see `panelIds`).
+ */
 export interface PanelIds {
   id: string;
   labelledBy: string;
+  hidden?: boolean;
 }
+
+/**
+ * How far the body of a profile is scrolled, in pixels, before its head becomes one line. It becomes whole again only
+ * once the body is back at its very top, so that a few pixels of scroll at the threshold do not flip it.
+ */
+const SMALL_HEAD_FROM = 24;
+
+/** The full-window button's icon: corners that point out to take the window, and in to give it back. */
+const FULL_ICON = "M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5";
+const BESIDE_ICON = "M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5";
 
 /** Loads a profile with `command`, and again when `version` changes: the game data was read again. */
 export function useProfileDetails<T>(command: string, uid: number, version: number): Loaded<T> | null {
@@ -90,8 +111,10 @@ interface ProfileFrameProps {
   actions?: ReactNode;
   /** The star beside the close button: whether the profile is a favourite, and what a click on it does. */
   favourite?: { on: boolean; onToggle: () => void };
-  /** Between the header and the body, so that it stays in view while the body scrolls: the tabs of a club. */
+  /** Between the header and the body, so that it stays in view while the body scrolls: the tabs of a profile. */
   tabs?: ReactNode;
+  /** The tab on show: another one starts the body at its top, with the whole head. */
+  shownTab?: string;
   /** For a body that holds a table, such as a club's squad: the panel takes more of the window than a profile does. */
   wide?: boolean;
   /**
@@ -114,15 +137,50 @@ interface ProfileFrameProps {
  * The panel beside a list, or a dialog over the window (`modal`): header with the abilities (or another summary, as
  * `side`) and a close button, and a scrolling body that shows the loading state or error. Mount it with `key={uid}` so
  * a new person starts at the top.
+ *
+ * While the body is scrolled away from its top the head is one line: a small picture, the name, the abilities and the
+ * buttons Edit, the star and Close. A panel beside a list has a button that gives it the whole window, the list hidden,
+ * until it is pressed again, Escape is pressed or the profile is closed.
  */
 export function ProfileFrame(props: ProfileFrameProps) {
   const { picture, name, fullName, badge, meta, vitals, currentAbility, potentialAbility } = props;
-  const { side, actions, tabs, wide, modal = false, loaded, onClose, editing, children } = props;
+  const { side, actions, tabs, shownTab, wide, modal = false, loaded, onClose, editing, children } = props;
   const { abilityNote, abilityEditNote, favourite } = props;
+  // Whether the panel has the whole window, and whether its head is one line (see `SMALL_HEAD_FROM`).
+  const [full, setFull] = useState(false);
+  const [small, setSmall] = useState(false);
   const closeProfile = editing ? () => editing.guardClose(onClose) : onClose;
-  const onEscape = editing ? () => editing.escape(onClose) : onClose;
+  // Escape gives the list back first.
+  const onEscape = full ? () => setFull(false) : editing ? () => editing.escape(onClose) : onClose;
   const panelWidth = usePanelWidth(wide ? "wide" : "profile");
   const section = useRef<HTMLElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+
+  // Another tab starts at the top of the body, with the whole head.
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+    setSmall(false);
+  }, [shownTab]);
+
+  // The head becomes one line past the threshold, and whole again at the very top. Only where the body has more to
+  // scroll than the head gives up: the room the smaller head leaves must not bring the body back to its top.
+  const onScroll = () => {
+    const box = body.current;
+    if (!box) {
+      return;
+    }
+    if (box.scrollTop <= 0) {
+      setSmall(false);
+    } else if (
+      !small &&
+      box.scrollTop > SMALL_HEAD_FROM &&
+      box.scrollHeight - box.clientHeight > (head.current?.offsetHeight ?? 0) + SMALL_HEAD_FROM
+    ) {
+      setSmall(true);
+    }
+  };
+  const fullTip = full ? profileTabsText.besideList : profileTabsText.fullWindow;
 
   // A dialog keeps Escape from the profile behind it, which would close too, and takes focus when it opens.
   useModal(section, true, onEscape, modal);
@@ -152,7 +210,14 @@ export function ProfileFrame(props: ProfileFrameProps) {
       <DialogCloser.Provider value={modal ? onClose : null}>
         <section
           ref={section}
-          className={["profile", editing?.stage === "edit" && "editing", wide && "wide", modal && "popup"]
+          className={[
+            "profile",
+            editing?.stage === "edit" && "editing",
+            wide && "wide",
+            modal && "popup",
+            full && "full",
+            small && "small-head",
+          ]
             .filter(Boolean)
             .join(" ")}
           role="dialog"
@@ -160,10 +225,10 @@ export function ProfileFrame(props: ProfileFrameProps) {
           aria-label={name}
           aria-busy={!loaded}
           tabIndex={modal ? -1 : undefined}
-          style={modal ? undefined : panelWidth.style}
+          style={modal || full ? undefined : panelWidth.style}
         >
-          {!modal && <PanelResizer panelWidth={panelWidth} />}
-          <header className="profile-head">
+          {!modal && !full && <PanelResizer panelWidth={panelWidth} />}
+          <header ref={head} className="profile-head">
             {picture}
             <div className="profile-id">
               <h2>
@@ -184,19 +249,35 @@ export function ProfileFrame(props: ProfileFrameProps) {
             </div>
             <div className="profile-side">
               <div className="profile-actions">
-                {actions}
-                {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
-                {favourite && <FavouriteStar {...favourite} />}
-                <button
-                  className="icon-button"
-                  onClick={closeProfile}
-                  aria-label={profileText.close}
-                  title={profileText.close}
-                >
-                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="m5 5 10 10M15 5 5 15" />
-                  </svg>
-                </button>
+                {/* What the one-line head leaves out (see `.small-head`). */}
+                {actions !== undefined && <div className="profile-more-actions">{actions}</div>}
+                <div className="profile-buttons">
+                  {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
+                  {favourite && <FavouriteStar {...favourite} />}
+                  {!modal && (
+                    <button
+                      type="button"
+                      className="icon-button full-toggle"
+                      aria-label={fullTip}
+                      data-tip={fullTip}
+                      onClick={() => setFull((on) => !on)}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d={full ? BESIDE_ICON : FULL_ICON} />
+                      </svg>
+                    </button>
+                  )}
+                  <button
+                    className="icon-button"
+                    onClick={closeProfile}
+                    aria-label={profileText.close}
+                    title={profileText.close}
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="m5 5 10 10M15 5 5 15" />
+                    </svg>
+                  </button>
+                </div>
               </div>
               {side ??
                 (currentAbility !== undefined && potentialAbility !== undefined && (
@@ -217,7 +298,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
 
           {tabs}
 
-          <div className="profile-body">
+          <div ref={body} className="profile-body" onScroll={onScroll}>
             {!loaded && (
               <>
                 <SkeletonProfile />
@@ -383,26 +464,24 @@ const PERSONALITY_TYPE_FIELDS: Record<keyof PersonalityValues, string> = {
   temperament: "personality.temperament",
 };
 
+/** The value of a player's attribute or personality field ("attribute.determination") as the profile read it. */
+function storedValue(details: PlayerDetails, field: string): number | undefined {
+  const [group, key] = field.split(".");
+  return group === "attribute" ? details.attributes[key]?.value : details.personality[key];
+}
+
 /**
- * The personality the game gives a player, for the end of the Personality title: from the values shown, or while he
- * is edited from the ones typed, so that it changes as they do. Devoted needs his favourite clubs, which the editor
- * does not read: a player who would be Devoted shows Very Loyal.
+ * The name of the personality the game gives a player whose values `value` gives (by default, those the profile read);
+ * null where his age or a value is not known.
  */
-export function PersonalityTypeNote({ details }: { details: PlayerDetails }) {
-  const session = useEditSession();
+export function personalityTypeName(
+  details: PlayerDetails,
+  value: (field: string) => number | undefined = (field) => storedValue(details, field),
+): string | null {
   const age = details.age;
   if (age === null) {
     return null;
   }
-  const value = (field: string): number | undefined => {
-    const input = session?.has(field) ? session.input(field) : null;
-    const typed = input && input.status !== "invalid" ? Number(input.text.trim()) : NaN;
-    if (input && Number.isInteger(typed) && typed >= input.range.min && typed <= input.range.max) {
-      return typed;
-    }
-    const [group, key] = field.split(".");
-    return group === "attribute" ? details.attributes[key]?.value : details.personality[key];
-  };
   const values: Partial<PersonalityValues> = {};
   for (const [key, field] of Object.entries(PERSONALITY_TYPE_FIELDS) as [keyof PersonalityValues, string][]) {
     values[key] = value(field);
@@ -411,7 +490,28 @@ export function PersonalityTypeNote({ details }: { details: PlayerDetails }) {
     return null;
   }
   const newgen = details.madeByGame ?? details.uid >= FIRST_NEWGEN_UID;
-  const name = PERSONALITY_TYPE_LABELS[personalityType(values as PersonalityValues, { age, newgen })];
+  return PERSONALITY_TYPE_LABELS[personalityType(values as PersonalityValues, { age, newgen })];
+}
+
+/**
+ * The personality the game gives a player, for the end of the Personality title: from the values shown, or while he
+ * is edited from the ones typed, so that it changes as they do. Devoted needs his favourite clubs, which the editor
+ * does not read: a player who would be Devoted shows Very Loyal.
+ */
+export function PersonalityTypeNote({ details }: { details: PlayerDetails }) {
+  const session = useEditSession();
+  const value = (field: string): number | undefined => {
+    const input = session?.has(field) ? session.input(field) : null;
+    const typed = input && input.status !== "invalid" ? Number(input.text.trim()) : NaN;
+    if (input && Number.isInteger(typed) && typed >= input.range.min && typed <= input.range.max) {
+      return typed;
+    }
+    return storedValue(details, field);
+  };
+  const name = personalityTypeName(details, value);
+  if (name === null) {
+    return null;
+  }
   // The name is cut short where the column is narrow: the note repeats it.
   return (
     <span className="group-aside" data-tip={`${name} · ${profileText.personalityType}`}>

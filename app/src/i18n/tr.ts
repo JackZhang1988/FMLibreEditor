@@ -3542,8 +3542,6 @@ export const tr: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Oyuncu profilinin bölümleri",
-    tabs: { overview: "Profil", progress: "Gelişim" },
-    lockedWhileEdited: "Bu sekmeyi açmak için düzenlemeyi bitir",
     openTab: "Gelişim sekmesini aç",
     loading: "Ölçümler okunuyor…",
     failed: (reason: string) => `Ölçümler okunamadı: ${reason}`,
@@ -3968,6 +3966,27 @@ export const tr: Strings = {
     clubAccent: "Vurgu rengi kulübümden",
     clubAccentNote: "Rengi kulübünün logosundan alır.",
     close: "Kapat",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Genel",
+      attributes: "Özellikler",
+      tactics: "Taktik",
+      contract: "Sözleşme",
+      health: "Sağlık",
+      personal: "Kişisel",
+      progress: "Gelişim",
+      history: "Geçmiş",
+    },
+    staffTabsLabel: "Personel profilinin bölümleri",
+    hasChanges: "değişiklik var",
+    fullWindow: "Tam pencere",
+    besideList: "Listenin yanında",
+    none: "Yok",
+    frozen: "Dondurulan",
+    frozenParts: { attributes: "Özellikler", fitness: "Enerji ve maç kondisyonu", positions: "Pozisyonlar" },
+    noHistory: "Burada editörle henüz bir şey değiştirmedin",
   },
 
   errors,

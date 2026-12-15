@@ -94,7 +94,7 @@ export function useChangeFilter() {
  * The editable fields of players, staff and clubs by `entity:key`, to turn stored values into shown ones and to
  * know what kind of value they are (a date, an amount of money); null until read.
  */
-function useFieldIndex(): { fields: ReadonlyMap<string, EditField> | null; error: string | null } {
+export function useFieldIndex(): { fields: ReadonlyMap<string, EditField> | null; error: string | null } {
   const [fields, setFields] = useState<ReadonlyMap<string, EditField> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -1202,16 +1202,22 @@ interface ChangeRowProps {
   /** Writes the value of the change again, once it is undone. */
   onRedo: (change: LoggedChange) => void;
   /** Keeps the user's note about the change (empty: none). */
-  onNote: (change: LoggedChange, note: string) => Promise<void>;
+  onNote?: (change: LoggedChange, note: string) => Promise<void>;
   /** Whether it is picked to be undone with others, and what picks it or takes it out. */
-  picked: boolean;
-  onPick: (id: number, on: boolean) => void;
+  picked?: boolean;
+  onPick?: (id: number, on: boolean) => void;
   /** Whether it is shown under the row of the mass edit it is part of. */
   inBatch: boolean;
+  /**
+   * Whether it is listed in the History tab of the profile it is about (see `ProfileHistory`): the row has no check box
+   * and no name, which the profile says, and so no note.
+   */
+  inProfile?: boolean;
 }
 
-function ChangeRow(props: ChangeRowProps) {
-  const { change, field, failure, undoing, onUndo, onRedo, onNote, picked, onPick, inBatch } = props;
+/** A change as the Changes view lists it, and a profile's History tab too (see `ProfileHistory`). */
+export function ChangeRow(props: ChangeRowProps) {
+  const { change, field, failure, undoing, onUndo, onRedo, onNote, picked = false, onPick, inBatch, inProfile } = props;
   const label = fieldLabel(change.entity, change.field);
   // An attribute or a percentage is stored on a finer scale than it is shown: its hover text has the values as stored.
   const storedNote = isStoredFiner(field) ? text.stored(valueChange(change.old, change.new)) : undefined;
@@ -1222,39 +1228,54 @@ function ChangeRow(props: ChangeRowProps) {
 
   return (
     <tr className={className || undefined}>
-      <td className="col-pick">
-        {!inBatch && isPickable(change) && (
-          <input
-            type="checkbox"
-            checked={picked}
-            disabled={undoing}
-            aria-label={text.pickChange}
-            onChange={(e) => onPick(change.id, e.currentTarget.checked)}
-          />
-        )}
-      </td>
+      {!inProfile && (
+        <td className="col-pick">
+          {!inBatch && isPickable(change) && onPick && (
+            <input
+              type="checkbox"
+              checked={picked}
+              disabled={undoing}
+              aria-label={text.pickChange}
+              onChange={(e) => onPick(change.id, e.currentTarget.checked)}
+            />
+          )}
+        </td>
+      )}
       <td className="date" title={formatDateTime(change.at)}>
         {change.earlier ? formatDateTime(change.at) : formatTime(change.at)}
       </td>
-      <td className="col-person">
-        <div className="name">
-          {MINI_ENTITIES.has(change.entity) ? (
-            <span data-mini={`${change.entity}:${change.uid}`}>{change.name}</span>
-          ) : (
-            change.name
+      {!inProfile && (
+        <td className="col-person">
+          <div className="name">
+            {MINI_ENTITIES.has(change.entity) ? (
+              <span data-mini={`${change.entity}:${change.uid}`}>{change.name}</span>
+            ) : (
+              change.name
+            )}
+            <span className="tag kind">{text.kinds[change.entity]}</span>
+            {change.earlier && (
+              <span className="tag earlier" data-tip={text.earlierTitle}>
+                {text.earlierTag}
+              </span>
+            )}
+          </div>
+          {onNote && (
+            <ChangeNote change={change} onSave={onNote}>
+              {change.entity === "staff" ? profileText.id : profileText.uid} {change.uid}
+            </ChangeNote>
           )}
-          <span className="tag kind">{text.kinds[change.entity]}</span>
-          {change.earlier && (
-            <span className="tag earlier" data-tip={text.earlierTitle}>
-              {text.earlierTag}
-            </span>
-          )}
-        </div>
-        <ChangeNote change={change} onSave={onNote}>
-          {change.entity === "staff" ? profileText.id : profileText.uid} {change.uid}
-        </ChangeNote>
+        </td>
+      )}
+      <td className="col-field">
+        {label}
+        {/* The name's cell, which says it, is not there in a profile: the field's says it instead. */}
+        {inProfile && change.earlier && (
+          <span className="tag earlier" data-tip={text.earlierTitle}>
+            {text.earlierTag}
+          </span>
+        )}
+        {inProfile && change.note && <div className="sub change-note">{change.note}</div>}
       </td>
-      <td className="col-field">{label}</td>
       <td className="change-value" title={storedNote}>
         {words.from}
       </td>

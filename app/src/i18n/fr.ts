@@ -3728,8 +3728,6 @@ export const fr: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Sections du profil du joueur",
-    tabs: { overview: "Profil", progress: "Progression" },
-    lockedWhileEdited: "Terminez la modification pour ouvrir cet onglet",
     openTab: "Ouvrir l'onglet Progression",
     loading: "Lecture des relevés…",
     failed: (reason: string) => `Impossible de lire les relevés\u00a0: ${reason}`,
@@ -4159,6 +4157,27 @@ export const fr: Strings = {
     clubAccent: "Accent de mon club",
     clubAccentNote: "Prend la couleur du logo de votre club.",
     close: "Fermer",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Vue d'ensemble",
+      attributes: "Attributs",
+      tactics: "Tactique",
+      contract: "Contrat",
+      health: "Santé",
+      personal: "Personnel",
+      progress: "Progression",
+      history: "Historique",
+    },
+    staffTabsLabel: "Sections du profil du membre du staff",
+    hasChanges: "contient des modifications",
+    fullWindow: "Fenêtre entière",
+    besideList: "À côté de la liste",
+    none: "Aucune",
+    frozen: "Bloqué",
+    frozenParts: { attributes: "Attributs", fitness: "Énergie et forme physique", positions: "Postes" },
+    noHistory: "Rien n'a encore été modifié ici avec l'éditeur",
   },
 
   errors,

@@ -3691,8 +3691,6 @@ export const de: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Bereiche des Spielerprofils",
-    tabs: { overview: "Profil", progress: "Entwicklung" },
-    lockedWhileEdited: "Beenden Sie die Bearbeitung, um diesen Reiter zu öffnen",
     openTab: "Reiter „Entwicklung“ öffnen",
     loading: "Aufzeichnungen werden gelesen…",
     failed: (reason: string) => `Die Aufzeichnungen konnten nicht gelesen werden: ${reason}`,
@@ -4126,6 +4124,27 @@ export const de: Strings = {
     clubAccent: "Akzent aus meinem Verein",
     clubAccentNote: "Nimmt die Farbe aus dem Wappen Ihres Vereins.",
     close: "Schließen",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Übersicht",
+      attributes: "Attribute",
+      tactics: "Taktik",
+      contract: "Vertrag",
+      health: "Gesundheit",
+      personal: "Persönlich",
+      progress: "Entwicklung",
+      history: "Verlauf",
+    },
+    staffTabsLabel: "Bereiche des Mitarbeiterprofils",
+    hasChanges: "hat Änderungen",
+    fullWindow: "Ganzes Fenster",
+    besideList: "Neben der Liste",
+    none: "Keine",
+    frozen: "Eingefroren",
+    frozenParts: { attributes: "Attribute", fitness: "Energie und Spielpraxis", positions: "Positionen" },
+    noHistory: "Hier wurde mit dem Editor noch nichts geändert",
   },
 
   errors,

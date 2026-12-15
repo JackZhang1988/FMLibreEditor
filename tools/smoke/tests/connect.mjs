@@ -48,6 +48,7 @@ export async function run({ app, report, connection: c }) {
   const heading = await app.js(`${profile}.querySelector("h2")?.textContent ?? ""`);
   report.check("a player's profile opens", heading.includes(first.name), `${heading} (expected ${first.name})`);
   await app.shot("connect-player");
+  await profileTabs(app, report, profile, first);
   await app.press("Escape");
   await sleep(300);
   await pickRows(app, report, rows);
@@ -133,6 +134,31 @@ async function pickRows(app, report, rows) {
   await app.waitFor(`!${line}`, "no rows picked").catch(() => {});
   report.check("Clear lets go of the rows picked",
     await app.js(`!${line} && ${rows}.every((tr) => !tr.classList.contains("picked"))`));
+}
+
+/** The tabs of a player's profile, in their order. */
+const PLAYER_TABS = ["Overview", "Attributes", "Tactics", "Contract", "Health", "Personal", "Development", "History"];
+
+/**
+ * The tabs of the profile `profile` of the player `player`: the eight, and History, which lists what the editor wrote
+ * for him and nothing else (nothing, when it has written nothing). The profile is left on its Overview, which the next
+ * one opens on.
+ */
+async function profileTabs(app, report, profile, player) {
+  const tabs = `[...${profile}.querySelectorAll(".profile-tabs [role=tab]")]`;
+  const names = await app.js(`${tabs}.map((t) => t.textContent.trim())`);
+  report.check("a player's profile has the eight tabs", JSON.stringify(names) === JSON.stringify(PLAYER_TABS),
+    names.join(" | "));
+  await app.profileTab("History");
+  const history = `${profile}.querySelector(".profile-history")`;
+  await app.waitFor(`${history}?.querySelector(".note, tbody tr")`, "the History tab", 15000);
+  const shown = await app.js(`${history}.querySelectorAll("tbody tr").length`);
+  const log = await app.must("change_log");
+  const his = log.filter((change) => change.entity === "player" && change.uid === player.uid);
+  const empty = await app.js(`!!${history}.querySelector(":scope > .note")`);
+  report.check("History is empty for him or lists only his changes",
+    shown === his.length && empty === (his.length === 0), `${shown} rows, ${his.length} changes of his in the log`);
+  await app.profileTab("Overview");
 }
 
 /** The UIDs of the rows on show that are loaded, in order (a row whose page is still asked for has none). */

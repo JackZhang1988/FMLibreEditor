@@ -3621,8 +3621,6 @@ export const es: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Secciones del perfil del jugador",
-    tabs: { overview: "Perfil", progress: "Progresión" },
-    lockedWhileEdited: "Termina de editar para abrir esta pestaña",
     openTab: "Abrir la pestaña Progresión",
     loading: "Leyendo los registros…",
     failed: (reason: string) => `No se pudieron leer los registros: ${reason}`,
@@ -4049,6 +4047,27 @@ export const es: Strings = {
     clubAccent: "Acento de mi club",
     clubAccentNote: "Toma el color del escudo de tu club.",
     close: "Cerrar",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Resumen",
+      attributes: "Atributos",
+      tactics: "Táctica",
+      contract: "Contrato",
+      health: "Salud",
+      personal: "Personal",
+      progress: "Progresión",
+      history: "Historial",
+    },
+    staffTabsLabel: "Secciones del perfil del empleado",
+    hasChanges: "tiene cambios",
+    fullWindow: "Ventana completa",
+    besideList: "Junto a la lista",
+    none: "Ninguna",
+    frozen: "Congelado",
+    frozenParts: { attributes: "Atributos", fitness: "Energía y ritmo", positions: "Posiciones" },
+    noHistory: "Aún no se ha cambiado nada aquí con el editor",
   },
 
   errors,

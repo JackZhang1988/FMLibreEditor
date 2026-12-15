@@ -3458,8 +3458,6 @@ export const id: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Bagian profil pemain",
-    tabs: { overview: "Profil", progress: "Perkembangan" },
-    lockedWhileEdited: "Selesaikan pengeditan untuk membuka tab ini",
     openTab: "Buka tab Perkembangan",
     loading: "Membaca catatan…",
     failed: (reason: string) => `Catatan tidak dapat dibaca: ${reason}`,
@@ -3886,6 +3884,27 @@ export const id: Strings = {
     clubAccent: "Aksen dari klub saya",
     clubAccentNote: "Mengambil warna dari logo klubmu.",
     close: "Tutup",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Ringkasan",
+      attributes: "Atribut",
+      tactics: "Taktik",
+      contract: "Kontrak",
+      health: "Kesehatan",
+      personal: "Pribadi",
+      progress: "Perkembangan",
+      history: "Riwayat",
+    },
+    staffTabsLabel: "Bagian profil staf",
+    hasChanges: "ada perubahan",
+    fullWindow: "Jendela penuh",
+    besideList: "Di samping daftar",
+    none: "Tidak ada",
+    frozen: "Dibekukan",
+    frozenParts: { attributes: "Atribut", fitness: "Energi dan ketajaman", positions: "Posisi" },
+    noHistory: "Belum ada yang diubah di sini dengan editor",
   },
 
   errors,

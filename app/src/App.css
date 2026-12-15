@@ -2730,6 +2730,15 @@ input::placeholder {
   outline: none;
 }
 
+/* A profile given the whole window (its full-window button): the list beside it is hidden until it is given back. */
+.profile.full {
+  flex: 1 1 auto;
+}
+
+.workspace:has(> .profile.full) > .players {
+  display: none;
+}
+
 /* The left edge of a profile is a handle (see PanelResizer): drag it to make the panel wider, the list narrower. A
    short grip marks it at mid-height; under the pointer, while dragged and when focused, the whole edge takes the
    link colour. The handle is wider than the rule, so it is easy to catch. */
@@ -2949,6 +2958,51 @@ input::placeholder {
 
 .profile-abilities .ability.range {
   font-size: 24px;
+}
+
+/* While the body is scrolled away from its top the head is one line: a small picture, the name, the abilities on one
+   line, and Edit, the star and Close. The rest comes back when the body is at its top again. */
+.profile.small-head .profile-head {
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.profile.small-head .profile-head > .picture {
+  --picture-w: 28px !important;
+  --picture-h: 28px !important;
+}
+
+.profile.small-head .profile-id h2 {
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile.small-head :is(.profile-fullname, .profile-meta, .profile-vitals, .profile-more-actions, .full-toggle),
+.profile.small-head .profile-side > :not(.profile-actions, .profile-abilities) {
+  display: none;
+}
+
+.profile.small-head .profile-side {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile.small-head .profile-abilities {
+  grid-template-rows: auto;
+  gap: 0 6px;
+}
+
+.profile.small-head .profile-abilities .ability {
+  font-size: 18px;
+}
+
+.profile.small-head .profile-abilities .ability.range {
+  font-size: 16px;
 }
 
 /* The body is the container the layout of a profile follows as the panel is made wider (see `.profile-pair`). */
@@ -3415,6 +3469,18 @@ input::placeholder {
 
 /* The Edit button and the close button, side by side at the top right of a profile. */
 .profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The buttons a profile adds before Edit (Compare, Transfer, Recipes...) are laid out as the head's own; Edit, the
+   star, the full-window button and Close stay side by side. */
+.profile-more-actions {
+  display: contents;
+}
+
+.profile-buttons {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3905,6 +3971,19 @@ button.destroy[aria-disabled="true"]:hover {
 
 .changes-grid th.col-status {
   width: 11.5rem;
+}
+
+/* A profile's History tab (see ProfileHistory.tsx) has no name column, and less room: the narrow columns narrow. */
+.profile-history .changes-grid :is(th.col-time, th.col-lasts) {
+  width: 5.5rem;
+}
+
+.profile-history .changes-grid th.col-status {
+  width: 8.5rem;
+}
+
+.profile-history .changes-grid .col-status {
+  min-width: 0;
 }
 
 /* An earlier day's change has its date over its time: broken between the two, never within one. */
@@ -5819,19 +5898,35 @@ button.destroy[aria-disabled="true"]:hover {
 
 /* Club squad */
 
-/* The tabs under the header of a club's profile: the body scrolls under them. The open tab is underlined in the accent
-   colour, over the line that is the foot of the tabs. */
+/* The tabs under the header of a profile (see ProfileTabs.tsx): the body scrolls under them. The open tab is underlined
+   in the accent colour, over the line that is the foot of the tabs. */
 .profile-tabs {
   display: flex;
   flex: none;
   gap: 2px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
+  /* The foot of the tabs is a shadow inside the strip, not a border: the strip scrolls sideways where the panel is too
+     narrow for all the tabs (with no scroll bar), and would cut off an underline laid over a border. */
+  box-shadow: inset 0 -1px 0 var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  container-type: inline-size;
 }
 
+.profile-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Where the panel is narrow for all the tabs, each gives up the room at its sides first (by the width of the strip),
+   and then its name is cut short, so that none is out of sight. */
 .profile-tab {
-  margin-bottom: -1px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 8px 14px;
+  padding: 8px clamp(5px, 1.6cqw, 14px);
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
@@ -5855,6 +5950,28 @@ button.destroy[aria-disabled="true"]:hover {
 .profile-tab:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: -2px;
+}
+
+/* After the name of a tab whose panel holds a value being changed: a dot in the highlighter's colour of the values that
+   wait to be applied. */
+.tab-changed {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--pending);
+  vertical-align: middle;
+}
+
+/* The panels of the tabs not on show stay in the page, hidden, whatever display their layout gives them. */
+.profile [role="tabpanel"][hidden] {
+  display: none;
+}
+
+/* The panel on show starts at the top of the body, whatever hidden panels come before it. */
+.profile-body > [role="tabpanel"] {
+  margin-top: 0;
 }
 
 /* The body of a profile on its squad tab: the controls keep their place and the table scrolls in a box of its own. For
@@ -9576,8 +9693,8 @@ kbd {
 
 /* A player's development (see PlayerProgress.tsx): the records the app keeps of a career. */
 
-/* The two tab panels of a player's profile set their groups apart as the body of a profile does. */
-.profile-overview > * + *,
+/* The tab panels of a profile set their groups apart as the body of a profile does. */
+.profile-panel > * + *,
 .progress-tab > * + * {
   margin-top: 22px;
 }

@@ -3506,8 +3506,6 @@ export const ru: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "Разделы профиля игрока",
-    tabs: { overview: "Профиль", progress: "Развитие" },
-    lockedWhileEdited: "Завершите редактирование, чтобы открыть эту вкладку",
     openTab: "Открыть вкладку «Развитие»",
     loading: "Чтение записей…",
     failed: (reason: string) => `Не удалось прочитать записи: ${reason}`,
@@ -3934,6 +3932,27 @@ export const ru: Strings = {
     clubAccent: "Акцент моего клуба",
     clubAccentNote: "Берёт цвет из эмблемы вашего клуба.",
     close: "Закрыть",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Обзор",
+      attributes: "Атрибуты",
+      tactics: "Тактика",
+      contract: "Контракт",
+      health: "Здоровье",
+      personal: "Личное",
+      progress: "Развитие",
+      history: "История",
+    },
+    staffTabsLabel: "Разделы профиля сотрудника",
+    hasChanges: "есть изменения",
+    fullWindow: "На всё окно",
+    besideList: "Рядом со списком",
+    none: "Нет",
+    frozen: "Заморожено",
+    frozenParts: { attributes: "Атрибуты", fitness: "Энергия и форма", positions: "Позиции" },
+    noHistory: "Здесь пока ничего не изменено редактором",
   },
 
   errors,

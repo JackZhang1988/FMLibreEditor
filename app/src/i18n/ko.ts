@@ -3511,8 +3511,6 @@ export const ko: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "선수 프로필 구역",
-    tabs: { overview: "프로필", progress: "성장" },
-    lockedWhileEdited: "이 탭을 열려면 편집을 마치세요",
     openTab: "성장 탭 열기",
     loading: "기록을 읽는 중…",
     failed: (reason: string) => `기록을 읽지 못했습니다: ${reason}`,
@@ -3938,6 +3936,27 @@ export const ko: Strings = {
     clubAccent: "내 클럽 강조 색상",
     clubAccentNote: "클럽 엠블럼에서 색을 가져옵니다.",
     close: "닫기",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "개요",
+      attributes: "능력치",
+      tactics: "전술",
+      contract: "계약",
+      health: "건강",
+      personal: "개인",
+      progress: "성장",
+      history: "기록",
+    },
+    staffTabsLabel: "스태프 프로필 구역",
+    hasChanges: "변경 있음",
+    fullWindow: "창 전체",
+    besideList: "목록 옆",
+    none: "없음",
+    frozen: "고정됨",
+    frozenParts: { attributes: "능력치", fitness: "컨디션 및 경기력", positions: "포지션" },
+    noHistory: "아직 에디터로 여기에서 바꾼 것이 없습니다",
   },
 
   errors,

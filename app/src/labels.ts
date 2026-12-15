@@ -359,3 +359,6 @@ export const careerText = strings.career;
 
 /** The Appearance dialog: the interface scale, the table density, the attribute colours and the club's accent. */
 export const appearanceText = strings.appearance;
+
+/** The tabs of the profiles, the full-window button, the Overview's digest and the History tab (see `ProfileTabs`). */
+export const profileTabsText = strings.profileTabs;

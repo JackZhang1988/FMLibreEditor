@@ -3911,8 +3911,6 @@ export const ptBR: Strings = {
    */
   progress: {
     tabsLabel: "Seções do perfil do jogador",
-    tabs: { overview: "Perfil", progress: "Evolução" },
-    lockedWhileEdited: "Termine a edição para abrir esta aba",
     openTab: "Abrir a aba Evolução",
     loading: "Lendo os registros…",
     failed: (reason: string) => `Não foi possível ler os registros: ${reason}`,
@@ -4303,6 +4301,27 @@ export const ptBR: Strings = {
     clubAccent: "Destaque do meu clube",
     clubAccentNote: "Usa a cor do escudo do seu clube.",
     close: "Fechar",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "Visão geral",
+      attributes: "Atributos",
+      tactics: "Tática",
+      contract: "Contrato",
+      health: "Saúde",
+      personal: "Pessoal",
+      progress: "Evolução",
+      history: "Histórico",
+    },
+    staffTabsLabel: "Seções do perfil do funcionário",
+    hasChanges: "tem alterações",
+    fullWindow: "Janela inteira",
+    besideList: "Ao lado da lista",
+    none: "Nenhuma",
+    frozen: "Congelado",
+    frozenParts: { attributes: "Atributos", fitness: "Energia e ritmo de jogo", positions: "Posições" },
+    noHistory: "Nada foi alterado aqui com o editor ainda",
   },
 
   errors,

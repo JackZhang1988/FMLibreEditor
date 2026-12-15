@@ -4092,6 +4092,12 @@ export const it: Strings = {
     frozen: "Congelato",
     frozenParts: { attributes: "Attributi", fitness: "Energia e forma", positions: "Ruoli" },
     noHistory: "Qui non è ancora stato cambiato nulla con l'editor",
+    roleFit: {
+      title: "Idoneità al ruolo",
+      showAll: (n: number) => `Mostra tutti (${format(n)})`,
+      showFewer: "Mostra meno",
+      lowestNote: "Alzare gli attributi chiave più bassi è ciò che alza di più l'idoneità.",
+    },
   },
 
   openProfiles: {

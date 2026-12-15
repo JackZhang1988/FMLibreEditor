@@ -3987,6 +3987,12 @@ export const tr: Strings = {
     frozen: "Dondurulan",
     frozenParts: { attributes: "Özellikler", fitness: "Enerji ve maç kondisyonu", positions: "Pozisyonlar" },
     noHistory: "Burada editörle henüz bir şey değiştirmedin",
+    roleFit: {
+      title: "Rol uyumu",
+      showAll: (n: number) => `Tümünü göster (${format(n)})`,
+      showFewer: "Daha az göster",
+      lowestNote: "En düşük temel özellikleri yükseltmek uyumu en çok artırır.",
+    },
   },
 
   openProfiles: {

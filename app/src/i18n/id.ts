@@ -3905,6 +3905,12 @@ export const id: Strings = {
     frozen: "Dibekukan",
     frozenParts: { attributes: "Atribut", fitness: "Energi dan ketajaman", positions: "Posisi" },
     noHistory: "Belum ada yang diubah di sini dengan editor",
+    roleFit: {
+      title: "Kecocokan peran",
+      showAll: (n: number) => `Tampilkan semua (${format(n)})`,
+      showFewer: "Tampilkan lebih sedikit",
+      lowestNote: "Menaikkan atribut kunci terendah paling menaikkan kecocokan.",
+    },
   },
 
   openProfiles: {

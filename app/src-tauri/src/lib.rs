@@ -8285,6 +8285,16 @@ fn scouting_similar(
     Ok(connection.session.similar(reference, &request, &buyer, players, clubs, humans)?)
 }
 
+/// How well the player `uid` fits every role of a line he can play (see `fmlibre_core::role_fit`): the Role fit section
+/// of his profile's Tactics tab. Only reads what the list holds of him.
+#[tauri::command(async)]
+fn role_fit(state: State<'_, AppState>, uid: u32) -> Result<Vec<fmlibre_core::RoleFit>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let player = connection.players.get(uid).ok_or_else(|| not_found(Entity::Player, uid))?;
+    Ok(fmlibre_core::role_fit(player))
+}
+
 /// The youth intakes of the club `club`, or of the human manager's club when none is given: the players the game made
 /// who began their careers there, by the day they joined it, the newest first. Only reads memory.
 #[tauri::command(async)]
@@ -9395,6 +9405,7 @@ pub fn run() {
             scouting_suggest,
             scouting_opportunities,
             scouting_similar,
+            role_fit,
             save_scout_report,
             youth_intakes,
             birth_cities,

@@ -3873,8 +3873,6 @@ export const zhCN: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "球员档案的分区",
-    tabs: { overview: "档案", progress: "成长" },
-    lockedWhileEdited: "完成编辑后才能打开此标签页",
     openTab: "打开“成长”标签页",
     loading: "正在读取记录…",
     failed: (reason: string) => `无法读取记录：${reason}`,
@@ -4297,6 +4295,27 @@ export const zhCN: Strings = {
     clubAccent: "使用我的球队的强调色",
     clubAccentNote: "取自你球队队徽的颜色。",
     close: "关闭",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "概览",
+      attributes: "属性",
+      tactics: "战术",
+      contract: "合同",
+      health: "健康",
+      personal: "个人",
+      progress: "成长",
+      history: "历史",
+    },
+    staffTabsLabel: "职员档案的分区",
+    hasChanges: "有更改",
+    fullWindow: "占满窗口",
+    besideList: "在列表旁",
+    none: "无",
+    frozen: "已锁定",
+    frozenParts: { attributes: "属性", fitness: "体能与比赛状态", positions: "位置能力" },
+    noHistory: "尚未用编辑器在此更改任何内容",
   },
 
   errors,

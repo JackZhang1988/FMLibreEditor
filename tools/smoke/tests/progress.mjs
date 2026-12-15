@@ -19,6 +19,8 @@ const DAYS_BACK = 35;
 
 const PROFILE = `${VIS}(".profile:not(.popup)")`;
 const TABS = `[...(${PROFILE}?.querySelectorAll(".profile-tabs [role=tab]") ?? [])]`;
+/** The profile's tab with this English name. */
+const TAB = (name) => `${TABS}.find((t) => t.textContent.trim() === ${JSON.stringify(name)})`;
 
 /** Opens the profile of the player with `uid` from the Players tab, and waits for its tabs. */
 async function openPlayer(copy, uid) {
@@ -29,7 +31,7 @@ async function openPlayer(copy, uid) {
   await copy.waitFor(`${rows}.length === 1`, "the player's row");
   await sleep(400);
   await copy.click(`${rows}[0]`, "the player's row");
-  await copy.waitFor(`${TABS}.length === 2`, "the profile's tabs", 30000);
+  await copy.waitFor(`${TABS}.length === 8`, "the profile's tabs", 30000);
 }
 
 export async function run({ app, report }) {
@@ -75,7 +77,7 @@ export async function run({ app, report }) {
       alone.series.current_ability?.[0] === player.currentAbility, JSON.stringify({ dates: alone.dates.length, recording: alone.recording }));
     await openPlayer(first, player.uid);
     report.check("his profile has no note under the abilities", await first.js(`!${PROFILE}.querySelector(".ability-trend")`));
-    await first.click(`${TABS}[1]`, "the Development tab");
+    await first.click(TAB("Development"), "the Development tab");
     await first.waitFor(`${PROFILE}.querySelector(".progress-empty")`, "the empty Development tab");
     report.check("the Development tab says there is nothing to compare with yet",
       (await first.js(`${PROFILE}.querySelector(".progress-empty h3").textContent`)) === "Nothing to compare with yet");
@@ -128,15 +130,17 @@ export async function run({ app, report }) {
     await second.shot("progress-profile");
     await second.click(note, "the note");
     await second.waitFor(`${PROFILE}.querySelector(".progress-tab svg")`, "the Development tab's chart");
-    report.check("the note opens the Development tab", (await second.js(`${TABS}[1].getAttribute("aria-selected")`)) === "true");
+    report.check("the note opens the Development tab",
+      (await second.js(`${TAB("Development")}.getAttribute("aria-selected")`)) === "true");
     const changed = await second.js(`[...${PROFILE}.querySelectorAll(".progress-changes .stat")].map((row) => row.textContent)`);
     report.check("which lists the attribute that changed", changed.length === 1 && changed[0].includes(`${was.attribute - 1}→${was.attribute}`), changed.join(" | "));
     await second.shot("progress-tab");
-    // The tab is out of reach while he is edited.
-    await second.click(`${TABS}[0]`, "the Profile tab");
+    // The tab holds nothing to edit: it stays open while he is edited, and the note under the abilities gives way.
+    await second.click(TAB("Overview"), "the Overview tab");
     await second.click(`[...${PROFILE}.querySelectorAll(".profile-actions button")].find((b) => b.textContent.trim() === "Edit")`, "Edit");
-    await second.waitFor(`${TABS}[1].disabled`, "the Development tab locked");
-    report.check("the Development tab is locked while he is edited", await second.js(`!${note} && ${TABS}[1].disabled`));
+    await second.waitFor(`${PROFILE}.classList.contains("editing")`, "the inputs");
+    report.check("the Development tab stays open while he is edited",
+      await second.js(`!${note} && !${TAB("Development")}.disabled`));
     await second.press("Escape");
     await sleep(300);
     await second.press("Escape");

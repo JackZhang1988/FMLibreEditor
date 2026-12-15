@@ -195,6 +195,8 @@ async function throughTheSquad({ app, report, club, player, frozenNow }) {
   await app.waitFor(`${POPUP} && ${POPUP}.getAttribute("aria-busy") === "false"`, "his profile", 30000);
   const box = `${POPUP}.querySelector(".position-freeze input[type=checkbox]")`;
   await app.waitFor(box, "the box under the pitch");
+  // The pitch is on the Tactics tab, which must be on show for where the box stands.
+  await app.profileTab("Tactics");
   report.check("the box under the pitch is ticked", await app.js(`${box}.checked`));
   const placed = await app.js(`(() => {
     const box = ${POPUP}.querySelector(".position-freeze");

@@ -3478,8 +3478,6 @@ export const ja: Strings = {
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
   progress: {
     tabsLabel: "選手プロフィールのセクション",
-    tabs: { overview: "プロフィール", progress: "成長" },
-    lockedWhileEdited: "このタブを開くには編集を終了してください",
     openTab: "成長タブを開く",
     loading: "記録を読み込み中…",
     failed: (reason: string) => `記録を読み込めませんでした：${reason}`,
@@ -3903,6 +3901,27 @@ export const ja: Strings = {
     clubAccent: "クラブのアクセントカラー",
     clubAccentNote: "クラブのエンブレムから色を取ります。",
     close: "閉じる",
+  },
+
+  profileTabs: {
+    tabs: {
+      overview: "概要",
+      attributes: "能力値",
+      tactics: "戦術",
+      contract: "契約",
+      health: "健康",
+      personal: "個人",
+      progress: "成長",
+      history: "履歴",
+    },
+    staffTabsLabel: "スタッフプロフィールのセクション",
+    hasChanges: "変更あり",
+    fullWindow: "ウィンドウ全体",
+    besideList: "リストの横",
+    none: "なし",
+    frozen: "固定中",
+    frozenParts: { attributes: "能力値", fitness: "コンディションと試合勘", positions: "ポジション" },
+    noHistory: "まだエディターでここを変更していません",
   },
 
   errors,

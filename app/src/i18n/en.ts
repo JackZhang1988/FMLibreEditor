@@ -4210,11 +4210,8 @@ export const en = {
    * profile, the note under his abilities in its header, and the change beside an ability in a squad's table.
    */
   progress: {
-    /** The name of the profile's tabs, and the two tabs. */
+    /** The name of the profile's tabs for assistive technology; the tabs themselves are in `profileTabs`. */
     tabsLabel: "Sections of the player's profile",
-    tabs: { overview: "Profile", progress: "Development" },
-    /** Hover text of the Development tab while the player is edited. */
-    lockedWhileEdited: "Finish editing to open this tab",
     /** Hover text of the note under the abilities, under what changed. */
     openTab: "Open the Development tab",
     loading: "Reading the records…",
@@ -4695,6 +4692,37 @@ export const en = {
     clubAccent: "Accent from my club",
     clubAccentNote: "Takes its colour from your club's logo.",
     close: "Close",
+  },
+
+  /**
+   * The tabs of a player's, a member of staff's and a club's profile (see `ProfileTabs`), the button that gives a
+   * profile the whole window, the digest on the Overview tab and the History tab.
+   */
+  profileTabs: {
+    /** A player's profile has all of them, a member of staff's five; a club's takes History for its last tab. */
+    tabs: {
+      overview: "Overview",
+      attributes: "Attributes",
+      tactics: "Tactics",
+      contract: "Contract",
+      health: "Health",
+      personal: "Personal",
+      progress: "Development",
+      history: "History",
+    },
+    /** The name of a member of staff's tabs for assistive technology. */
+    staffTabsLabel: "Sections of the staff member's profile",
+    /** What the dot after the name of a tab says: a value in its panel is being changed. */
+    hasChanges: "has changes",
+    /** The note of the button in the head that gives the profile the whole window, and takes it back. */
+    fullWindow: "Full window",
+    besideList: "Beside the list",
+    /** On the Overview: no injuries, no bans or nothing frozen; and what the app keeps frozen for him. */
+    none: "None",
+    frozen: "Frozen",
+    frozenParts: { attributes: "Attributes", fitness: "Energy and sharpness", positions: "Positions" },
+    /** The History tab when the change log has nothing for the profile. */
+    noHistory: "Nothing has been changed here with the editor yet",
   },
 
   errors,

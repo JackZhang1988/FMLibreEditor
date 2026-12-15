@@ -1,15 +1,28 @@
-import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AttributeActions } from "./AttributeActions";
 import { ClauseList } from "./ClauseList";
 import { CompareToggle } from "./Comparison";
+import { paceLabel } from "./DevelopmentSpeed";
 import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
-import { keepPlaying, keepWorking } from "./editing";
+import { developmentSpeeds, frozenFitness, frozenPlayers, frozenPositions, keepPlaying, keepWorking } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney } from "./format";
 import { useKeptProfile } from "./kept";
-import { ATTRIBUTE_LABELS, editText, profileText, progressText, type AttributeKey } from "./labels";
-import { MedicalGroup } from "./MedicalGroup";
+import {
+  ATTRIBUTE_LABELS,
+  developmentText,
+  editText,
+  fieldLabel,
+  playerListText,
+  profileTabsText,
+  profileText,
+  progressText,
+  type AttributeKey,
+} from "./labels";
+import { MedicalGroup, percentText } from "./MedicalGroup";
+import { ProfileHistory } from "./ProfileHistory";
+import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
 import { MoveButton } from "./MoveDialog";
 import { ClubLogo, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { FEET, GOALKEEPING, HIDDEN, isGoalkeeper, MENTAL, PHYSICAL, TECHNICAL } from "./playerAttributes";
@@ -28,9 +41,11 @@ import {
   ContractDates,
   CopyUid,
   Fact,
+  type Loaded,
   LOWER_IS_BETTER,
   type PanelIds,
   personalityRows,
+  personalityTypeName,
   PersonalityTypeNote,
   ProfileFrame,
   RatingGroup,
@@ -97,13 +112,45 @@ export function PlayerDialog({ player, version, onClose }: Omit<PlayerProfilePro
   );
 }
 
-/** The tabs of the profile: what the player is, and how he developed. */
-type PlayerTab = "overview" | "progress";
+/**
+ * The tabs of the profile: a digest, his attributes, his positions, his contract, his health, the rest of what he is,
+ * how he developed, and what the editor wrote for him.
+ */
+type PlayerTab = "overview" | "attributes" | "tactics" | "contract" | "health" | "personal" | "progress" | "history";
 
-const TABS: readonly PlayerTab[] = ["overview", "progress"];
+const TABS: readonly PlayerTab[] = [
+  "overview", "attributes", "tactics", "contract", "health", "personal", "progress", "history",
+];
 
-/** The tab the profile last shown was on: the next player opens on it too, as the next club does on a club's tab. */
-let lastTab: PlayerTab = "overview";
+/**
+ * The tab the profile last shown was on, beside the player list and as a dialog: the next player opens on it too, as
+ * the next club does on a club's tab.
+ */
+const lastTab: Record<"list" | "dialog", PlayerTab> = { list: "overview", dialog: "overview" };
+
+/** The tab the field `field` is edited on; null for one of the head, which every tab shows. */
+function playerTabOf(field: string): PlayerTab | null {
+  const group = field.split(".")[0];
+  if (group === "attribute") {
+    return "attributes";
+  }
+  if (group === "position") {
+    return "tactics";
+  }
+  if (group === "trait") {
+    return "overview";
+  }
+  if (group === "contract" || group === "loan") {
+    return "contract";
+  }
+  if (["condition", "match_sharpness", "jadedness", "morale"].includes(field)) {
+    return "health";
+  }
+  if (["personality", "international", "reputation", "asking_price"].includes(group)) {
+    return "personal";
+  }
+  return null;
+}
 
 /** The profile of one player. Mount it with `key={uid}` so a new player starts at the top. */
 export function PlayerProfile({ player, version, onClose, comparison, modal }: PlayerProfileProps) {
@@ -113,15 +160,16 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
   const editing = useProfileEditing("player", player.uid);
   const favourite = useKeptProfile("player", player.uid);
   const base = useId();
-  const [tab, setTab] = useState<PlayerTab>(lastTab);
+  const where = modal ? "dialog" : "list";
+  const [tab, setTab] = useState<PlayerTab>(lastTab[where]);
   const select = (next: PlayerTab) => {
-    lastTab = next;
+    lastTab[where] = next;
     setTab(next);
   };
-  // He is edited on the profile itself: the Development tab is out of reach until that is done.
-  const locked = editing.stage !== "view";
-  const shown = locked ? "overview" : tab;
-  const panel: PanelIds = { id: `${base}-panel`, labelledBy: `${base}-${shown}` };
+  // Every tab stays open while he is edited: Development and History hold nothing to edit, the others keep what was
+  // typed in their panels, which stay in the page.
+  const changed = useChangedTabs(editing, playerTabOf);
+  const seen = useSeenTabs(tab);
   const details = loaded?.details;
   const info = details ?? player;
   // The birth date and the height, like the nationality above them and the abilities, are inputs where they are shown
@@ -166,7 +214,20 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
       potentialAbility={info.potentialAbility}
       abilityNote={progress?.details && <AbilityTrend progress={progress.details} onOpen={() => select("progress")} />}
       abilityEditNote={<RecommendedAbility />}
-      tabs={details && <PlayerTabs tab={shown} base={base} locked={locked} onSelect={select} />}
+      tabs={
+        details && (
+          <ProfileTabs
+            tabs={TABS}
+            tab={tab}
+            base={base}
+            label={progressText.tabsLabel}
+            names={profileTabsText.tabs}
+            changed={changed}
+            onSelect={select}
+          />
+        )
+      }
+      shownTab={tab}
       loaded={loaded}
       onClose={onClose}
       editing={editing}
@@ -193,134 +254,186 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
         </>
       }
     >
-      {details &&
-        (shown === "progress" ? (
-          <ProgressTab uid={player.uid} loaded={progress} panel={panel} />
-        ) : (
-          <ProfileBody details={details} progress={progress?.details} panel={panel} />
-        ))}
+      {details && (
+        <PlayerPanels
+          details={details}
+          progress={progress}
+          version={version}
+          ids={(id) => panelIds(base, id, tab)}
+          seen={seen}
+        />
+      )}
     </ProfileFrame>
   );
 }
 
-interface PlayerTabsProps {
-  tab: PlayerTab;
-  /** The start of the ids of the tabs, which the panel they open names itself by (see `PanelIds`). */
-  base: string;
-  /** Whether the player is being edited. */
-  locked: boolean;
-  onSelect: (tab: PlayerTab) => void;
-}
-
-/** The tabs under the header. The arrow keys move between them, as in any tab list. */
-function PlayerTabs({ tab, base, locked, onSelect }: PlayerTabsProps) {
-  const buttons = useRef<Partial<Record<PlayerTab, HTMLButtonElement | null>>>({});
-
-  const keyDown = (event: KeyboardEvent) => {
-    if (locked || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) {
-      return;
-    }
-    const at = TABS.indexOf(tab);
-    const target =
-      event.key === "Home"
-        ? TABS[0]
-        : event.key === "End"
-          ? TABS[TABS.length - 1]
-          : TABS[(at + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
-    event.preventDefault();
-    onSelect(target);
-    buttons.current[target]?.focus();
-  };
-
-  return (
-    <div className="profile-tabs" role="tablist" aria-label={progressText.tabsLabel} onKeyDown={keyDown}>
-      {TABS.map((id) => {
-        const unavailable = locked && id !== "overview";
-        return (
-          <button
-            key={id}
-            ref={(button) => {
-              buttons.current[id] = button;
-            }}
-            type="button"
-            role="tab"
-            id={`${base}-${id}`}
-            className="profile-tab"
-            aria-selected={id === tab}
-            aria-controls={`${base}-panel`}
-            // Only the tab that is open is a Tab stop; the arrow keys reach the other.
-            tabIndex={id === tab ? 0 : -1}
-            disabled={unavailable}
-            title={unavailable ? progressText.lockedWhileEdited : undefined}
-            onClick={() => onSelect(id)}
-          >
-            {progressText.tabs[id]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-interface ProfileBodyProps {
+interface PlayerPanelsProps {
   details: PlayerDetails;
-  /** The records of him, once read: the attributes that moved over the last year get an arrow. */
-  progress: PlayerProgress | undefined;
-  panel: PanelIds;
+  /** The records of him, as read: the attributes that moved over the last year get an arrow. */
+  progress: Loaded<PlayerProgress> | null;
+  version: number;
+  ids: (tab: PlayerTab) => PanelIds;
+  /** Whether a tab has been on show: Development and History are filled the first time they are opened. */
+  seen: (tab: PlayerTab) => boolean;
 }
 
-function ProfileBody({ details, progress, panel }: ProfileBodyProps) {
+/** The panels of the tabs, all in the page; the ones of the tabs not on show are hidden. */
+function PlayerPanels({ details, progress, version, ids, seen }: PlayerPanelsProps) {
   const goalkeeper = isGoalkeeper(details);
-  const moved = progress ? attributeChanges(progress, referenceOf(progress, DEFAULT_RANGE)) : NO_CHANGES;
+  const records = progress?.details;
+  const moved = records ? attributeChanges(records, referenceOf(records, DEFAULT_RANGE)) : NO_CHANGES;
   const attributeRows = (shown: PlayerDetails, keys: readonly AttributeKey[]) => rowsOf(shown, keys, moved);
   return (
-    <div className="profile-overview" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
-      <AttributeActions entity="player" details={details} />
+    <>
+      <TabPanel ids={ids("overview")} className="profile-panel">
+        <PlayerDigest details={details} />
+        <TraitsGroup traits={details.traits} />
+      </TabPanel>
 
-      <div className="profile-pair">
-        <div className="profile-columns">
-          {goalkeeper ? (
-            <RatingGroup title={profileText.goalkeeping} rows={attributeRows(details, GOALKEEPING)} />
-          ) : (
-            <RatingGroup title={profileText.technical} rows={attributeRows(details, TECHNICAL)} />
-          )}
-          <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
-          <RatingGroup title={profileText.physical} rows={attributeRows(details, PHYSICAL)} />
-        </div>
-
-        <div className="profile-columns">
-          <div className="profile-stack">
+      <TabPanel ids={ids("attributes")} className="profile-panel">
+        <AttributeActions entity="player" details={details} />
+        <div className="profile-pair">
+          <div className="profile-columns">
+            {goalkeeper ? (
+              <RatingGroup title={profileText.goalkeeping} rows={attributeRows(details, GOALKEEPING)} />
+            ) : (
+              <RatingGroup title={profileText.technical} rows={attributeRows(details, TECHNICAL)} />
+            )}
+            <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
+            <RatingGroup title={profileText.physical} rows={attributeRows(details, PHYSICAL)} />
+          </div>
+          <div className="profile-columns">
             <RatingGroup title={profileText.hidden} rows={attributeRows(details, HIDDEN)} />
             <RatingGroup title={profileText.feet} rows={attributeRows(details, FEET)} />
           </div>
+        </div>
+      </TabPanel>
+
+      <TabPanel ids={ids("tactics")} className="profile-split">
+        <section className="profile-group">
+          <h3>{profileText.positions}</h3>
+          <PositionPitch ratings={details.positionRatings}>
+            <PositionFreeze details={details} />
+          </PositionPitch>
+        </section>
+        <PositionRatings ratings={details.positionRatings} />
+      </TabPanel>
+
+      <TabPanel ids={ids("contract")} className="profile-panel">
+        {details.contract ? (
+          <ContractGroup details={details} contract={details.contract} />
+        ) : (
+          <p className="note">{profileText.freeAgent}</p>
+        )}
+      </TabPanel>
+
+      <TabPanel ids={ids("health")} className="profile-panel">
+        <MedicalGroup details={details} />
+      </TabPanel>
+
+      <TabPanel ids={ids("personal")} className="profile-panel">
+        <div className="profile-columns">
           <RatingGroup
             title={profileText.personality}
             aside={<PersonalityTypeNote details={details} />}
             rows={personalityRows(details.personality)}
           />
-          <section className="profile-group">
-            <h3>{profileText.positions}</h3>
-            <PositionPitch ratings={details.positionRatings}>
-              <PositionFreeze details={details} />
-            </PositionPitch>
-          </section>
         </div>
-      </div>
+        <CareerGroup details={details} />
+        <TiesGroup details={details} />
+      </TabPanel>
 
-      <PositionRatings ratings={details.positionRatings} />
+      <TabPanel ids={ids("progress")}>
+        {seen("progress") && <ProgressTab uid={details.uid} loaded={progress} />}
+      </TabPanel>
 
-      <MedicalGroup details={details} />
-
-      <TraitsGroup traits={details.traits} />
-
-      {details.contract && <ContractGroup details={details} contract={details.contract} />}
-      <CareerGroup details={details} />
-      <TiesGroup details={details} />
-    </div>
+      <TabPanel ids={ids("history")}>
+        {seen("history") && <ProfileHistory entity="player" uid={details.uid} version={version} />}
+      </TabPanel>
+    </>
   );
 }
 
 const NO_CHANGES: ReadonlyMap<string, Change> = new Map();
+
+/**
+ * The Overview's digest, nothing to edit: in two columns, his club and contract and his value; his fitness, morale,
+ * injuries and bans, his personality, the pace he develops at when the app gives him one, and what it keeps frozen.
+ */
+function PlayerDigest({ details }: { details: PlayerDetails }) {
+  const { uid, contract } = details;
+  // What the app keeps frozen for him and the pace it gives him, which it says by itself; null until it has said.
+  const [frozen, setFrozen] = useState<string[] | null>(null);
+  const [pace, setPace] = useState<number | null>(null);
+
+  // Asked again whenever the profile is read again, as the groups that change them do.
+  useEffect(() => {
+    let current = true;
+    const parts = profileTabsText.frozenParts;
+    Promise.all([frozenPlayers(), frozenFitness(), frozenPositions()]).then(
+      ([attributes, fitness, positions]) =>
+        current &&
+        setFrozen(
+          [
+            attributes.includes(uid) && parts.attributes,
+            fitness.includes(uid) && parts.fitness,
+            positions.includes(uid) && parts.positions,
+          ].filter((part): part is string => part !== false),
+        ),
+      () => current && setFrozen(null),
+    );
+    developmentSpeeds([uid]).then(
+      (paces) => current && setPace(paces[String(uid)] ?? 0),
+      () => current && setPace(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [uid, details]);
+
+  const count = (items: readonly unknown[]) => (items.length === 0 ? profileTabsText.none : formatNumber(items.length));
+  const personality = personalityTypeName(details);
+  return (
+    <section className="profile-group">
+      <div className="profile-split">
+        <dl className="stats">
+          <Fact label={playerListText.columns.club}>
+            {details.club === null ? (
+              <span className="muted">{profileText.freeAgent}</span>
+            ) : (
+              <span data-mini={details.clubUid === null ? undefined : `club:${details.clubUid}`}>{details.club}</span>
+            )}
+          </Fact>
+          {details.loan?.club && <Fact label={profileText.loanAt}>{details.loan.club}</Fact>}
+          {contract && (
+            <>
+              <Fact label={profileText.squadStatus}>{profileText.squadStatusName(contract.squadStatus)}</Fact>
+              <Fact label={profileText.wage}>{formatMoney(contract.wage)}</Fact>
+              <Fact label={profileText.expires}>{formatDate(contract.expires) || profileText.none}</Fact>
+            </>
+          )}
+          <Fact label={playerListText.columns.value}>
+            {details.value === null ? profileText.none : formatMoney(details.value)}
+          </Fact>
+        </dl>
+        <dl className="stats">
+          <Fact label={fieldLabel("player", "condition")}>{percentText(details.condition)}</Fact>
+          <Fact label={fieldLabel("player", "match_sharpness")}>{percentText(details.matchSharpness)}</Fact>
+          <Fact label={fieldLabel("player", "morale")}>{profileText.morale(details.morale)}</Fact>
+          <Fact label={fieldLabel("player", "injuries")}>{count(details.injuries)}</Fact>
+          <Fact label={fieldLabel("player", "bans")}>{count(details.bans)}</Fact>
+          {personality !== null && <Fact label={profileText.personality}>{personality}</Fact>}
+          {pace !== null && pace > 0 && <Fact label={developmentText.label}>{paceLabel(pace)}</Fact>}
+          {frozen !== null && (
+            <Fact label={profileTabsText.frozen}>
+              {frozen.length === 0 ? profileTabsText.none : frozen.join(", ")}
+            </Fact>
+          )}
+        </dl>
+      </div>
+    </section>
+  );
+}
 
 /** "178 cm" in the header; the number is an input while the player is edited. */
 function Height({ cm }: { cm: number }) {

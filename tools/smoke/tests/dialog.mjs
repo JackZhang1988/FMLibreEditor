@@ -44,7 +44,9 @@ export async function run({ app, report }) {
   // Where the Tabs end depends on how many buttons the player's dialog has. On an (i) button, whose note shows while
   // the button has the keyboard's focus, the first Escape is the note's: it hides the note and nothing else, as a note
   // shown on focus must go away without the focus moving (WCAG 1.4.13; see InfoTip and useModal). So Tab on to the
-  // first (i) button there is, and check both Escapes from there: the note's, then the dialog's.
+  // first (i) button there is, and check both Escapes from there: the note's, then the dialog's. The Health tab has one
+  // (by the box that freezes energy and sharpness), and Tab reaches only the tab on show.
+  await app.profileTab("Health");
   const onTip = `${POPUP}.contains(document.activeElement) && document.activeElement.matches(".info-tip-button")`;
   const stops = await app.js(`${POPUP}.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]").length`);
   for (let i = 0; i < stops && !(await app.js(onTip)); i++) {

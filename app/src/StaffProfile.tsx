@@ -3,14 +3,16 @@ import { createPortal } from "react-dom";
 import { AttributeActions } from "./AttributeActions";
 import { EditableValue } from "./EditControls";
 import { changeStaffJob, offeredStaffJobs, youthStaffJob } from "./editing";
-import { describeError } from "./format";
+import { describeError, formatDate, formatMoney, formatNumber } from "./format";
 import { useKeptProfile } from "./kept";
 import {
   editText,
   fieldLabel,
   jobLabel,
+  profileTabsText,
   profileText,
   STAFF_ATTRIBUTE_LABELS,
+  staffListText,
   teamLabel,
   type StaffAttributeKey,
 } from "./labels";
@@ -18,6 +20,8 @@ import { MoveButton } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
 import { RenameButton } from "./NamesDialog";
 import { ClubLogo, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
+import { ProfileHistory } from "./ProfileHistory";
+import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
 import { ReleaseButton } from "./ReleaseDialog";
 import {
   attributeRow,
@@ -25,6 +29,7 @@ import {
   ContractDates,
   CopyUid,
   Fact,
+  type PanelIds,
   personalityRows,
   ProfileFrame,
   RatingGroup,
@@ -128,11 +133,43 @@ export function StaffDialog({ member, version, onClose }: Omit<StaffProfileProps
   );
 }
 
+/** The tabs of the profile: a digest, the attributes, the contract, the rest of what they are, the editor's changes. */
+type StaffTab = "overview" | "attributes" | "contract" | "personal" | "history";
+
+const TABS: readonly StaffTab[] = ["overview", "attributes", "contract", "personal", "history"];
+
+/** The tab the profile last shown was on, beside the staff list and as a dialog: the next one opens on it too. */
+const lastTab: Record<"list" | "dialog", StaffTab> = { list: "overview", dialog: "overview" };
+
+/** The tab the field `field` is edited on; null for one of the head, which every tab shows. */
+function staffTabOf(field: string): StaffTab | null {
+  const group = field.split(".")[0];
+  if (group === "attribute") {
+    return "attributes";
+  }
+  if (group === "contract" || field === "unsackable") {
+    return "contract";
+  }
+  if (group === "personality" || group === "reputation") {
+    return "personal";
+  }
+  return null;
+}
+
 /** The profile of one member of staff. Mount it with `key={uid}` so a new person starts at the top. */
 export function StaffProfile({ member, version, onClose, modal }: StaffProfileProps) {
   const loaded = useProfileDetails<StaffDetails>("staff_details", member.uid, version);
   const editing = useProfileEditing("staff", member.uid);
   const favourite = useKeptProfile("staff", member.uid);
+  const base = useId();
+  const where = modal ? "dialog" : "list";
+  const [tab, setTab] = useState<StaffTab>(lastTab[where]);
+  const select = (next: StaffTab) => {
+    lastTab[where] = next;
+    setTab(next);
+  };
+  const changed = useChangedTabs(editing, staffTabOf);
+  const seen = useSeenTabs(tab);
   const details = loaded?.details;
   const info: StaffSummary = details ?? member;
   const vitals = [
@@ -161,6 +198,20 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
       vitals={vitals}
       currentAbility={info.currentAbility}
       potentialAbility={info.potentialAbility}
+      tabs={
+        details && (
+          <ProfileTabs
+            tabs={TABS}
+            tab={tab}
+            base={base}
+            label={profileTabsText.staffTabsLabel}
+            names={profileTabsText.tabs}
+            changed={changed}
+            onSelect={select}
+          />
+        )
+      }
+      shownTab={tab}
       loaded={loaded}
       onClose={onClose}
       editing={editing}
@@ -191,7 +242,15 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
         )
       }
     >
-      {details && <StaffBody details={details} canChangeJob={editing.stage === "view" && !info.isHuman} />}
+      {details && (
+        <StaffPanels
+          details={details}
+          canChangeJob={editing.stage === "view" && !info.isHuman}
+          version={version}
+          ids={(id) => panelIds(base, id, tab)}
+          seen={seen}
+        />
+      )}
     </ProfileFrame>
   );
 }
@@ -223,12 +282,26 @@ function StaffRelease({ job, member }: StaffReleaseProps) {
   return jobs?.includes(job) ? <ReleaseButton kind="staff" player={member} /> : null;
 }
 
-function StaffBody({ details, canChangeJob }: { details: StaffDetails; canChangeJob: boolean }) {
+interface StaffPanelsProps {
+  details: StaffDetails;
+  /** Whether the job may be changed now (see `ContractGroup`). */
+  canChangeJob: boolean;
+  version: number;
+  ids: (tab: StaffTab) => PanelIds;
+  /** Whether a tab has been on show: History is filled the first time it is opened. */
+  seen: (tab: StaffTab) => boolean;
+}
+
+/** The panels of the tabs, all in the page; the ones of the tabs not on show are hidden. */
+function StaffPanels({ details, canChangeJob, version, ids, seen }: StaffPanelsProps) {
   return (
     <>
-      <AttributeActions entity="staff" details={details} />
+      <TabPanel ids={ids("overview")} className="profile-panel">
+        <StaffDigest details={details} />
+      </TabPanel>
 
-      <div className="profile-pair">
+      <TabPanel ids={ids("attributes")} className="profile-panel">
+        <AttributeActions entity="staff" details={details} />
         <div className="profile-columns">
           <RatingGroup title={profileText.coaching} rows={attributeRows(details, COACHING)} />
           <div className="profile-stack">
@@ -237,28 +310,64 @@ function StaffBody({ details, canChangeJob }: { details: StaffDetails; canChange
           </div>
           <RatingGroup title={profileText.knowledge} rows={attributeRows(details, KNOWLEDGE)} />
         </div>
+      </TabPanel>
 
-        <div className="profile-split">
-          <RatingGroup title={profileText.personality} rows={personalityRows(details.personality)} />
-          <div className="profile-stack">
-            {details.contract && (
-              <ContractGroup
-                uid={details.uid}
-                contract={details.contract}
-                clubTeams={details.clubTeams}
-                canChangeJob={canChangeJob}
-                unsackable={details.unsackable}
-                retires={details.retirementKnown ? details.retires : undefined}
-              />
-            )}
-            <section className="profile-group">
-              <h3>{profileText.reputation}</h3>
-              <ReputationBars reputation={details.reputation} />
-            </section>
-          </div>
-        </div>
-      </div>
+      <TabPanel ids={ids("contract")} className="profile-panel">
+        {details.contract ? (
+          <ContractGroup
+            uid={details.uid}
+            contract={details.contract}
+            clubTeams={details.clubTeams}
+            canChangeJob={canChangeJob}
+            unsackable={details.unsackable}
+            retires={details.retirementKnown ? details.retires : undefined}
+          />
+        ) : (
+          <p className="note">{profileText.unemployed}</p>
+        )}
+      </TabPanel>
+
+      <TabPanel ids={ids("personal")} className="profile-split">
+        <RatingGroup title={profileText.personality} rows={personalityRows(details.personality)} />
+        <section className="profile-group">
+          <h3>{profileText.reputation}</h3>
+          <ReputationBars reputation={details.reputation} />
+        </section>
+      </TabPanel>
+
+      <TabPanel ids={ids("history")}>
+        {seen("history") && <ProfileHistory entity="staff" uid={details.uid} version={version} />}
+      </TabPanel>
     </>
+  );
+}
+
+/** The Overview's digest, nothing to edit: the club and the job, the wage, when the contract ends, the reputation. */
+function StaffDigest({ details }: { details: StaffDetails }) {
+  const contract = details.contract;
+  return (
+    <section className="profile-group">
+      <div className="profile-split">
+        <dl className="stats">
+          <Fact label={staffListText.columns.club}>{employerOf(details) ?? profileText.none}</Fact>
+          {details.job !== null && <Fact label={profileText.job}>{jobLabel(details.job)}</Fact>}
+          {contract?.team && contract.team.index > 0 && (
+            <Fact label={profileText.staffTeam}>{teamLabel(contract.team)}</Fact>
+          )}
+        </dl>
+        <dl className="stats">
+          {contract && (
+            <>
+              <Fact label={profileText.wage}>{formatMoney(contract.wage)}</Fact>
+              <Fact label={profileText.expires}>{formatDate(contract.expires) || profileText.none}</Fact>
+            </>
+          )}
+          <Fact label={profileText.reputation} title={profileText.reputationCurrent}>
+            {formatNumber(details.reputation.current)}
+          </Fact>
+        </dl>
+      </div>
+    </section>
   );
 }
 

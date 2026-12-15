@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { EditableValue } from "./EditControls";
 import { freezeMoney, frozenClubs, renameStadium, stadiumName } from "./editing";
 import { converts, inCurrency } from "./currency";
@@ -12,12 +12,15 @@ import {
   CLUB_FACILITY_LABELS,
   clubProfileText,
   fieldLabel,
+  profileTabsText,
   profileText,
   SUPPORTER_MIX_LABELS,
   SUPPORTER_TRAIT_LABELS,
   type SupporterMixKey,
 } from "./labels";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
+import { ProfileHistory } from "./ProfileHistory";
+import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
 import { RecipeMenu } from "./RecipeMenu";
 import {
   CopyUid,
@@ -51,13 +54,27 @@ import { EditorContext, useProfileEditing } from "./useProfileEditing";
 
 const text = clubProfileText;
 
-/** The tabs of the profile: what the club has, its squad, its staff, and its stadium. */
-export type ClubTab = "overview" | "squad" | "staff" | "stadium";
+/** The tabs of the profile: what the club has, its squad, its staff, its stadium, and what the editor wrote for it. */
+export type ClubTab = "overview" | "squad" | "staff" | "stadium" | "history";
 
-const TABS: readonly ClubTab[] = ["overview", "squad", "staff", "stadium"];
+const TABS: readonly ClubTab[] = ["overview", "squad", "staff", "stadium", "history"];
+
+const TAB_NAMES: Record<ClubTab, string> = { ...text.tabs, history: profileTabsText.tabs.history };
 
 /** The tabs that are out of reach while the club is edited: they write to the game themselves. */
 const LOCKED_WHILE_EDITED: readonly ClubTab[] = ["squad", "staff"];
+
+/** The tab the field `field` is edited on; null for one of the head (the reputation), which every tab shows. */
+function clubTabOf(field: string): ClubTab | null {
+  const group = field.split(".")[0];
+  if (group === "facilities" || group === "finance") {
+    return "overview";
+  }
+  if (group === "stadium" || ["attendance", "min_attendance", "max_attendance"].includes(field)) {
+    return "stadium";
+  }
+  return null;
+}
 
 /** The tab saved before the language was switched; the overview when there is none. */
 export const readTab = (value: unknown): ClubTab =>
@@ -97,7 +114,9 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
     }
   }, [away, onTab]);
   const shown = away ? "overview" : tab;
-  const panel: PanelIds = { id: `${base}-panel`, labelledBy: `${base}-${shown}` };
+  const ids = (id: ClubTab) => panelIds(base, id, shown);
+  const changed = useChangedTabs(editing, clubTabOf);
+  const seen = useSeenTabs(shown);
 
   return (
     <ProfileFrame
@@ -121,87 +140,59 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
         // Only while the club is read, not edited, and can be written to: the recipes write to it themselves.
         details && editing.editable && !locked && <RecipeMenu entity="club" uid={club.uid} name={info.name} />
       }
-      tabs={details && <ClubTabs tab={shown} base={base} locked={locked} onSelect={onTab} />}
+      tabs={
+        details && (
+          <ProfileTabs
+            tabs={TABS}
+            tab={shown}
+            base={base}
+            label={text.tabsLabel}
+            names={TAB_NAMES}
+            // The Squad and Staff tabs are out of reach while the club is edited.
+            locked={(id) => {
+              if (!locked || !LOCKED_WHILE_EDITED.includes(id)) {
+                return undefined;
+              }
+              return id === "staff" ? text.staffLocked : text.squadLocked;
+            }}
+            changed={changed}
+            onSelect={onTab}
+          />
+        )
+      }
+      shownTab={shown}
       wide={details !== undefined && shown === "squad"}
       loaded={loaded}
       onClose={onClose}
       editing={editing}
     >
-      {details &&
-        (shown === "squad" ? (
-          <SquadTab clubUid={club.uid} clubName={info.name} version={version} panel={panel} />
-        ) : shown === "staff" ? (
-          <ClubStaffTab club={{ uid: club.uid, name: info.name, women: info.women }} version={version} panel={panel} />
-        ) : shown === "stadium" ? (
-          <StadiumTab club={club.uid} stadium={details.stadium} attendance={details.attendance} panel={panel} />
-        ) : (
-          <ClubBody details={details} version={version} panel={panel} />
-        ))}
+      {/* The Overview and the Stadium hold the club's inputs, and History reads nothing until it is opened: they stay
+          in the page, hidden while another tab is on show. The Squad and the Staff read their tables when opened. */}
+      {details && (
+        <>
+          <ClubBody details={details} version={version} panel={ids("overview")} />
+          {shown === "squad" && (
+            <SquadTab clubUid={club.uid} clubName={info.name} version={version} panel={ids("squad")} />
+          )}
+          {shown === "staff" && (
+            <ClubStaffTab
+              club={{ uid: club.uid, name: info.name, women: info.women }}
+              version={version}
+              panel={ids("staff")}
+            />
+          )}
+          <StadiumTab
+            club={club.uid}
+            stadium={details.stadium}
+            attendance={details.attendance}
+            panel={ids("stadium")}
+          />
+          <TabPanel ids={ids("history")}>
+            {seen("history") && <ProfileHistory entity="club" uid={club.uid} version={version} />}
+          </TabPanel>
+        </>
+      )}
     </ProfileFrame>
-  );
-}
-
-interface ClubTabsProps {
-  tab: ClubTab;
-  /** The start of the ids of the tabs, which the panel they open names itself by (see `PanelIds`). */
-  base: string;
-  /** Whether the club is being edited. */
-  locked: boolean;
-  onSelect: (tab: ClubTab) => void;
-}
-
-/** The tabs under the header. The arrow keys move between them, as in any tab list. */
-function ClubTabs({ tab, base, locked, onSelect }: ClubTabsProps) {
-  const buttons = useRef<Partial<Record<ClubTab, HTMLButtonElement | null>>>({});
-  // The Squad and Staff tabs are out of reach while the club is edited.
-  const offered = TABS.filter((id) => !(locked && LOCKED_WHILE_EDITED.includes(id)));
-
-  const keyDown = (event: KeyboardEvent) => {
-    const at = offered.indexOf(tab);
-    const target =
-      event.key === "ArrowRight"
-        ? offered[(at + 1) % offered.length]
-        : event.key === "ArrowLeft"
-          ? offered[(at - 1 + offered.length) % offered.length]
-          : event.key === "Home"
-            ? offered[0]
-            : event.key === "End"
-              ? offered[offered.length - 1]
-              : undefined;
-    if (target !== undefined) {
-      event.preventDefault();
-      onSelect(target);
-      buttons.current[target]?.focus();
-    }
-  };
-
-  return (
-    <div className="profile-tabs" role="tablist" aria-label={text.tabsLabel} onKeyDown={keyDown}>
-      {TABS.map((id) => {
-        const unavailable = locked && LOCKED_WHILE_EDITED.includes(id);
-        return (
-          <button
-            key={id}
-            ref={(button) => {
-              buttons.current[id] = button;
-            }}
-            type="button"
-            role="tab"
-            id={`${base}-${id}`}
-            className="profile-tab"
-            aria-selected={id === tab}
-            aria-controls={`${base}-panel`}
-            // Only the tab that is open is a Tab stop; the arrow keys reach the other.
-            tabIndex={id === tab ? 0 : -1}
-            disabled={unavailable}
-            title={unavailable ? (id === "staff" ? text.staffLocked : text.squadLocked) : undefined}
-            onClick={() => onSelect(id)}
-          >
-            {text.tabs[id]}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -211,7 +202,13 @@ function ClubTabs({ tab, base, locked, onSelect }: ClubTabsProps) {
  */
 function ClubBody({ details, version, panel }: { details: ClubDetails; version: number; panel: PanelIds }) {
   return (
-    <div className="profile-split" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
+    <div
+      className="profile-split"
+      role="tabpanel"
+      id={panel.id}
+      aria-labelledby={panel.labelledBy}
+      hidden={panel.hidden}
+    >
       <div className="profile-stack">
         <Facilities facilities={details.facilities} />
         <FinancesGroup club={details.uid} finances={details.finances} version={version} />
@@ -387,7 +384,13 @@ function StadiumTab({
   panel: PanelIds;
 }) {
   return (
-    <div className="profile-stack stadium-tab" role="tabpanel" id={panel.id} aria-labelledby={panel.labelledBy}>
+    <div
+      className="profile-stack stadium-tab"
+      role="tabpanel"
+      id={panel.id}
+      aria-labelledby={panel.labelledBy}
+      hidden={panel.hidden}
+    >
       <StadiumGroup club={club} stadium={stadium} attendance={attendance} />
     </div>
   );

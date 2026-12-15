@@ -208,8 +208,12 @@ export class App {
     return this.js(`document.querySelector(".tip").textContent`);
   }
 
-  /** Where the middle of the element `elementExpression` finds is, once it is scrolled to and at rest. */
-  async middle(elementExpression, what) {
+  /**
+   * Where the middle of the element `elementExpression` finds is, once it is scrolled to and at rest. An element in the
+   * panel of a profile's tab that is not on show (hidden, see ProfileTabs.tsx) gets its tab clicked first; one of a
+   * profile's head that the one-line head leaves out (while the body is scrolled) gets the body scrolled to its top.
+   */
+  async middle(elementExpression, what, depth = 0) {
     const found = await this.js(`(() => {
       document.querySelectorAll("[data-smoke-click]").forEach((e) => e.removeAttribute("data-smoke-click"));
       const found = ${elementExpression};
@@ -218,11 +222,32 @@ export class App {
       // logo, which opens the club).
       const el = found instanceof HTMLTableRowElement ? (found.cells[0] ?? found) : found;
       el.setAttribute("data-smoke-click", "1");
+      const panel = el.closest('[role="tabpanel"][hidden]');
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      if (panel && tabs.some((t) => t.getAttribute("aria-controls") === panel.id)) return { panel: panel.id };
+      if (el.getClientRects().length === 0 && el.closest(".profile.small-head .profile-head")) {
+        el.closest(".profile").querySelector(".profile-body").scrollTop = 0;
+        return { head: true };
+      }
       const b = el.getBoundingClientRect();
       if (b.top < 0 || b.bottom > innerHeight) el.scrollIntoView({ block: "center", inline: "nearest" });
-      return true;
+      return { at: true };
     })()`);
     if (!found) throw new Error(`nothing there: ${what}`);
+    if ((found.panel || found.head) && depth < 2) {
+      if (found.panel) {
+        const id = JSON.stringify(found.panel);
+        const tab = `[...document.querySelectorAll('[role="tab"]')]
+          .find((t) => t.getAttribute("aria-controls") === ${id})`;
+        await this.click(tab, `the tab of ${what}`);
+        const shown = `document.getElementById(${id}) && !document.getElementById(${id}).hidden`;
+        await this.waitFor(shown, `the tab of ${what}`, 5000);
+      } else {
+        const whole = `document.querySelector("[data-smoke-click]")?.getClientRects().length > 0`;
+        await this.waitFor(whole, `the whole head for ${what}`, 5000);
+      }
+      return this.middle(elementExpression, what, depth + 1);
+    }
     let at = null;
     for (let i = 0; i < 10; i++) {
       await sleep(120);
@@ -321,6 +346,20 @@ export class App {
     await sleep(600);
     await this.click(row, `the row of ${name}`);
     await this.waitFor(`${VIS}(".profile-tabs [role=tab]")`, "the club's tabs", 30000);
+  }
+
+  /**
+   * Opens a tab of the profile on top (a dialog over the window, else the profile on show) by its English name, e.g.
+   * "Attributes", and waits until its panel shows. For what a test looks at on screen, which a hidden panel does not
+   * show; a click on a control finds its tab by itself (see `middle`).
+   */
+  async profileTab(name) {
+    const profile = `([...document.querySelectorAll(".modal-backdrop .profile.popup")].at(-1) ?? ${VIS}(".profile"))`;
+    const tabs = `[...(${profile}?.querySelectorAll(".profile-tabs [role=tab]") ?? [])]`;
+    const tab = `${tabs}.find((t) => t.textContent.trim() === ${JSON.stringify(name)})`;
+    await this.waitFor(tab, `the ${name} tab of the profile`, 30000);
+    await this.click(tab, `the ${name} tab of the profile`);
+    await this.waitFor(`${tab}.getAttribute("aria-selected") === "true"`, `the ${name} tab of the profile`);
   }
 
   close() {

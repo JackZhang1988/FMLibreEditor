@@ -2123,16 +2123,6 @@ export interface DepthLine {
   ageing: boolean;
 }
 
-/** One of the three weakest lines of a club's senior squad (see `club_weakest`), the weakest first. */
-export interface WeakLine {
-  /** The line's key, as `DepthLine.key`. */
-  key: string;
-  /** Its best player; null where nobody plays there. */
-  best: PlayerSummary | null;
-  /** Nobody has his best position in the line. */
-  missing: boolean;
-}
-
 export type DepartureAction = "sell" | "loan" | "release";
 
 /**

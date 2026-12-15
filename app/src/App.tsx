@@ -915,8 +915,6 @@ function App() {
                           setView("players");
                         }
                       }}
-                      log={log}
-                      onShowChanges={() => show("changes")}
                     />
                   )}
                   {built("players") && (

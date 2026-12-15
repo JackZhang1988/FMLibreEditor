@@ -2,9 +2,9 @@
 // says of the first team, a name in a card opens the player over the page, Club profile opens the club in the Clubs
 // tab, and Ctrl+1 comes back. The summary line has the team's average energy and morale, a card's title lists its
 // players alone in the table until Show all, and the head names the next match's opponent. The development card counts
-// who moved since `squad_progress` with a month's days, and the weakest positions card names the lines `club_weakest`
-// names. More actions > Choose buttons… makes Refresh all a button, and Reset puts the row back (localStorage is left
-// as it was found). In a save where the user has no club, the page offers to follow one. Writes nothing.
+// who moved since `squad_progress` with a month's days. More actions > Choose buttons… makes Refresh all a button,
+// and Reset puts the row back (localStorage is left as it was found). In a save where the user has no club, the page
+// offers to follow one. Writes nothing.
 import { VIS } from "../lib/app.mjs";
 import { humanClubs } from "../lib/witness.mjs";
 
@@ -48,26 +48,15 @@ export async function run({ app, report }) {
   const rows = await app.js(`document.querySelectorAll(".home .squad-grid tbody tr").length`);
   report.check("the squad under them lists the first team", rows === first.players.length, `${rows} of ${first.players.length}`);
 
-  // The three cards after those about players: development, the weakest positions, the latest changes.
+  // The cards: those about who needs a look, then development, and no others. The one about contracts needs the
+  // game's date, so it may be missing.
   const CARD = (key) => `document.querySelector('.home-card[data-card="${key}"]')`;
-  const there = await app.waitFor(`!!${CARD("development")} && !!${CARD("weakest")} && !!${CARD("latest")}`,
-    "the development, weakest positions and latest changes cards", 15000).then(() => true, () => false);
-  report.check("the development, weakest positions and latest changes cards are there", there,
-    await app.js(`[...document.querySelectorAll(".home-card")].map((card) => card.dataset.card).join(", ")`));
-  // The weakest positions name the lines `club_weakest` names, in its order.
-  const weakest = await app.must("club_weakest", { club: own[0] });
-  const LINE_NAMES = {
-    gk: "Goalkeepers", dc: "Centre-backs", rightBack: "Right-backs", leftBack: "Left-backs",
-    dm: "Defensive midfielders", mc: "Central midfielders", rightWing: "Right wingers", leftWing: "Left wingers",
-    amc: "Attacking midfielders", st: "Strikers",
-  };
-  const expectedLines = weakest.map((line) => LINE_NAMES[line.key] ?? line.key);
-  const shownLines = there
-    ? await app.js(`[...${CARD("weakest")}.querySelectorAll(".home-card-line")].map((line) => line.textContent)`)
-    : [];
-  report.check("the weakest positions card names the lines club_weakest names, in order",
-    weakest.length <= 3 && JSON.stringify(shownLines) === JSON.stringify(expectedLines),
-    `${shownLines.join(", ")} (expected ${expectedLines.join(", ")})`);
+  await app.waitFor(`!!${CARD("development")}`, "the development card", 15000).catch(() => undefined);
+  const shownCards = await app.js(`[...document.querySelectorAll(".home-card")].map((card) => card.dataset.card)`);
+  const expectedCards = ["injured", "banned", "morale", "tired", "development"];
+  report.check("the cards are the injured, the banned, low morale, the tired, contracts ending and development",
+    JSON.stringify(shownCards.filter((key) => key !== "contracts")) === JSON.stringify(expectedCards),
+    shownCards.join(", "));
   // The development card counts those whose current ability moved since the record about a month back.
   const month = await app.must("squad_progress", { uids: first.players.map((player) => player.uid), days: 31 });
   const before = new Map(month.map((row) => [row.uid, row.currentAbility]));

@@ -1,9 +1,8 @@
 // "My club": the page the app opens on once it is connected. It is about the club the user manages in the save: the
 // club and its money at the head, then its squad as the Squad tab of a club's profile has it (the teams, the actions on
 // a whole team, the boxes that freeze it, the table), with cards between the two that say who in the shown team needs a
-// look: the injured, the banned, those with low morale, the tired, those teammates are unhappy about, and those whose
-// contracts are about to end; then who rose and fell in the last month, the first team's weakest lines and what the
-// editor last wrote for the team. A manager with no club picks a club to follow instead, which the app remembers.
+// look: the injured, the banned, those with low morale, the tired, and those whose contracts are about to end; then who
+// rose and fell in the last month. A manager with no club picks a club to follow instead, which the app remembers.
 
 import { useEffect, useId, useState } from "react";
 import { call } from "./api";
@@ -11,13 +10,12 @@ import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { clubsByUid, nextMatch } from "./editing";
 import { describeError, formatDate, formatMoney } from "./format";
-import { clubProfileText, fieldLabel, homeText as text, profileText, scoutingText, squadText } from "./labels";
+import { clubProfileText, homeText as text, profileText, squadText } from "./labels";
 import { percentText } from "./MedicalGroup";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { useEarlierAbilities } from "./PlayerProgress";
 import { signed } from "./progress";
 import { ReputationMeter, useProfileDetails } from "./ProfileParts";
-import { depthLineName } from "./ScoutParts";
 import { SkeletonBlocks, SkeletonHead } from "./Skeleton";
 import { SquadTab, type ListedPlayers } from "./SquadTab";
 import type {
@@ -27,12 +25,10 @@ import type {
   ClubTeam,
   EarlierAbility,
   FmDate,
-  LoggedChange,
   NextMatch,
   SquadPlayer,
   StaffPage,
   StaffSummary,
-  WeakLine,
 } from "./types";
 
 /** Where the club picked to follow is kept: its UID. */
@@ -54,7 +50,7 @@ const CONTRACT_MONTHS = 6;
 const NAMES_SHOWN = 4;
 
 /** How many cards stand in the page's skeleton while the clubs are read: all of them, with the game's date. */
-const CARD_COUNT = 9;
+const CARD_COUNT = 6;
 
 /** How many days back the development card compares with: about a month. */
 const DEVELOPMENT_DAYS = 31;
@@ -144,13 +140,9 @@ interface MyClubProps {
   onOpenClub: (club: ClubSummary) => void;
   /** Called when the save has no club for the page: the app then opens on the players instead. */
   onEmpty: () => void;
-  /** The change log, for the card of the latest changes (see `useChangeLog`). */
-  log: readonly LoggedChange[];
-  /** Shows the Changes tab. */
-  onShowChanges: () => void;
 }
 
-export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChanges }: MyClubProps) {
+export function MyClub({ version, gameDate, onOpenClub, onEmpty }: MyClubProps) {
   const [followed, setFollowed] = useState(followedUid);
   const found = useSubjects(version, followed);
   // Which of the user's clubs is shown, in a save with several managers; and whether the search for a club is open.
@@ -226,13 +218,9 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChan
               overview={(team, { open, listed, onList }) => (
                 <Attention
                   team={team}
-                  clubUid={subject.uid}
                   version={version}
                   gameDate={gameDate}
-                  log={log}
                   onOpen={open}
-                  onOpenClub={onOpenClub}
-                  onShowChanges={onShowChanges}
                   listed={listed}
                   onList={onList}
                 />
@@ -473,16 +461,6 @@ function cardsOf(team: ClubTeam, gameDate: FmDate | null, month: ReadonlyMap<num
       ),
       value: (player) => percentText(player.condition),
     },
-    {
-      key: "unrest",
-      title: squadText.unrest,
-      hint: text.cards.unrestHint,
-      players: pick(
-        (player) => player.concernedTeammates > 0,
-        (a, b) => b.concernedTeammates - a.concernedTeammates,
-      ),
-      value: (player) => several(player.concernedTeammates),
-    },
   ];
   if (gameDate !== null) {
     const limit = monthsAfter(gameDate, CONTRACT_MONTHS);
@@ -525,94 +503,12 @@ function cardsOf(team: ClubTeam, gameDate: FmDate | null, month: ReadonlyMap<num
   return cards;
 }
 
-/**
- * The weakest lines of the club's first team (see `club_weakest`), asked again whenever the version changes; null
- * while they are asked, when `ask` is false (another team is shown), or when they cannot be read: the card is then
- * left out.
- */
-function useWeakest(clubUid: number, version: number, ask: boolean): WeakLine[] | null {
-  const [found, setFound] = useState<{ club: number; lines: WeakLine[] | null }>({ club: clubUid, lines: null });
-
-  useEffect(() => {
-    if (!ask) {
-      return;
-    }
-    let cancelled = false;
-    call<WeakLine[]>("club_weakest", { club: clubUid }).then(
-      (lines) => !cancelled && setFound({ club: clubUid, lines }),
-      () => !cancelled && setFound({ club: clubUid, lines: null }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [clubUid, version, ask]);
-
-  return ask && found.club === clubUid ? found.lines : null;
-}
-
-/**
- * The changes of the log to a player of `team` or to its club that are not undone, the newest first, as many as a card
- * names; and how many of them there are, earlier sessions' too.
- */
-function latestOf(log: readonly LoggedChange[], team: ClubTeam): { shown: LoggedChange[]; count: number } {
-  const uids = new Set(team.players.map((player) => player.uid));
-  const ours = (change: LoggedChange) =>
-    (change.entity === "player" && uids.has(change.uid)) || (change.entity === "club" && change.uid === team.clubUid);
-  const about = log
-    .filter((change) => change.undoneAt === null && ours(change))
-    .sort((a, b) => b.at - a.at || b.id - a.id);
-  return { shown: about.slice(0, NAMES_SHOWN), count: about.length };
-}
-
-/** A name in a card, and what pressing it opens; `from` takes focus back once a dialog it opens is closed. */
-interface CardName {
-  text: string;
-  /** What the mini profile shows on hover, as `data-mini` has it. */
-  mini?: string;
-  title?: string;
-  /** Whether it opens a dialog over the page, rather than another tab. */
-  dialog?: boolean;
-  open?: (from: HTMLElement) => void;
-}
-
-/** One line of a card: a quiet word before the name, the name, and what the card says beside it. */
-interface CardLine {
-  key: string;
-  /** The line of the squad a weakest position is. */
-  before?: string;
-  /** Null for a line that names nobody. */
-  name: CardName | null;
-  value: string | null;
-  /** Whether the value is a field's name, which may be long: it then gives way, as the name does. */
-  long?: boolean;
-}
-
-/** A card as it is drawn: its head, its lines, and what its title does. */
-interface CardFace {
-  key: string;
-  title: string;
-  hint: string;
-  count: number;
-  mild?: boolean;
-  lines: CardLine[];
-  /** How many it counts beyond those it names: "and N more" does what the title does. */
-  more: number;
-  /** What pressing the title does, and whether it is pressed where it toggles; null where the title is not a button. */
-  press: { onPress: () => void; pressed?: boolean } | null;
-}
-
 interface AttentionProps {
   team: ClubTeam;
-  /** The club the page is about: the weakest positions are those of its first team. */
-  clubUid: number;
   version: number;
   gameDate: FmDate | null;
-  /** The change log, for the latest changes. */
-  log: readonly LoggedChange[];
   /** Opens a player's profile over the page; `from` takes focus back once it is closed. */
   onOpen: (player: SquadPlayer, from: HTMLElement) => void;
-  onOpenClub: (club: ClubSummary) => void;
-  onShowChanges: () => void;
   /** The players the squad's table lists alone, from a card; null while it lists everyone. */
   listed: ListedPlayers | null;
   /** Lists only these players in the table, or everyone again (null). */
@@ -624,21 +520,17 @@ const listOf = (card: Card): ListedPlayers => ({ title: card.title, uids: card.p
 
 /**
  * The cards between the team's summary and its actions: for each thing that needs a look, how many of the shown team's
- * players it is about and who they are, the worst first; then who rose and fell in the last month, the first team's
- * weakest lines, and what the editor last wrote for the team. A name opens the player's profile over the page; the
- * title of a card with players, or its "and N more", lists them alone in the table, and pressed again lists everyone;
- * the title of the latest changes shows the Changes tab. A card with nobody shows its head only.
+ * players it is about and who they are, the worst first; then who rose and fell in the last month. A name opens the
+ * player's profile over the page; the title of a card with players, or its "and N more", lists them alone in the
+ * table, and pressed again lists everyone. A card with nobody shows its head only.
  */
-function Attention(props: AttentionProps) {
-  const { team, clubUid, version, gameDate, log, onOpen, onOpenClub, onShowChanges, listed, onList } = props;
+function Attention({ team, version, gameDate, onOpen, listed, onList }: AttentionProps) {
   const base = useId();
   const month = useEarlierAbilities(
     team.players.map((player) => player.uid),
     version,
     DEVELOPMENT_DAYS,
   );
-  const first = team.clubUid === clubUid && team.index === SENIOR_TEAM;
-  const weakest = useWeakest(clubUid, version, first);
   const cards = cardsOf(team, gameDate, month);
   // The card whose players the table lists, as read now: once it has nobody left it lists everyone again, and while
   // it has players the table lists those it has now.
@@ -657,151 +549,64 @@ function Attention(props: AttentionProps) {
   }, [listed, listedNow]);
   const toggle = (card: Card) => onList(listed?.title === card.title ? null : listOf(card));
 
-  const playerName = (player: SquadPlayer): CardName => ({
-    text: player.name,
-    mini: `player:${player.uid}`,
-    title: squadText.openProfile,
-    dialog: true,
-    open: (from) => onOpen(player, from),
-  });
-  // A club is opened in the Clubs tab by its row, asked for when its name is pressed.
-  const clubName = (uid: number, name: string): CardName => ({
-    text: name,
-    mini: `club:${uid}`,
-    title: text.opponentTitle,
-    open: () =>
-      void clubsByUid([uid]).then(
-        ([club]) => club && onOpenClub(club),
-        () => undefined,
-      ),
-  });
-
-  const faces: CardFace[] = cards.map((card) => {
-    const named = (card.named ?? card.players).slice(0, NAMES_SHOWN);
-    return {
-      key: card.key,
-      title: card.title,
-      hint: card.hint,
-      count: card.players.length,
-      mild: card.mild,
-      lines: named.map((player) => ({ key: String(player.uid), name: playerName(player), value: card.value(player) })),
-      more: card.players.length - named.length,
-      press: card.players.length === 0 ? null : { onPress: () => toggle(card), pressed: listed?.title === card.title },
-    };
-  });
-  if (first && weakest !== null) {
-    faces.push({
-      key: "weakest",
-      title: text.cards.weakest,
-      hint: text.cards.weakestHint,
-      count: weakest.length,
-      mild: true,
-      lines: weakest.map((line) => {
-        const best = line.best;
-        const player = best && team.players.find((member) => member.uid === best.uid);
-        return {
-          key: line.key,
-          before: depthLineName(line.key),
-          name: best === null ? null : player ? playerName(player) : { text: best.name },
-          value: line.missing ? scoutingText.status.missing : best ? String(best.currentAbility) : null,
-        };
-      }),
-      more: 0,
-      press: null,
-    });
-  }
-  const latest = latestOf(log, team);
-  faces.push({
-    key: "latest",
-    title: text.cards.latest,
-    hint: text.cards.latestHint,
-    count: latest.count,
-    mild: true,
-    lines: latest.shown.map((change) => {
-      const player = change.entity === "player" ? team.players.find((member) => member.uid === change.uid) : undefined;
-      return {
-        key: `${change.id}:${change.at}`,
-        name: player ? playerName(player) : clubName(change.uid, change.name),
-        value: fieldLabel(change.entity, change.field),
-        long: true,
-      };
-    }),
-    more: 0,
-    press: { onPress: onShowChanges },
-  });
-
   return (
     <div className="home-cards" role="group" aria-label={text.cards.label}>
-      {faces.map((face) => (
-        <CardView key={face.key} id={`${base}-${face.key}`} face={face} />
-      ))}
+      {cards.map((card) => {
+        const count = card.players.length;
+        const named = (card.named ?? card.players).slice(0, NAMES_SHOWN);
+        const more = count - named.length;
+        const tone = count === 0 ? "calm" : card.mild ? "mild" : "alert";
+        return (
+          <section
+            key={card.key}
+            className={`home-card ${tone}`}
+            data-card={card.key}
+            aria-labelledby={`${base}-${card.key}`}
+          >
+            <div className="home-card-head">
+              <h3 id={`${base}-${card.key}`} data-tip={card.hint}>
+                {count === 0 ? (
+                  card.title
+                ) : (
+                  <button type="button" aria-pressed={listed?.title === card.title} onClick={() => toggle(card)}>
+                    {card.title}
+                  </button>
+                )}
+              </h3>
+              <span className="home-card-count figure">{count}</span>
+            </div>
+            {count > 0 && (
+              <ul>
+                {named.map((player) => {
+                  const value = card.value(player);
+                  return (
+                    <li key={player.uid}>
+                      <button
+                        type="button"
+                        className="name-link"
+                        aria-haspopup="dialog"
+                        title={squadText.openProfile}
+                        data-mini={`player:${player.uid}`}
+                        onClick={(event) => onOpen(player, event.currentTarget)}
+                      >
+                        {player.name}
+                      </button>
+                      {value !== null && <span className="home-card-value">{value}</span>}
+                    </li>
+                  );
+                })}
+                {more > 0 && (
+                  <li className="home-card-more">
+                    <button type="button" className="name-link" onClick={() => toggle(card)}>
+                      {text.cards.more(more)}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </div>
-  );
-}
-
-/** One card: its title, its count and its lines. */
-function CardView({ id, face }: { id: string; face: CardFace }) {
-  const { count, press } = face;
-  const tone = count === 0 ? "calm" : face.mild ? "mild" : "alert";
-  return (
-    <section className={`home-card ${tone}`} data-card={face.key} aria-labelledby={id}>
-      <div className="home-card-head">
-        <h3 id={id} data-tip={face.hint}>
-          {press ? (
-            <button type="button" aria-pressed={press.pressed} onClick={press.onPress}>
-              {face.title}
-            </button>
-          ) : (
-            face.title
-          )}
-        </h3>
-        <span className="home-card-count figure">{count}</span>
-      </div>
-      {face.lines.length > 0 && (
-        <ul>
-          {face.lines.map((line) => (
-            <li key={line.key}>
-              {line.before !== undefined && <span className="home-card-line">{line.before}</span>}
-              {line.name && <NameLink name={line.name} />}
-              {line.value !== null && (
-                <span
-                  className={line.long ? "home-card-value long" : "home-card-value"}
-                  title={line.long ? line.value : undefined}
-                >
-                  {line.value}
-                </span>
-              )}
-            </li>
-          ))}
-          {face.more > 0 && press && (
-            <li className="home-card-more">
-              <button type="button" className="name-link" onClick={press.onPress}>
-                {text.cards.more(face.more)}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** A name in a card: a link to what it names, or plain text where nothing opens it. */
-function NameLink({ name }: { name: CardName }) {
-  const open = name.open;
-  if (!open) {
-    return <span>{name.text}</span>;
-  }
-  return (
-    <button
-      type="button"
-      className="name-link"
-      aria-haspopup={name.dialog ? "dialog" : undefined}
-      title={name.title}
-      data-mini={name.mini}
-      onClick={(event) => open(event.currentTarget)}
-    >
-      {name.text}
-    </button>
   );
 }

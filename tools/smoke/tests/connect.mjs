@@ -50,6 +50,7 @@ export async function run({ app, report, connection: c }) {
   await app.shot("connect-player");
   await app.press("Escape");
   await sleep(300);
+  await pickRows(app, report, rows);
   await wholeList(app, report, rows);
 
   // The newgens (#304), where the build's layout places the game's mark of the players it made.
@@ -94,6 +95,44 @@ export async function run({ app, report, connection: c }) {
   report.check("a club's logo opens the club", (await app.js(activeTab)) === "Clubs" && shownClub.includes(clubName),
     `${shownClub} (expected ${clubName})`);
   await app.openTab("Players");
+}
+
+/** The modifiers of a mouse event of the debugging connection: Ctrl and Shift. */
+const CTRL = 2;
+const SHIFT = 8;
+
+/** Clicks the element `elementExpression` finds with the keys `modifiers` held, as a person picks rows or sort keys. */
+async function modifierClick(app, elementExpression, what, modifiers) {
+  const { x, y } = await app.middle(elementExpression, what);
+  const held = { x, y, modifiers };
+  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...held });
+  await app.send("Input.dispatchMouseEvent", { type: "mousePressed", ...held, button: "left", clickCount: 1 });
+  await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...held, button: "left", clickCount: 1 });
+  await sleep(150);
+}
+
+/**
+ * Picking rows (ListBrowser): Ctrl+click on two players' rows picks them without opening a profile, marks them, and
+ * the line beside the search box says 2 picked; its Clear lets go of them. Writes nothing.
+ */
+async function pickRows(app, report, rows) {
+  await modifierClick(app, `${rows}[0]`, "the first player, with Ctrl", CTRL);
+  await modifierClick(app, `${rows}[1]`, "the second player, with Ctrl", CTRL);
+  const line = `${VIS}(".toolbar .list-picked")`;
+  await app.waitFor(`${line}?.textContent.includes("2 picked")`, "the line of the rows picked").catch(() => {});
+  const said = await app.js(`${line}?.textContent ?? "nothing"`);
+  const marked = await app.js(`${rows}.filter((tr) => tr.classList.contains("picked")).length`);
+  const opened = await app.js(`!!${VIS}(".profile:not(.popup)")`);
+  report.check("Ctrl+click on two rows: the line says 2 picked, and no profile opens",
+    said.includes("2 picked") && marked === 2 && !opened,
+    `"${said}", ${marked} rows marked, ${opened ? "a profile opened" : "no profile"}`);
+  await app.shot("connect-picked");
+  if (await app.js(`!!${line}`)) {
+    await app.click(`${line}.querySelector(".list-picked-clear")`, "Clear");
+  }
+  await app.waitFor(`!${line}`, "no rows picked").catch(() => {});
+  report.check("Clear lets go of the rows picked",
+    await app.js(`!${line} && ${rows}.every((tr) => !tr.classList.contains("picked"))`));
 }
 
 /** The UIDs of the rows on show that are loaded, in order (a row whose page is still asked for has none). */
@@ -332,14 +371,7 @@ const GOALKEEPING = [
 ];
 
 /** Clicks the element `elementExpression` finds with Shift held, as a person adds a sort key. */
-async function shiftClick(app, elementExpression, what) {
-  const { x, y } = await app.middle(elementExpression, what);
-  const shift = { x, y, modifiers: 8 };
-  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...shift });
-  await app.send("Input.dispatchMouseEvent", { type: "mousePressed", ...shift, button: "left", clickCount: 1 });
-  await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...shift, button: "left", clickCount: 1 });
-  await sleep(150);
-}
+const shiftClick = (app, elementExpression, what) => modifierClick(app, elementExpression, what, SHIFT);
 
 /**
  * The layouts of the columns menu and sorting by two keys (columns.tsx): the Goalkeeper analysis layout shows the

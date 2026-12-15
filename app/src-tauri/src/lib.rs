@@ -8916,9 +8916,22 @@ fn max_staff_attributes(state: State<'_, AppState>, id: u32) -> Result<MassRepor
     Ok(report)
 }
 
+/// The targets a mass edit is for: those of `targets` whose UIDs are in `uids` when it is given (the rows picked or in
+/// view in the list), else all of them. The order of `targets` is kept.
+fn only_uids(targets: Vec<(Target, String)>, uids: Option<&[u32]>) -> Vec<(Target, String)> {
+    match uids {
+        None => targets,
+        Some(uids) => {
+            let wanted: HashSet<u32> = uids.iter().copied().collect();
+            targets.into_iter().filter(|(target, _)| wanted.contains(&target.uid)).collect()
+        }
+    }
+}
+
 /// Works out a mass edit: `operations` applied to every player, member of staff or club
-/// that `query` and the entity's filter select, from the values the game holds now.
-/// Nothing is written; the plan waits for `apply_mass_edit` with the preview's id.
+/// that `query` and the entity's filter select, from the values the game holds now; with
+/// `uids`, only to those of them with these UIDs. Nothing is written; the plan waits for
+/// `apply_mass_edit` with the preview's id.
 #[tauri::command(async)]
 fn plan_mass_edit(
     state: State<'_, AppState>,
@@ -8926,13 +8939,14 @@ fn plan_mass_edit(
     query: String,
     filters: Filters,
     operations: Vec<MassOperation>,
+    uids: Option<Vec<u32>>,
 ) -> Result<MassPreview, Failure> {
     let mut guard = state.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     if operations.is_empty() {
         return Err(Failure::new("mass.noOperations", "Choose at least one field to change."));
     }
-    let targets = connection.select(entity, &query, filters);
+    let targets = only_uids(connection.select(entity, &query, filters), uids.as_deref());
     if targets.len() > MASS_LIMIT {
         let message = format!(
             "{} match. Narrow the search or the filters to {MASS_LIMIT} or fewer for a mass edit.",
@@ -9428,6 +9442,18 @@ mod tests {
             }
         }
         assert_eq!(on_window, ["restart_app"]);
+    }
+
+    /// A mass edit for some UIDs is for those of the rows selected that have them, in the rows' order; a UID the search
+    /// no longer selects adds nobody. Without UIDs it is for every row selected.
+    #[test]
+    fn a_mass_edit_for_some_uids_keeps_only_those_selected() {
+        let player = |uid: u32| (Target { entity: Entity::Player, uid, address: 0, shift: 0 }, format!("p{uid}"));
+        let selected = || vec![player(3), player(1), player(7)];
+        let uids = |targets: Vec<(Target, String)>| targets.iter().map(|(t, _)| t.uid).collect::<Vec<_>>();
+        assert_eq!(uids(only_uids(selected(), Some(&[7, 3, 99]))), [3, 7]);
+        assert_eq!(uids(only_uids(selected(), Some(&[]))), Vec::<u32>::new());
+        assert_eq!(uids(only_uids(selected(), None)), [3, 1, 7]);
     }
 
     /// A row of a list in the tests of `page`: the higher its UID, the earlier it comes.

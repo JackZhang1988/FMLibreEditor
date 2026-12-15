@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   nextSortKeys,
   PLAYER_COLUMNS,
@@ -103,6 +103,11 @@ function PlayerBrowserView({
   };
   const layout = useTableLayout(LAYOUT_KEY, PLAYER_COLUMNS, PLAYER_DEFAULT_COLUMNS, LAYOUTS);
   const asked = { filter, orders: orders.length > 0 ? orders : undefined };
+  // Rows picked several at a time, and the menu of a row, which adds to the comparison too.
+  const rowMenu = useMemo(
+    () => ({ entity: "player" as const, name: (p: PlayerSummary) => p.name, comparison }),
+    [comparison],
+  );
 
   return (
     <ListBrowser<PlayerSummary>
@@ -147,6 +152,7 @@ function PlayerBrowserView({
       )}
       footer={<ComparisonTray comparison={comparison} />}
       tableClass="player-grid"
+      rowMenu={rowMenu}
       columns={{
         layout,
         orders,

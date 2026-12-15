@@ -2136,6 +2136,12 @@ export const tr: Strings = {
       "Önce aramayı veya filtreleri daralt.",
     loadingFields: "Alanlar okunuyor…",
     fieldsFailed: (reason) => `Alanlar okunamadı: ${reason}`,
+    applyTo: "Uygulanacak satırlar",
+    targetPicked: (count) => `Seçili satırlar (${format(count)})`,
+    targetView: (count) => `Görünen satırlar (${format(count)})`,
+    targetAll: (count) => `Eşleşenlerin tümü (${format(count)})`,
+    scopePicked: (entity, total) => `Listede seçili ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `Listede görünen ${entityCount(entity, total)}`,
 
     // The fields to change
     groups: {
@@ -3930,6 +3936,19 @@ export const tr: Strings = {
       goalkeepers: "Kaleci analizi",
       physical: "Fiziksel performans",
     },
+  },
+
+  listRows: {
+    picked: (count) => `${format(count)} seçili`,
+    cut: (max) => `Shift+tık en fazla ${format(max)} satır seçer`,
+    clear: "Temizle",
+    menu: "Satır işlemleri",
+    open: "Profili aç",
+    favourite: "Favorilere ekle",
+    unfavourite: "Favorilerden çıkar",
+    copyUid: "UID'yi kopyala",
+    copyName: "Adı kopyala",
+    massEdit: "Toplu düzenleme…",
   },
 
   appearance: {

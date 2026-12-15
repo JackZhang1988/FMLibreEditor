@@ -2326,6 +2326,12 @@ export const zhCN: Strings = {
       `当前列表中的${entityCount[entity](total)}超过单次批量编辑上限（${format(limit)}）。请先缩小搜索或筛选范围。`,
     loadingFields: "正在读取字段…",
     fieldsFailed: (reason: string) => `无法读取字段：${reason}`,
+    applyTo: "应用于",
+    targetPicked: (count) => `已选的行（${format(count)}）`,
+    targetView: (count) => `可见的行（${format(count)}）`,
+    targetAll: (count) => `所有匹配项（${format(count)}）`,
+    scopePicked: (entity, total) => `列表中已选的 ${entityCount[entity](total)}`,
+    scopeView: (entity, total) => `列表中可见的 ${entityCount[entity](total)}`,
 
     // The fields to change
     /** The groups of the field select, in the order the dialog lists them. */
@@ -4259,6 +4265,19 @@ export const zhCN: Strings = {
       goalkeepers: "门将分析",
       physical: "身体表现",
     },
+  },
+
+  listRows: {
+    picked: (count) => `已选 ${format(count)} 行`,
+    cut: (max) => `Shift+单击最多选择 ${format(max)} 行`,
+    clear: "清除",
+    menu: "行操作",
+    open: "打开资料",
+    favourite: "加入收藏",
+    unfavourite: "取消收藏",
+    copyUid: "复制 UID",
+    copyName: "复制名称",
+    massEdit: "批量编辑…",
   },
 
   appearance: {

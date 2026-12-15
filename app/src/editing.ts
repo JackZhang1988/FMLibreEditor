@@ -338,10 +338,16 @@ export function numberFromIso(text: string): number | null {
 
 /**
  * Works out a mass edit: `operations` on every player, member of staff or club that `query` and the entity's
- * filter in `filters` select, from the values the game holds now. Nothing is written until `applyMassEdit`.
+ * filter in `filters` select, from the values the game holds now; with `uids`, only those of them with these UIDs (the
+ * rows picked or in view in the list). Nothing is written until `applyMassEdit`.
  */
-export const planMassEdit = (entity: Entity, query: string, filters: MassFilters, operations: MassOperation[]) =>
-  call<MassPreview>("plan_mass_edit", { entity, query, filters, operations });
+export const planMassEdit = (
+  entity: Entity,
+  query: string,
+  filters: MassFilters,
+  operations: MassOperation[],
+  uids?: readonly number[],
+) => call<MassPreview>("plan_mass_edit", { entity, query, filters, operations, uids });
 
 /** Writes the mass edit previewed as `id`, exactly as shown; each change only if the value is still the one previewed. */
 export const applyMassEdit = (id: number) => call<MassReport>("apply_mass_edit", { id });

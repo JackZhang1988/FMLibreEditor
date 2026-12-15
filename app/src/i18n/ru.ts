@@ -2153,6 +2153,12 @@ export const ru: Strings = {
       "Сначала сузьте поиск или фильтры.",
     loadingFields: "Чтение полей…",
     fieldsFailed: (reason) => `Не удалось прочитать поля: ${reason}`,
+    applyTo: "Применить к",
+    targetPicked: (count) => `Выбранные строки (${format(count)})`,
+    targetView: (count) => `Видимые строки (${format(count)})`,
+    targetAll: (count) => `Все совпадения (${format(count)})`,
+    scopePicked: (entity, total) => `Выбрано в списке: ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `Видно в списке: ${entityCount(entity, total)}`,
 
     groups: {
       ability: "Уровень",
@@ -3896,6 +3902,19 @@ export const ru: Strings = {
       goalkeepers: "Анализ вратарей",
       physical: "Физическая форма",
     },
+  },
+
+  listRows: {
+    picked: (count) => `Выбрано: ${format(count)}`,
+    cut: (max) => `Shift+щелчок выбирает не более ${format(max)} строк`,
+    clear: "Сбросить",
+    menu: "Действия со строкой",
+    open: "Открыть профиль",
+    favourite: "Добавить в избранное",
+    unfavourite: "Убрать из избранного",
+    copyUid: "Копировать UID",
+    copyName: "Копировать имя",
+    massEdit: "Массовое редактирование…",
   },
 
   appearance: {

@@ -2033,6 +2033,34 @@ input::placeholder {
   background: var(--accent);
 }
 
+/* A row picked, of several that can be (see `ListBrowser`): a bar at its start, quieter than the open profile's row. */
+.list-grid tbody tr.picked td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-text);
+}
+
+.list-grid tbody tr.picked.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--on-accent);
+}
+
+/* Beside the list's summary: how many rows are picked, and Clear as a quiet word. */
+.list-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.list-picked-clear {
+  padding: 2px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.list-picked-clear:hover:not(:disabled) {
+  color: var(--text);
+}
+
 /* The head's last cell, at the right end of the row whatever the scroll: the columns button; under it, nothing. In a
    list the user has arranged it takes the room the columns leave. */
 .list-grid .col-menu {
@@ -2061,6 +2089,11 @@ input::placeholder {
 .list-grid.arranged th {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* An ability takes the room its column has, so that its three digits fit a narrow one. */
+.list-grid.arranged .ability {
+  min-width: 0;
 }
 
 /* The handle on a head's right edge that resizes its column. */
@@ -4041,6 +4074,36 @@ button.destroy[aria-disabled="true"]:hover {
 .whats-new-thanks {
   margin: 12px 0 0;
   color: var(--muted);
+}
+
+/* Apply to, at the top of Mass edit: whom it is for, the choices in a row. */
+.mass-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.mass-target legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.mass-target label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.mass-target input {
+  margin: 0;
 }
 
 .export-formats {

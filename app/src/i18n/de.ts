@@ -2253,6 +2253,12 @@ export const de: Strings = {
       `(${format(limit)}). Grenzen Sie zuerst die Suche oder die Filter ein.`,
     loadingFields: "Felder werden gelesen…",
     fieldsFailed: (reason) => `Die Felder konnten nicht gelesen werden: ${reason}`,
+    applyTo: "Anwenden auf",
+    targetPicked: (count) => `Die ausgewählten Zeilen (${format(count)})`,
+    targetView: (count) => `Die sichtbaren Zeilen (${format(count)})`,
+    targetAll: (count) => `Alle Treffer (${format(count)})`,
+    scopePicked: (entity, total) => `In der Liste ausgewählt: ${entityCount(entity, total)}`,
+    scopeView: (entity, total) => `In der Liste sichtbar: ${entityCount(entity, total)}`,
 
     // Die zu ändernden Felder
     groups: {
@@ -4088,6 +4094,19 @@ export const de: Strings = {
       goalkeepers: "Torwartanalyse",
       physical: "Athletik",
     },
+  },
+
+  listRows: {
+    picked: (count) => `${format(count)} ausgewählt`,
+    cut: (max) => `Shift+Klick wählt bis zu ${format(max)} Zeilen`,
+    clear: "Aufheben",
+    menu: "Zeilenaktionen",
+    open: "Profil öffnen",
+    favourite: "Zu Favoriten hinzufügen",
+    unfavourite: "Aus Favoriten entfernen",
+    copyUid: "UID kopieren",
+    copyName: "Namen kopieren",
+    massEdit: "Massenbearbeitung…",
   },
 
   appearance: {

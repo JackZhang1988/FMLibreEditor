@@ -2402,6 +2402,12 @@ export const ptPT: Strings = {
       "Restrinja antes a pesquisa ou os filtros.",
     loadingFields: "A ler os campos…",
     fieldsFailed: (reason: string) => `Não foi possível ler os campos: ${reason}`,
+    applyTo: "Aplicar a",
+    targetPicked: (count) => `As linhas selecionadas (${format(count)})`,
+    targetView: (count) => `As linhas visíveis (${format(count)})`,
+    targetAll: (count) => `Todas as correspondências (${format(count)})`,
+    scopePicked: (entity, total) => `Selecionados na lista: ${entityCount[entity](total)}`,
+    scopeView: (entity, total) => `Visíveis na lista: ${entityCount[entity](total)}`,
 
     // The fields to change
     /** The groups of the field select, in the order the dialog lists them. */
@@ -4260,6 +4266,19 @@ export const ptPT: Strings = {
       goalkeepers: "Análise de guarda-redes",
       physical: "Desempenho físico",
     },
+  },
+
+  listRows: {
+    picked: (count) => count === 1 ? "1 selecionada" : `${format(count)} selecionadas`,
+    cut: (max) => `Shift+clique seleciona até ${format(max)} linhas`,
+    clear: "Limpar",
+    menu: "Ações da linha",
+    open: "Abrir perfil",
+    favourite: "Adicionar aos favoritos",
+    unfavourite: "Remover dos favoritos",
+    copyUid: "Copiar UID",
+    copyName: "Copiar nome",
+    massEdit: "Edição em massa…",
   },
 
   appearance: {

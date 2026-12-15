@@ -1568,6 +1568,7 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/gamepass-0.9.2524.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2562.0.toml"),
     include_str!("../../../profiles/fm27/gamepass-0.9.2667.0.toml"),
+    include_str!("../../../profiles/fm27/gamepass-0.9.2701.0.toml"),
     include_str!("../../../profiles/fm27/steam-26227640.toml"),
     include_str!("../../../profiles/fm27/steam-26340721.toml"),
     include_str!("../../../profiles/fm27/steam-26385295.toml"),
@@ -2193,6 +2194,18 @@ mod tests {
         assert_eq!((national.men, national.women), (steam272.arrays.players + 0xA8, steam272.arrays.players + 0xC0));
         assert_eq!((steam272.prize_money, steam272.sponsorships, steam272.squad_rules), (true, true, true));
         assert_eq!(steam272.layout, fm272.layout);
+        // The update of 15 December 2026 on Game Pass (0.9.2701.0, FM 27.2.1): other headers, and everything where
+        // 0.9.2667.0 keeps it, laid out as there.
+        let fingerprint = PluginFingerprint::Pe { size_of_image: 0x178F_4000, link_timestamp: 0x6B1B_D113 };
+        let fm2721 = profile_for(fingerprint).expect("Game Pass 0.9.2701.0 profile");
+        assert_eq!((fm2721.storefront, fm2721.package_version.as_deref()), (Storefront::GamePass, Some("0.9.2701.0")));
+        let as_fm272 = BuildProfile {
+            name: fm272.name.clone(),
+            plugin: fm272.plugin,
+            package_version: fm272.package_version.clone(),
+            ..fm2721.clone()
+        };
+        assert_eq!(as_fm272, fm272);
         // The Windows layout walks MSVC's maps; the Mac's does not say, and walks libc++'s.
         let familiarity = layout.familiarity.as_ref().expect("the Windows layout places familiarity");
         assert_eq!((familiarity.tree, layout.tactics.as_ref().map(|t| t.tree)), (Tree::Msvc, Some(Tree::Msvc)));
@@ -2427,6 +2440,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26340721 (27.0.0)",
                 "FM27 Steam build 26385295 (27.0.1)",
                 "FM27 Steam build 26577676",
@@ -2546,6 +2560,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26340721 (27.0.0)",
                 "FM27 Steam build 26340721 (27.0.0, macOS, Apple silicon)",
                 "FM27 Steam build 26385295 (27.0.1, macOS, Apple silicon)",
@@ -2565,7 +2580,8 @@ mod tests {
     /// where the deals of 90 clubs were read, 0.9.2562.0, which reads them as 0.9.2524.0 does, and Steam build
     /// 26797085 on Windows, the same FM 27.1.1, matched to the game's screen. Of FM 27.2.0, Game Pass 0.9.2667.0 was
     /// matched to the game's screen, Steam build 27154886 on Windows read the same save's deals alike, and its Apple
-    /// silicon half read the same save's deals as build 26797085 did.
+    /// silicon half read the same save's deals as build 26797085 did. Of FM 27.2.1, Game Pass 0.9.2701.0 was matched
+    /// to the game's screen.
     #[test]
     fn sponsorships_are_shown_only_on_the_builds_they_were_checked_on() {
         let mut checked: Vec<String> =
@@ -2577,6 +2593,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26340721 (27.0.0)",
                 "FM27 Steam build 26385295 (27.0.1, macOS, Apple silicon)",
                 "FM27 Steam build 26620374 (macOS, Apple silicon)",
@@ -2595,7 +2612,8 @@ mod tests {
     /// read the same on the same save. The Intel halves were not run. Game Pass 0.9.2562.0 read the same save's rules
     /// as 0.9.2524.0 did, and Steam build 26797085 on Windows, the same FM 27.1.1, was matched to the game's screens.
     /// Of FM 27.2.0 on Windows, Game Pass 0.9.2667.0's Serie A rules were matched to its Competition Stages page, and
-    /// Steam build 27154886 read the same save's rules alike.
+    /// Steam build 27154886 read the same save's rules alike. Game Pass 0.9.2701.0 (FM 27.2.1) keeps everything where
+    /// 0.9.2667.0 does, and read Serie A's rules as that build did.
     #[test]
     fn squad_rules_are_shown_only_on_the_builds_they_were_checked_on() {
         let checked: Vec<String> =
@@ -2606,6 +2624,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26797085",
                 "FM27 Steam build 27154886",
                 "FM27 Steam build 26620374 (macOS, Apple silicon)",
@@ -2638,6 +2657,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26620374",
                 "FM27 Steam build 26797085",
                 "FM27 Steam build 27154886",
@@ -2704,7 +2724,10 @@ mod tests {
                 .map(|profile| profile.name)
                 .collect()
         };
-        assert_eq!(familiarity_moved(true), ["FM27 0.9.2667.0 (Game Pass)", "FM27 Steam build 27154886"]);
+        assert_eq!(
+            familiarity_moved(true),
+            ["FM27 0.9.2667.0 (Game Pass)", "FM27 0.9.2701.0 (Game Pass)", "FM27 Steam build 27154886"]
+        );
         assert_eq!(
             familiarity_moved(false),
             ["FM27 Steam build 27154886 (macOS, Intel)", "FM27 Steam build 27154886 (macOS, Apple silicon)"]

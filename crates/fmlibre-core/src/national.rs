@@ -631,6 +631,7 @@ mod tests {
                 "FM27 0.9.2524.0 (Game Pass)",
                 "FM27 0.9.2562.0 (Game Pass)",
                 "FM27 0.9.2667.0 (Game Pass)",
+                "FM27 0.9.2701.0 (Game Pass)",
                 "FM27 Steam build 26577676",
                 "FM27 Steam build 26620374",
                 "FM27 Steam build 26797085",

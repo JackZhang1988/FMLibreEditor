@@ -30,7 +30,6 @@ import type {
   Starter,
   Suggestion,
   TacticSlot,
-  WeakLine,
   Why,
   YouthIntakes,
 } from "../types";
@@ -203,20 +202,6 @@ function depthOf(f: ScoutingFixtures, clubUid: number): { squad: PlayerSummary[]
     };
   });
   return { squad, lines, level };
-}
-
-/**
- * The three weakest lines of any club's squad, as `club_weakest` gives them: a line nobody plays in first, then by the
- * mean current ability of its best players, as many as a squad carries there, the lowest first.
- */
-export function clubWeakest(f: ScoutingFixtures, clubUid: number): WeakLine[] {
-  const { lines } = depthOf(f, clubUid);
-  const mean = (line: DepthLine) =>
-    line.players.slice(0, line.target).reduce((sum, d) => sum + d.player.currentAbility, 0) / line.target;
-  return [...lines]
-    .sort((a, b) => Number(b.players.length === 0) - Number(a.players.length === 0) || mean(a) - mean(b))
-    .slice(0, 3)
-    .map((line) => ({ key: line.key, best: line.players[0]?.player ?? null, missing: line.players.length === 0 }));
 }
 
 export function scoutingOverview(f: ScoutingFixtures): ScoutingOverview {

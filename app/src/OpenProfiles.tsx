@@ -155,8 +155,10 @@ export function OpenProfilesStrip(props: OpenProfilesStripProps) {
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
-    // Delete closes the tab on show; the Menu key and Shift+F10 open its menu, under it.
-    if (front !== null && event.key === "Delete" && !event.shiftKey) {
+    // Delete closes the tab on show, and so does the key a Mac's keyboard has in its place, which is Backspace to the
+    // page; the Menu key and Shift+F10 open its menu, under it.
+    const closes = event.key === "Delete" || (isMac && event.key === "Backspace");
+    if (front !== null && closes && !event.shiftKey) {
       event.preventDefault();
       actions.close(front);
       return;

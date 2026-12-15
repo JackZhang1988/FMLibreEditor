@@ -164,9 +164,7 @@ pub use session::{
 pub use signing::NewContract;
 pub use sponsorship::{Sponsorship, SponsorshipReadError, SponsorshipUnavailable, kind_name as sponsorship_kind_name};
 pub use squad::{CaptainPlan, CaptainRole, CaptainSet, ClubTeam, LinkedTeam, Loan, SquadMember};
-pub use squad_report::{
-    Departure, DepartureAction, DepartureReason, DepthLine, DepthPlayer, DepthStatus, SquadReport, WeakLine,
-};
+pub use squad_report::{Departure, DepartureAction, DepartureReason, DepthLine, DepthPlayer, DepthStatus, SquadReport};
 pub use stadium_name::{StadiumName, StadiumRename};
 pub use staff::{
     NO_SACKING_BIT, STAFF_ATTRIBUTE_GROUPS, StaffContract, StaffDetails, StaffIndex, StaffSummary, StaffTeam, job_name,

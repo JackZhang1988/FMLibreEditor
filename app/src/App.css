@@ -1100,6 +1100,8 @@ dd,
   font-family: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   font-size: 12px;
   overflow-wrap: anywhere;
+  /* The web view of macOS knows this property only with its prefix: both are given wherever it is set. */
+  -webkit-user-select: all;
   user-select: all;
 }
 
@@ -2004,6 +2006,7 @@ input::placeholder {
  */
 .list-grid th {
   z-index: 2;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -2584,6 +2587,7 @@ input::placeholder {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -2610,6 +2614,7 @@ input::placeholder {
   font-size: max(8px, calc(var(--picture-h) * 0.48));
   font-weight: 700;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -2626,6 +2631,7 @@ input::placeholder {
   font-size: calc(var(--picture-h) * 0.36);
   font-weight: 600;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -3009,6 +3015,7 @@ input::placeholder {
 :root.resizing-panel,
 :root.resizing-panel * {
   cursor: col-resize !important;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -9697,22 +9704,6 @@ kbd {
   flex: none;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* A field's name after a change's name: it gives way when the card is narrow, as the name does. */
-.home-card-value.long {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The line of the squad a weakest position is, quiet at the left; its best player and his ability at the right. */
-.home-card-line {
-  flex: none;
-  margin-right: auto;
-  color: var(--muted);
 }
 
 .home-card-more {

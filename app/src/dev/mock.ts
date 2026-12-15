@@ -6,7 +6,6 @@ import { GOALKEEPING, MENTAL, PHYSICAL, TECHNICAL } from "../playerAttributes";
 import { fold } from "../format";
 import {
   bestEleven,
-  clubWeakest,
   scoutingOpportunities,
   scoutingOverview,
   scoutingSimilar,
@@ -6551,8 +6550,6 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return [...HOMEGROWN_RULES] as T;
     case "scouting_overview":
       return scoutingOverview({ players, clubs, ratings, women }) as T;
-    case "club_weakest":
-      return clubWeakest({ players, clubs, ratings, women }, Number(args?.club)) as T;
     case "scouting_suggest":
       return scoutingSuggest({ players, clubs, ratings, women }, (args?.request ?? {}) as ScoutRequest) as T;
     case "best_eleven":

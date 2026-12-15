@@ -31,10 +31,13 @@ export async function run({ app, report, probe }) {
   const after = await familiarity(app, club);
   const short = [...after.values()].filter((p) => p.playsHere && p.trains && p.tactics !== 100);
   report.check("Max tactics writes without a refusal", written.failed.length === 0, JSON.stringify(written.failed.slice(0, 3)));
+  // A team that knows its tactic at its best already leaves nothing to write (a save of October 2033, the same
+  // tactic played for over a season): Set tactics below still writes its records and histories.
+  const atBest = [...before.values()].every((p) => !(p.playsHere && p.trains) || p.tactics === 100);
   report.check(
     "every player who trains then knows it at its best",
-    written.applied > 0 && short.length === 0,
-    `${written.applied} written; ${values(after)}${short.length ? `; short: ${short.map((p) => p.name).join(", ")}` : ""}`,
+    (written.applied > 0 || atBest) && short.length === 0,
+    `${written.applied} written${atBest ? ", every one at its best before" : ""}; ${values(after)}${short.length ? `; short: ${short.map((p) => p.name).join(", ")}` : ""}`,
   );
   const fallen = [...after.values()].filter((p) => p.tactics < before.get(p.uid)?.tactics);
   report.check("nobody knows it less than before", fallen.length === 0, fallen.map((p) => p.name).join(", "));

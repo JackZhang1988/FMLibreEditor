@@ -4723,6 +4723,13 @@ export const en = {
     frozenParts: { attributes: "Attributes", fitness: "Energy and sharpness", positions: "Positions" },
     /** The History tab when the change log has nothing for the profile. */
     noHistory: "Nothing has been changed here with the editor yet",
+    /** Role fit, in the Tactics tab: the heading, the button under a long table, and the line over a role's attributes. */
+    roleFit: {
+      title: "Role fit",
+      showAll: (n: number) => `Show all (${format(n)})`,
+      showFewer: "Show fewer",
+      lowestNote: "Raising the lowest key attributes raises the fit most.",
+    },
   },
 
   /**

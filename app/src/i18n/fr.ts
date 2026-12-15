@@ -4178,6 +4178,12 @@ export const fr: Strings = {
     frozen: "Bloqué",
     frozenParts: { attributes: "Attributs", fitness: "Énergie et forme physique", positions: "Postes" },
     noHistory: "Rien n'a encore été modifié ici avec l'éditeur",
+    roleFit: {
+      title: "Adéquation au rôle",
+      showAll: (n: number) => `Tout afficher (${format(n)})`,
+      showFewer: "Afficher moins",
+      lowestNote: "Relever les attributs clés les plus bas améliore le plus l'adéquation.",
+    },
   },
 
   openProfiles: {

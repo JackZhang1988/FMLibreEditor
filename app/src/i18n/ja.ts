@@ -3922,6 +3922,12 @@ export const ja: Strings = {
     frozen: "固定中",
     frozenParts: { attributes: "能力値", fitness: "コンディションと試合勘", positions: "ポジション" },
     noHistory: "まだエディターでここを変更していません",
+    roleFit: {
+      title: "役割適合度",
+      showAll: (n: number) => `すべて表示 (${format(n)})`,
+      showFewer: "表示を減らす",
+      lowestNote: "最も低い重要な能力値を上げると、適合度が最も上がります。",
+    },
   },
 
   openProfiles: {

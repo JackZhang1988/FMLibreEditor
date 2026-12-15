@@ -237,8 +237,8 @@ const PLAYER_TABS = ["Overview", "Attributes", "Tactics", "Contract", "Health", 
 
 /**
  * The tabs of the profile `profile` of the player `player`: the eight, and History, which lists what the editor wrote
- * for him and nothing else (nothing, when it has written nothing). The profile is left on its Overview, which the next
- * one opens on.
+ * for him and nothing else (nothing, when it has written nothing), and Role fit in Tactics. The profile is left on its
+ * Overview, which the next one opens on.
  */
 async function profileTabs(app, report, profile, player) {
   const tabs = `[...${profile}.querySelectorAll(".profile-tabs [role=tab]")]`;
@@ -254,7 +254,52 @@ async function profileTabs(app, report, profile, player) {
   const empty = await app.js(`!!${history}.querySelector(":scope > .note")`);
   report.check("History is empty for him or lists only his changes",
     shown === his.length && empty === (his.length === 0), `${shown} rows, ${his.length} changes of his in the log`);
+  await roleFit(app, report, profile, player);
   await app.profileTab("Overview");
+}
+
+/**
+ * Role fit in the Tactics tab of the profile `profile` of the player `player` (#265): a table for each phase with a
+ * role at least, the first row's fit the best the `role_fit` command gives for the phase, and a click on that row lists
+ * as many attributes as the command gives for the role. The row is closed again. Writes nothing.
+ */
+async function roleFit(app, report, profile, player) {
+  const fits = await app.must("role_fit", { uid: player.uid });
+  await app.profileTab("Tactics");
+  const section = `${profile}.querySelector("[role=tabpanel]:not([hidden]) .role-fit")`;
+  await app.waitFor(`${section}?.querySelector(".role-fit-role")`, "Role fit", 15000).catch(() => {});
+  const tables = `[...(${section}?.querySelectorAll(".role-fit-table") ?? [])]`;
+  const counts = await app.js(`${tables}.map((table) => table.querySelectorAll(".role-fit-role").length)`);
+  const filled = counts.length === 2 && counts.every((count) => count > 0);
+  report.check("the Tactics tab shows Role fit with a role in each table", filled,
+    `${counts.join(" and ")} roles shown; ${fits.length} given`);
+  if (!filled) {
+    return;
+  }
+  for (const [i, phase] of ["inPossession", "outOfPossession"].entries()) {
+    const best = Math.max(...fits.filter((fit) => fit.phase === phase).map((fit) => fit.fit));
+    const first = `${tables}[${i}].querySelector(".role-fit-role")`;
+    const shown = await app.js(
+      `({ role: ${first}.dataset.role, fit: ${first}.querySelector(".value").textContent.trim() })`,
+    );
+    const where = phase === "inPossession" ? "in" : "out of";
+    report.check(`Role fit's first row ${where} possession is the best fit given`,
+      Math.abs(Number(shown.fit) - best) < 0.05, `${shown.role} ${shown.fit} (best given ${best.toFixed(1)})`);
+  }
+
+  const first = `${tables}[0].querySelector(".role-fit-role")`;
+  const role = await app.js(`${first}.dataset.role`);
+  const given = fits.find((fit) => fit.phase === "inPossession" && fit.key === role);
+  await app.click(first, `the role ${role}`);
+  const listed = `${tables}[0].querySelector(".role-fit-attributes")`;
+  await app.waitFor(listed, `the attributes of ${role}`).catch(() => {});
+  const count = await app.js(`${listed}?.querySelectorAll(".stat").length ?? 0`);
+  const expanded = (await app.js(`${first}.getAttribute("aria-expanded")`)) === "true";
+  report.check("a click on a role lists as many attributes as the command gives for it",
+    expanded && count > 0 && count === given?.attributes.length,
+    `${count} listed for ${role}, ${given?.attributes.length ?? "none"} given`);
+  await app.shot("connect-role-fit");
+  await app.click(first, `the role ${role}`);
 }
 
 /** The UIDs of the rows on show that are loaded, in order (a row whose page is still asked for has none). */

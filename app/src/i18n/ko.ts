@@ -3959,5 +3959,24 @@ export const ko: Strings = {
     noHistory: "아직 에디터로 여기에서 바꾼 것이 없습니다",
   },
 
+  openProfiles: {
+    label: "열린 프로필",
+    notApplied: "적용하지 않은 변경",
+    close: "탭 닫기",
+    pin: "탭 고정",
+    unpin: "탭 고정 해제",
+    menu: "탭 작업",
+    closeOne: "닫기",
+    closeOthers: "다른 탭 닫기",
+    back: "뒤로",
+    forward: "앞으로",
+    noBack: "이전 프로필이 없습니다",
+    noForward: "다음 프로필이 없습니다",
+    pair: "프로필 두 개를 나란히",
+    single: "프로필 하나",
+    openInTab: "새 탭에서 열기",
+    reopen: "닫은 프로필 다시 열기",
+  },
+
   errors,
 };

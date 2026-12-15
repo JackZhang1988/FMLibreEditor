@@ -4318,6 +4318,25 @@ export const zhCN: Strings = {
     noHistory: "尚未用编辑器在此更改任何内容",
   },
 
+  openProfiles: {
+    label: "打开的资料",
+    notApplied: "有未应用的更改",
+    close: "关闭标签页",
+    pin: "固定标签页",
+    unpin: "取消固定标签页",
+    menu: "标签页操作",
+    closeOne: "关闭",
+    closeOthers: "关闭其他",
+    back: "后退",
+    forward: "前进",
+    noBack: "前面没有资料",
+    noForward: "后面没有资料",
+    pair: "两份资料并排",
+    single: "一份资料",
+    openInTab: "在新标签页中打开",
+    reopen: "重新打开已关闭的资料",
+  },
+
   errors,
 };
 

@@ -3924,5 +3924,24 @@ export const ja: Strings = {
     noHistory: "まだエディターでここを変更していません",
   },
 
+  openProfiles: {
+    label: "開いているプロフィール",
+    notApplied: "未適用の変更",
+    close: "タブを閉じる",
+    pin: "タブを固定",
+    unpin: "タブの固定を解除",
+    menu: "タブの操作",
+    closeOne: "閉じる",
+    closeOthers: "他を閉じる",
+    back: "戻る",
+    forward: "進む",
+    noBack: "前のプロフィールはありません",
+    noForward: "次のプロフィールはありません",
+    pair: "2つのプロフィールを並べる",
+    single: "1つのプロフィール",
+    openInTab: "新しいタブで開く",
+    reopen: "閉じたプロフィールを開き直す",
+  },
+
   errors,
 };

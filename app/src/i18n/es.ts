@@ -4070,5 +4070,24 @@ export const es: Strings = {
     noHistory: "Aún no se ha cambiado nada aquí con el editor",
   },
 
+  openProfiles: {
+    label: "Perfiles abiertos",
+    notApplied: "cambios sin aplicar",
+    close: "Cerrar pestaña",
+    pin: "Fijar pestaña",
+    unpin: "No fijar pestaña",
+    menu: "Acciones de la pestaña",
+    closeOne: "Cerrar",
+    closeOthers: "Cerrar las demás",
+    back: "Atrás",
+    forward: "Adelante",
+    noBack: "No hay nada atrás",
+    noForward: "No hay nada adelante",
+    pair: "Dos perfiles lado a lado",
+    single: "Un perfil",
+    openInTab: "Abrir en una pestaña nueva",
+    reopen: "Volver a abrir el perfil cerrado",
+  },
+
   errors,
 };

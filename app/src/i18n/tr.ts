@@ -3989,5 +3989,24 @@ export const tr: Strings = {
     noHistory: "Burada editörle henüz bir şey değiştirmedin",
   },
 
+  openProfiles: {
+    label: "Açık profiller",
+    notApplied: "uygulanmamış değişiklikler",
+    close: "Sekmeyi kapat",
+    pin: "Sekmeyi sabitle",
+    unpin: "Sabitlemeyi kaldır",
+    menu: "Sekme işlemleri",
+    closeOne: "Kapat",
+    closeOthers: "Diğerlerini kapat",
+    back: "Geri",
+    forward: "İleri",
+    noBack: "Geri gidilecek profil yok",
+    noForward: "İleri gidilecek profil yok",
+    pair: "İki profil yan yana",
+    single: "Tek profil",
+    openInTab: "Yeni sekmede aç",
+    reopen: "Kapatılan profili yeniden aç",
+  },
+
   errors,
 };

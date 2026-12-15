@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { call } from "./api";
 import { useAppearance } from "./appearance";
@@ -17,12 +19,15 @@ import { CellEditBar, useCellEditing } from "./CellEditing";
 import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
 import { isFavourite, setFavourites, useKept } from "./kept";
-import { comparisonText, listRowsText } from "./labels";
+import { comparisonText, listRowsText, openProfilesText } from "./labels";
+import { OpenProfilesStrip, ProfileNav, stripPanelId, stripTabId, type StripActions } from "./OpenProfiles";
+import { ProfileAreaContext } from "./ProfileParts";
 import { isRecord, restored, useSnapshot } from "./restore";
 import { RowMenu, type RowMenuItem } from "./RowMenu";
 import { SkeletonRows } from "./Skeleton";
 import { MAX_COMPARED, type Comparison } from "./useComparison";
-import { askProfileToLeave, EditorContext, profileOnTop } from "./useProfileEditing";
+import { modalOpen } from "./useModal";
+import { EditorContext, profileOnTop, ProfileSlotContext, type LeaveGuard } from "./useProfileEditing";
 
 /** How many rows the list asks for at a time: a page, which the rows scrolled to load whole. */
 const PAGE_ROWS = 100;
@@ -61,6 +66,85 @@ const NO_PICKS: ReadonlyMap<number, string> = new Map();
  * go, in milliseconds.
  */
 const KEY_MENU_PAUSE = 500;
+
+/** The most profiles a list keeps open in tabs, and the most of those closed that it remembers to open again. */
+const MOST_TABS = 8;
+const MOST_CLOSED = 10;
+
+/** The most profiles a tab remembers having shown, for back and forward. */
+const MOST_HISTORY = 50;
+
+/**
+ * The narrowest each of two profiles side by side may be, in pixels, and what the list beside them keeps (the
+ * `min-width` of `.players`): Side by side is offered only where the workspace has room for both.
+ */
+const PAIR_MIN = 420;
+const LIST_KEEPS = 240;
+
+/** A tab of the open profiles: the profiles it showed, in order, and which of them it shows. */
+interface OpenTab<Row> {
+  id: number;
+  /** A pinned tab comes first, and a click on a row never replaces its profile. */
+  pinned: boolean;
+  history: readonly Row[];
+  at: number;
+}
+
+/**
+ * The profiles a list keeps open in tabs, pinned ones first; the tab on show, which the keys and the clicks on rows
+ * reach; and the tab shown before it, which is the other one while two profiles stand side by side (`pair`).
+ */
+interface OpenTabs<Row> {
+  list: readonly OpenTab<Row>[];
+  front: number | null;
+  second: number | null;
+  pair: boolean;
+}
+
+/** The profile a tab shows. */
+const shownRow = <Row,>(tab: OpenTab<Row>): Row => tab.history[tab.at];
+
+/**
+ * `tabs` put right: the tab on show one that is open, the second another one, and side by side only with a second,
+ * which is the neighbour of the tab on show when none is left.
+ */
+function putRight<Row>(tabs: OpenTabs<Row>): OpenTabs<Row> {
+  const ids = tabs.list.map((tab) => tab.id);
+  const front = tabs.front !== null && ids.includes(tabs.front) ? tabs.front : (ids[0] ?? null);
+  let second = tabs.second !== front && tabs.second !== null && ids.includes(tabs.second) ? tabs.second : null;
+  if (second === null && tabs.pair && front !== null) {
+    const at = ids.indexOf(front);
+    second = ids[at + 1] ?? ids[at - 1] ?? null;
+  }
+  return { list: tabs.list, front, second, pair: tabs.pair && second !== null };
+}
+
+/** `tabs` with tab `id` on show: the tab that was on show before is the second. */
+function showing<Row>(tabs: OpenTabs<Row>, id: number): OpenTabs<Row> {
+  return putRight({ ...tabs, front: id, second: tabs.front === id ? tabs.second : tabs.front });
+}
+
+/** Whether tab `id` is on screen: the tab on show, or the other one of two side by side. */
+const onScreen = <Row,>(tabs: OpenTabs<Row>, id: number) => id === tabs.front || (tabs.pair && id === tabs.second);
+
+const NO_TABS: OpenTabs<never> = { list: [], front: null, second: null, pair: false };
+const NO_IDS: ReadonlySet<number> = new Set();
+
+/** What the keyboard shortcut and the command palette reach of the open profiles of the list on show (see `App`). */
+export interface ProfileTabsHost {
+  /** Whether a profile closed in the list can be opened again. */
+  canReopen: () => boolean;
+  /** Opens the profile closed last again, in a tab of its own. */
+  reopen: () => void;
+}
+
+/** The lists' open profiles, with whether their list is the one on show. */
+const tabHosts: RefObject<(ProfileTabsHost & { active: boolean }) | null>[] = [];
+
+/** The open profiles of the list on show; null while no list is. */
+export function profileTabsOnShow(): ProfileTabsHost | null {
+  return tabHosts.map((host) => host.current).find((host) => host?.active) ?? null;
+}
 
 /** The rows and columns of the table's skeleton until the list's first rows come: enough to fill a tall window. */
 const SKELETON_ROWS = 24;
@@ -154,7 +238,7 @@ export interface ListRequest<Row> {
 /** The columns of a list drawn from its columns as data (see columns.tsx), and how it is sorted. */
 export type ListColumns<Row> = HeadRowProps<Row>;
 
-interface ListBrowserProps<Row extends { uid: number }> {
+interface ListBrowserProps<Row extends { uid: number; name: string }> {
   /**
    * What the list is called in the snapshot of the window that is kept when the language is switched (see
    * `restore.ts`), which gives it back its search text and its selected row: no other list has the same name.
@@ -206,7 +290,10 @@ interface ListBrowserProps<Row extends { uid: number }> {
    * or another one is selected, not whenever the list is. They must keep to one line (see `.list-grid`).
    */
   cells?: (row: Row) => ReactNode;
-  /** The profile panel of the selected row. */
+  /**
+   * The profile panel of a row, in a tab of the open profiles; `onClose` closes the tab, and is called once the profile
+   * has let its edits go.
+   */
   profile: (row: Row, panel: { version: number; onClose: () => void }) => ReactNode;
   /** Where rows can be picked several at a time and have a menu (see `RowMenuSetup`); elsewhere a click only opens. */
   rowMenu?: RowMenuSetup<Row>;
@@ -218,11 +305,12 @@ function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined 
 }
 
 /**
- * A searchable table with the profile of the selected row beside it. It holds the rows it has loaded by their place in
+ * A searchable table with the profile of the selected row beside it, and the other profiles opened from it kept in
+ * tabs over the profile (see `OpenTabs`). It holds the rows it has loaded by their place in
  * the list and draws only those in view, with a few around them; the rows above and below them are made up for by the
  * padding of the block around the table, and the pages of the rows scrolled to are loaded as the scroll stops.
  */
-export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps<Row>) {
+export function ListBrowser<Row extends { uid: number; name: string }>(props: ListBrowserProps<Row>) {
   const { command, requestArgs, version, active, placeholder, summary, empty, filterBar, toolbarActions } = props;
   const { name, request, scope, footer, tableClass, header, cells, columns, profile, rowMenu } = props;
   // What the list held before the language was switched, if it was: the search text, and the UID of the row to select
@@ -235,7 +323,17 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const { density, limits: bandLimits } = useAppearance();
   const [loaded, setLoaded] = useState<Loaded<Row> | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Row | null>(null);
+  // The profiles open in tabs, mirrored in a ref that each change sets at once, so that steps taken one after another
+  // (closing the other tabs, say) each start from the last.
+  const [tabs, setTabs] = useState<OpenTabs<Row>>(NO_TABS);
+  const tabsNow = useRef<OpenTabs<Row>>(tabs);
+  const commit = (next: OpenTabs<Row>) => {
+    tabsNow.current = next;
+    setTabs(next);
+  };
+  const frontTab = tabs.list.find((tab) => tab.id === tabs.front);
+  // The row whose profile is on show.
+  const selected = frontTab ? shownRow(frontTab) : null;
   useSnapshot(name, () => ({ query, selected: selected?.uid ?? null }));
   const searchInput = useRef<HTMLInputElement>(null);
   const tableWrap = useRef<HTMLDivElement>(null);
@@ -300,14 +398,6 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       const line = page.extra?.[at] ?? [];
       extras.current.set(row, Object.fromEntries(asked.map((id: string, index) => [id, line[index] ?? null])));
     });
-  }, []);
-
-  const closeProfile = useCallback(() => {
-    // The panel unmounts with the focused control inside it; keep keyboard focus in the table.
-    if (document.activeElement?.closest(".profile")) {
-      selectedRow.current?.focus();
-    }
-    setSelected(null);
   }, []);
 
   // The scrolling box's place and height, as it scrolls and as the window or the panels beside it change its size.
@@ -382,10 +472,6 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   });
   const drawCell = cellEdits.draw;
   const body = useMemo(() => {
-    // Another row replaces the profile, and with it the edits pending in it: the profile asks first. The values
-    // waiting in the list's cells stay.
-    const pick = (row: Row) =>
-      row.uid === selectedUid ? setSelected(row) : askProfileToLeave(() => setSelected(row));
     const drawn: ReactNode[] = [];
     for (let index = first; index < last; index++) {
       const row = rowAt(loaded, index);
@@ -427,7 +513,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         </tr>,
       );
     }
-    return { drawn, pick };
+    return drawn;
     // The density and the bands' limits are not read here, but the rows drawn depend on them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, selectedUid, picked, first, last, heights.columns, shownColumns, drawCell, density, bandLimits]);
@@ -484,7 +570,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
             wanted.current = null;
             const row = answers[0].rows.find((candidate) => candidate.uid === uid);
             if (row !== undefined) {
-              setSelected(row);
+              tabActions.current.open(row, false);
             }
           }
         } catch (e) {
@@ -658,7 +744,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         void pickStretch(index);
       } else {
         pickedFrom.current = { index, uid: row.uid };
-        body.pick(row);
+        openRow(row, false);
       }
     };
   });
@@ -728,9 +814,23 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     }
   };
 
-  // The keys of a focused row: Enter opens it; the arrows, Home, End and the page keys move the focus. Where rows are
-  // picked, Space picks the row or lets go of it, the Menu key and Shift+F10 open its menu, F2 opens the input of its
-  // first cell that can be edited, and Escape lets go of the rows picked while no profile is being edited.
+  // The middle mouse button on a row opens its profile in a tab of its own.
+  const onRowMiddle = (e: ReactMouseEvent<HTMLTableSectionElement>) => {
+    if (e.button !== 1) {
+      return;
+    }
+    const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
+    const row = tr ? rowAt(loaded, Number(tr.dataset.index)) : undefined;
+    if (row !== undefined) {
+      e.preventDefault();
+      openRow(row, true);
+    }
+  };
+
+  // The keys of a focused row: Enter opens it (Ctrl+Enter in a tab of its own); the arrows, Home, End and the page
+  // keys move the focus. Where rows are picked, Space picks the row or lets go of it, the Menu key and Shift+F10 open
+  // its menu, F2 opens the input of its first cell that can be edited, and Escape lets go of the rows picked while no
+  // profile is being edited.
   const onRowKey = (e: KeyboardEvent<HTMLTableSectionElement>) => {
     const tr = (e.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-index]");
     if (!tr) {
@@ -780,9 +880,10 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       PageUp: index - screenful,
     };
     if (e.key === "Enter") {
+      // Ctrl+Enter (Command+Enter) opens the row in a tab of its own.
       const row = rowAt(loaded, index);
       if (row !== undefined) {
-        body.pick(row);
+        openRow(row, e.ctrlKey || e.metaKey);
       }
     } else if (e.key in moves && e.target === tr) {
       e.preventDefault();
@@ -811,6 +912,365 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     }
   };
 
+  // The open profiles ----------------------------------------------------------------------------------------------
+
+  const base = useId();
+  const nextTab = useRef(1);
+  // The tabs closed last, the last at the end, for Ctrl+Shift+T (see `MOST_CLOSED`).
+  const closedTabs = useRef<{ history: readonly Row[]; at: number }[]>([]);
+  // Whether the area of the profiles has the whole window, the list hidden (see `ProfileArea`).
+  const [full, setFull] = useState(false);
+  // The tabs whose profiles have edits pending, and how to ask each about them (see `ProfileSlot`).
+  const [pendingTabs, setPendingTabs] = useState<ReadonlySet<number>>(NO_IDS);
+  const pendingNow = useRef(pendingTabs);
+  const holds = useRef(new Map<number, Set<LeaveGuard>>());
+  // Whether the workspace has room for two profiles side by side, beside the list and over the whole window.
+  const workspace = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ beside: false, alone: false });
+  // The menu a tab opens on the right mouse button.
+  const [tabMenu, setTabMenu] = useState<{ id: number; x: number; y: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const box = workspace.current;
+    if (!box) {
+      return;
+    }
+    const measure = () => {
+      const width = box.clientWidth;
+      const beside = width - LIST_KEEPS >= 2 * PAIR_MIN;
+      const alone = width >= 2 * PAIR_MIN;
+      setRoom((now) => (now.beside === beside && now.alone === alone ? now : { beside, alone }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const canPair = tabs.list.length > 1 && (full ? room.alone : room.beside);
+  const pairOn = tabs.pair && canPair;
+  // A window made too narrow for two profiles lets go of Side by side.
+  useEffect(() => {
+    if (tabs.pair && !canPair) {
+      commit({ ...tabsNow.current, pair: false });
+    }
+  }, [tabs.pair, canPair]);
+
+  // A list that is no longer on show gives the window back to itself.
+  useEffect(() => {
+    if (!active) {
+      setFull(false);
+    }
+  }, [active]);
+
+  const showTab = (id: number) => {
+    const now = tabsNow.current;
+    if (now.list.some((tab) => tab.id === id) && now.front !== id) {
+      commit(showing(now, id));
+    }
+  };
+
+  /** Runs `proceed` once the profile of tab `id` has let its edits go: it asks first, shown, while it has some. */
+  const askTab = (id: number, proceed: () => void) => {
+    const guards = [...(holds.current.get(id) ?? [])];
+    if (guards.length === 0) {
+      proceed();
+      return;
+    }
+    if (!onScreen(tabsNow.current, id)) {
+      showTab(id);
+    }
+    const ask = (at: number) => (at < guards.length ? guards[at](() => ask(at + 1)) : proceed());
+    ask(0);
+  };
+
+  /** Remembers `tab` as closed, for Ctrl+Shift+T. */
+  const forget = (tab: OpenTab<Row>) => {
+    closedTabs.current = [...closedTabs.current, { history: tab.history, at: tab.at }].slice(-MOST_CLOSED);
+  };
+
+  /** Closes tab `id` at once; the tab shown with it, or else its neighbour, is on show next. */
+  const closeTab = (id: number) => {
+    const now = tabsNow.current;
+    const at = now.list.findIndex((tab) => tab.id === id);
+    if (at < 0) {
+      return;
+    }
+    // The panel unmounts with the focused control inside it; keep keyboard focus in the table.
+    if (document.getElementById(stripPanelId(base, id))?.contains(document.activeElement)) {
+      selectedRow.current?.focus();
+    }
+    forget(now.list[at]);
+    const list = now.list.filter((tab) => tab.id !== id);
+    const next = list[at] ?? list[at - 1];
+    const front = now.front !== id ? now.front : now.second !== null && now.second !== id ? now.second : next?.id;
+    commit(putRight({ list, front: front ?? null, second: now.second === id ? null : now.second, pair: now.pair }));
+    if (list.length === 0) {
+      setFull(false);
+    }
+  };
+
+  /**
+   * Opens `tab` beside the tab on show, after the pinned ones, and shows it. Where eight are open already, the first
+   * that is not pinned, not on screen and has no edits pending makes room; where none can, nothing opens.
+   */
+  const addTab = (tab: OpenTab<Row>) => {
+    let now = tabsNow.current;
+    if (now.list.length >= MOST_TABS) {
+      const spare = now.list.find((one) => !one.pinned && !pendingNow.current.has(one.id) && !onScreen(now, one.id));
+      if (spare === undefined) {
+        return;
+      }
+      forget(spare);
+      now = { ...now, list: now.list.filter((one) => one !== spare) };
+    }
+    const pinned = now.list.filter((one) => one.pinned).length;
+    const at = Math.max(pinned, now.list.findIndex((one) => one.id === now.front) + 1);
+    commit(showing({ ...now, list: [...now.list.slice(0, at), tab, ...now.list.slice(at)] }, tab.id));
+  };
+
+  /**
+   * Shows the profile of `row`: in the tab that has it open already; else in a new tab when `inNew`, or when the tab on
+   * show is pinned or its profile has edits pending; else in the tab on show, in place of its profile.
+   */
+  const openRow = (row: Row, inNew: boolean) => {
+    const now = tabsNow.current;
+    const open = now.list.find((tab) => shownRow(tab).uid === row.uid);
+    if (open !== undefined) {
+      // The row's own object, which may be newer: the game data was read again.
+      const list = now.list.map((tab) =>
+        tab === open ? { ...tab, history: tab.history.map((one, at) => (at === tab.at ? row : one)) } : tab,
+      );
+      commit(showing({ ...now, list }, open.id));
+      return;
+    }
+    const front = now.list.find((tab) => tab.id === now.front);
+    if (!inNew && front !== undefined && !front.pinned && !pendingNow.current.has(front.id)) {
+      const history = [...front.history.slice(0, front.at + 1), row].slice(-MOST_HISTORY);
+      const list = now.list.map((tab) => (tab === front ? { ...tab, history, at: history.length - 1 } : tab));
+      commit({ ...now, list });
+      return;
+    }
+    addTab({ id: nextTab.current++, pinned: false, history: [row], at: 0 });
+  };
+
+  /** Opens the profile closed last again, in a tab of its own; one that is open already is shown. */
+  const reopen = () => {
+    const last = closedTabs.current[closedTabs.current.length - 1];
+    if (last === undefined) {
+      return;
+    }
+    closedTabs.current = closedTabs.current.slice(0, -1);
+    const uid = last.history[last.at].uid;
+    const open = tabsNow.current.list.find((tab) => shownRow(tab).uid === uid);
+    if (open !== undefined) {
+      showTab(open.id);
+    } else {
+      addTab({ id: nextTab.current++, pinned: false, history: last.history, at: last.at });
+    }
+  };
+
+  /** Pins tab `id` (it goes to the end of the pinned ones) or unpins it (to the start of the others). */
+  const pinTab = (id: number, on: boolean) => {
+    const now = tabsNow.current;
+    const tab = now.list.find((one) => one.id === id);
+    if (tab === undefined || tab.pinned === on) {
+      return;
+    }
+    const rest = now.list.filter((one) => one !== tab);
+    const pinned = rest.filter((one) => one.pinned).length;
+    commit({ ...now, list: [...rest.slice(0, pinned), { ...tab, pinned: on }, ...rest.slice(pinned)] });
+  };
+
+  /** Goes back or forward through the profiles the tab on show showed, asking first while edits are pending. */
+  const go = (step: -1 | 1) => {
+    const now = tabsNow.current;
+    const tab = now.list.find((one) => one.id === now.front);
+    const at = tab === undefined ? -1 : tab.at + step;
+    if (tab === undefined || at < 0 || at >= tab.history.length) {
+      return;
+    }
+    askTab(tab.id, () => {
+      const latest = tabsNow.current;
+      commit({ ...latest, list: latest.list.map((one) => (one.id === tab.id ? { ...one, at } : one)) });
+    });
+  };
+
+  /** Shows the next tab (1) or the previous one (-1), round from the last to the first. */
+  const stepTab = (step: -1 | 1) => {
+    const { list, front } = tabsNow.current;
+    const at = list.findIndex((tab) => tab.id === front);
+    if (list.length > 1) {
+      showTab(list[(at + step + list.length) % list.length].id);
+    }
+  };
+
+  /** Closes the tabs but `id` and the pinned ones, each asking first while its profile has edits pending. */
+  const closeOthers = (id: number) => {
+    const others = tabsNow.current.list.filter((tab) => tab.id !== id && !tab.pinned);
+    const next = (at: number) => {
+      if (at >= others.length) {
+        showTab(id);
+        return;
+      }
+      const other = others[at].id;
+      askTab(other, () => {
+        closeTab(other);
+        next(at + 1);
+      });
+    };
+    next(0);
+  };
+
+  // What the tabs, the profiles in them, the keys and the app reach, as the list is now; those are drawn less often
+  // than the list is (see `area`), so they go through this.
+  const tabActions = useRef({
+    open: openRow,
+    show: showTab,
+    close: closeTab,
+    ask: askTab,
+    pin: pinTab,
+    go,
+    step: stepTab,
+    reopen,
+    closeOthers,
+  });
+  useLayoutEffect(() => {
+    tabActions.current = {
+      open: openRow,
+      show: showTab,
+      close: closeTab,
+      ask: askTab,
+      pin: pinTab,
+      go,
+      step: stepTab,
+      reopen,
+      closeOthers,
+    };
+  });
+  const stripActions = useMemo<StripActions>(
+    () => ({
+      show: (id) => tabActions.current.show(id),
+      close: (id) => tabActions.current.ask(id, () => tabActions.current.close(id)),
+      pin: (id, on) => tabActions.current.pin(id, on),
+      menu: (id, x, y) => setTabMenu({ id, x, y }),
+      go: (step) => tabActions.current.go(step),
+      pair: () => commit(putRight({ ...tabsNow.current, pair: !tabsNow.current.pair })),
+    }),
+    // `commit` only sets the ref and the state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // What each profile is told of its tab (see `ProfileSlot`): `hold` and `reveal` are the same for a tab as long as
+  // it is open, so that the profile does not put its question up anew at each change of the tabs.
+  const slotCalls = useRef(new Map<number, { hold: (guard: LeaveGuard) => () => void; reveal: () => void }>());
+  const syncPending = () => {
+    const ids = new Set([...holds.current].filter(([, held]) => held.size > 0).map(([id]) => id));
+    pendingNow.current = ids;
+    setPendingTabs(ids);
+  };
+  const slotCallsOf = (id: number) => {
+    let calls = slotCalls.current.get(id);
+    if (calls === undefined) {
+      calls = {
+        hold: (guard) => {
+          const held = holds.current.get(id) ?? new Set<LeaveGuard>();
+          held.add(guard);
+          holds.current.set(id, held);
+          syncPending();
+          return () => {
+            held.delete(guard);
+            syncPending();
+          };
+        },
+        reveal: () => tabActions.current.show(id),
+      };
+      slotCalls.current.set(id, calls);
+    }
+    return calls;
+  };
+  // A closed tab's calls go with it.
+  useEffect(() => {
+    for (const id of slotCalls.current.keys()) {
+      if (!tabs.list.some((tab) => tab.id === id)) {
+        slotCalls.current.delete(id);
+        holds.current.delete(id);
+      }
+    }
+  }, [tabs.list]);
+
+  // Ctrl+Tab and Ctrl+Shift+Tab go to the next and the previous tab of the list on show, Alt+Left and Alt+Right back
+  // and forward through what its tab on show showed; not under a dialog, which has the keys.
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || modalOpen() || tabsNow.current.front === null) {
+        return;
+      }
+      if (event.key === "Tab" && event.ctrlKey && !event.altKey && !event.metaKey) {
+        event.preventDefault();
+        tabActions.current.step(event.shiftKey ? -1 : 1);
+      } else if (
+        (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        tabActions.current.go(event.key === "ArrowLeft" ? -1 : 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
+
+  // What the app reaches: Ctrl+Shift+T and the palette's command open the profile closed last in the list on show.
+  const host = useRef<(ProfileTabsHost & { active: boolean }) | null>(null);
+  useLayoutEffect(() => {
+    host.current = {
+      active,
+      canReopen: () => closedTabs.current.length > 0,
+      reopen: () => tabActions.current.reopen(),
+    };
+  });
+  useEffect(() => {
+    tabHosts.push(host);
+    return () => {
+      tabHosts.splice(tabHosts.indexOf(host), 1);
+    };
+  }, []);
+
+  /** The items of the menu of tab `id`. */
+  const tabMenuItems = (id: number): RowMenuItem[] => {
+    const tab = tabs.list.find((one) => one.id === id);
+    if (tab === undefined) {
+      return [];
+    }
+    const text = openProfilesText;
+    return [
+      { id: "pin", label: tab.pinned ? text.unpin : text.pin, run: () => pinTab(id, !tab.pinned) },
+      { id: "close", label: text.closeOne, rule: true, run: () => stripActions.close(id) },
+      {
+        id: "others",
+        label: text.closeOthers,
+        waiting: !tabs.list.some((one) => one.id !== id && !one.pinned),
+        run: () => closeOthers(id),
+      },
+    ];
+  };
+
+  const closeTabMenu = (refocus: boolean) => {
+    const id = tabMenu?.id;
+    setTabMenu(null);
+    if (refocus && id !== undefined) {
+      document.getElementById(stripTabId(base, id))?.focus();
+    }
+  };
+
   useEffect(() => {
     if (active) {
       searchInput.current?.focus();
@@ -829,7 +1289,7 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     }
     if (request.row !== undefined) {
       wanted.current = null;
-      setSelected(request.row);
+      tabActions.current.open(request.row, false);
     }
   }, [request]);
 
@@ -855,7 +1315,8 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
     const uids = open.rows.map((one) => one.uid);
     const items: RowMenuItem[] = [];
     if (open.rows.length === 1) {
-      items.push({ id: "open", label: text.open, run: () => body.pick(open.row) });
+      items.push({ id: "open", label: text.open, run: () => openRow(open.row, false) });
+      items.push({ id: "open-tab", label: openProfilesText.openInTab, run: () => openRow(open.row, true) });
     }
     const { comparison, entity } = setup;
     if (comparison !== undefined) {
@@ -905,11 +1366,91 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   // A hidden list has no profile open: its window-wide Escape handler must not fire.
   const showProfile = active && selected !== null;
   const className = ["workspace", showProfile && "with-profile", !active && "inactive"].filter(Boolean).join(" ");
+
+  // The area of the open profiles. The strip of tabs is there while more than one is open, or the one is pinned; over
+  // the head of the profile on show, or over the two side by side. Every tab's profile stays in the page, hidden while
+  // another is shown (`display: none`), so that edits pending in it are kept; only the profile on show answers the
+  // keys. Drawn again when the tabs change, not whenever the list does (as it scrolls, say).
+  const tabbed = tabs.list.length > 1 || tabs.list.some((tab) => tab.pinned);
+  const area = useMemo(() => {
+    if (!showProfile) {
+      return null;
+    }
+    const front = tabs.list.find((tab) => tab.id === tabs.front);
+    const nav = { back: (front?.at ?? 0) > 0, forward: front !== undefined && front.at < front.history.length - 1 };
+    const strip = tabbed ? (
+      <OpenProfilesStrip
+        base={base}
+        tabs={tabs.list.map((tab) => ({
+          id: tab.id,
+          name: shownRow(tab).name,
+          pinned: tab.pinned,
+          pending: pendingTabs.has(tab.id),
+        }))}
+        front={tabs.front}
+        beside={pairOn ? tabs.second : null}
+        nav={nav}
+        canPair={canPair}
+        pair={pairOn}
+        actions={stripActions}
+      />
+    ) : null;
+    // Without the strip, back and forward stand in the head once the tab has shown more than one profile.
+    const headNav = !tabbed && front !== undefined && front.history.length > 1 ? (
+      <ProfileNav nav={nav} go={stripActions.go} />
+    ) : null;
+    const areaClass = ["profile-area", tabbed && "tabbed", pairOn && "pair", full && "full"];
+    return (
+      <div className={areaClass.filter(Boolean).join(" ")}>
+        {pairOn && strip}
+        <div className="profile-slots">
+          {tabs.list.map((tab) => {
+            const row = shownRow(tab);
+            const isFront = tab.id === tabs.front;
+            const shown = isFront || (pairOn && tab.id === tabs.second);
+            // The other of two side by side takes the keys and the clicks on rows once the pointer or the focus is in
+            // it.
+            const forward = shown && !isFront ? () => stripActions.show(tab.id) : undefined;
+            return (
+              <div
+                key={tab.id}
+                id={stripPanelId(base, tab.id)}
+                className={isFront ? "profile-slot" : "profile-slot behind"}
+                role={tabbed ? "tabpanel" : undefined}
+                aria-labelledby={tabbed ? stripTabId(base, tab.id) : undefined}
+                hidden={!shown}
+                onPointerDownCapture={forward}
+                onFocusCapture={forward}
+              >
+                <ProfileSlotContext.Provider value={{ front: isFront, ...slotCallsOf(tab.id) }}>
+                  <ProfileAreaContext.Provider
+                    value={{
+                      full,
+                      setFull,
+                      pair: pairOn,
+                      strip: isFront && !pairOn ? strip : null,
+                      nav: isFront ? headNav : null,
+                    }}
+                  >
+                    <Fragment key={row.uid}>
+                      {profile(row, { version, onClose: () => tabActions.current.close(tab.id) })}
+                    </Fragment>
+                  </ProfileAreaContext.Provider>
+                </ProfileSlotContext.Provider>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+    // The calls the area makes go through refs (`tabActions`, `slotCallsOf`), or are the same at every draw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProfile, tabs, tabbed, pendingTabs, pairOn, canPair, full, profile, version, base, stripActions]);
   const arranged = layout?.arranged ?? false;
   const gridClass = ["grid list-grid", tableClass, arranged && "arranged"].filter(Boolean).join(" ");
 
   return (
-    <div className={className}>
+    <div ref={workspace} className={className}>
       <section className="players">
         {scope}
         <div className="toolbar">
@@ -969,14 +1510,16 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
                 onContextMenu={onRowMenu}
                 onDoubleClick={onCellDoubleClick}
                 // A Shift+click picks a stretch of rows, not the text between; a double click on a cell that can be
-                // edited opens its input, and selects no text.
+                // edited opens its input, and selects no text. The middle button does not scroll by the pointer.
                 onMouseDown={(e) => {
-                  if (rowMenu !== undefined && (e.shiftKey || (e.detail > 1 && cellAt(e) !== null))) {
+                  const picking = e.shiftKey || (e.detail > 1 && cellAt(e) !== null);
+                  if (e.button === 1 || (rowMenu !== undefined && picking)) {
                     e.preventDefault();
                   }
                 }}
+                onAuxClick={onRowMiddle}
               >
-                {body.drawn}
+                {body}
               </tbody>
             </table>
           </div>
@@ -996,9 +1539,17 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
         />
       )}
 
-      {showProfile && (
-        <Fragment key={selected.uid}>{profile(selected, { version, onClose: closeProfile })}</Fragment>
+      {active && tabMenu !== null && (
+        <RowMenu
+          x={tabMenu.x}
+          y={tabMenu.y}
+          label={openProfilesText.menu}
+          items={tabMenuItems(tabMenu.id)}
+          onClose={closeTabMenu}
+        />
       )}
+
+      {area}
     </div>
   );
 }

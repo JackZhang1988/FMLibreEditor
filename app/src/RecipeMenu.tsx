@@ -69,13 +69,20 @@ const hosts: RefObject<RecipeHost | null>[] = [];
 
 /**
  * The Recipes button the command palette speaks for: the last one mounted that can be pressed and is in the view on
- * show (a profile left open in another tab stays on the page, hidden). Null when there is none.
+ * show (a profile left open in another tab stays on the page, hidden), and in the profile the keys reach (not one in a
+ * list's tab that is hidden, nor the other of two side by side: see `.profile-slot.behind`). Null when there is none.
  */
 export function recipesOnShow(): RecipeHost | null {
   for (let i = hosts.length - 1; i >= 0; i--) {
     const host = hosts[i].current;
     const button = host?.button();
-    if (host && button && !button.disabled && button.closest(".workspace.inactive") === null) {
+    if (
+      host &&
+      button &&
+      !button.disabled &&
+      button.closest(".workspace.inactive") === null &&
+      button.closest(".profile-slot.behind") === null
+    ) {
       return host;
     }
   }

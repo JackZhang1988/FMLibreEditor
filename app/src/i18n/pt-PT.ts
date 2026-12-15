@@ -4319,6 +4319,25 @@ export const ptPT: Strings = {
     noHistory: "Ainda nada foi alterado aqui com o editor",
   },
 
+  openProfiles: {
+    label: "Perfis abertos",
+    notApplied: "alterações não aplicadas",
+    close: "Fechar separador",
+    pin: "Fixar separador",
+    unpin: "Desafixar separador",
+    menu: "Ações do separador",
+    closeOne: "Fechar",
+    closeOthers: "Fechar os outros",
+    back: "Recuar",
+    forward: "Avançar",
+    noBack: "Nenhum perfil antes",
+    noForward: "Nenhum perfil depois",
+    pair: "Dois perfis lado a lado",
+    single: "Um perfil",
+    openInTab: "Abrir num novo separador",
+    reopen: "Reabrir o perfil fechado",
+  },
+
   errors,
 };
 

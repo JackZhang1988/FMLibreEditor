@@ -26,6 +26,7 @@ import {
   competitionsText,
   nationalText,
   homeText,
+  openProfilesText,
   paletteText,
   playerListText,
   scoutingText,
@@ -33,7 +34,7 @@ import {
   updateText,
   whatsNewText,
 } from "./labels";
-import type { ListRequest } from "./ListBrowser";
+import { profileTabsOnShow, type ListRequest } from "./ListBrowser";
 import { useMastheadFit } from "./mastheadFit";
 import { MiniProfiles } from "./MiniProfile";
 import { ClubOpener, type OpenClub } from "./Picture";
@@ -661,6 +662,16 @@ function App() {
         run: profile.toggleEdit,
       });
     }
+    // The profile closed last in the list on show, opened again in a tab of its own.
+    const openTabs = profileTabsOnShow();
+    if (openTabs?.canReopen()) {
+      commands.push({
+        id: "reopen",
+        label: openProfilesText.reopen,
+        shortcut: SHORTCUTS.reopen,
+        run: openTabs.reopen,
+      });
+    }
     // The recipes of the player or the club on show, as its Recipes button offers them: found by typing, not listed.
     const recipes = recipesOnShow();
     recipes?.keys.forEach((key) =>
@@ -755,6 +766,15 @@ function App() {
       }
     }
     if (modalOpen()) {
+      return;
+    }
+    // The profile closed last in the list on show, opened again.
+    if (matches(event, SHORTCUTS.reopen)) {
+      const openTabs = profileTabsOnShow();
+      if (openTabs?.canReopen()) {
+        event.preventDefault();
+        openTabs.reopen();
+      }
       return;
     }
     // Undo and Redo of the Changes view, but where a box takes the keys for its own text.

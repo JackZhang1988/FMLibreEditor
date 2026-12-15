@@ -4094,5 +4094,24 @@ export const it: Strings = {
     noHistory: "Qui non è ancora stato cambiato nulla con l'editor",
   },
 
+  openProfiles: {
+    label: "Profili aperti",
+    notApplied: "modifiche non applicate",
+    close: "Chiudi scheda",
+    pin: "Fissa scheda",
+    unpin: "Sblocca scheda",
+    menu: "Azioni della scheda",
+    closeOne: "Chiudi",
+    closeOthers: "Chiudi le altre",
+    back: "Indietro",
+    forward: "Avanti",
+    noBack: "Nessun profilo prima",
+    noForward: "Nessun profilo dopo",
+    pair: "Due profili affiancati",
+    single: "Un profilo",
+    openInTab: "Apri in una nuova scheda",
+    reopen: "Riapri il profilo chiuso",
+  },
+
   errors,
 };

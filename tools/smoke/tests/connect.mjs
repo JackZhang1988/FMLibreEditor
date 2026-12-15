@@ -52,6 +52,7 @@ export async function run({ app, report, connection: c }) {
   await app.press("Escape");
   await sleep(300);
   await pickRows(app, report, rows);
+  await openProfiles(app, report, rows);
   await wholeList(app, report, rows);
 
   // The newgens (#304), where the build's layout places the game's mark of the players it made.
@@ -98,7 +99,8 @@ export async function run({ app, report, connection: c }) {
   await app.openTab("Players");
 }
 
-/** The modifiers of a mouse event of the debugging connection: Ctrl and Shift. */
+/** The modifiers of a mouse or key event of the debugging connection: Alt, Ctrl and Shift. */
+const ALT = 1;
 const CTRL = 2;
 const SHIFT = 8;
 
@@ -134,6 +136,100 @@ async function pickRows(app, report, rows) {
   await app.waitFor(`!${line}`, "no rows picked").catch(() => {});
   report.check("Clear lets go of the rows picked",
     await app.js(`!${line} && ${rows}.every((tr) => !tr.classList.contains("picked"))`));
+}
+
+/** Presses `key` (its `code` and Windows key code) with the keys `modifiers` held. */
+async function chord(app, key, code, keyCode, modifiers) {
+  const base = { key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers };
+  await app.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
+  await app.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+  await sleep(150);
+}
+
+/** Clicks the element `elementExpression` finds with the middle mouse button. */
+async function middleClick(app, elementExpression, what) {
+  const { x, y } = await app.middle(elementExpression, what);
+  await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await app.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "middle", clickCount: 1 });
+  await app.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "middle", clickCount: 1 });
+  await sleep(150);
+}
+
+/** The strip of the open profiles over the profile on show, and its tabs (OpenProfiles.tsx in the app). */
+const STRIP = `${VIS}(".open-profiles")`;
+const STRIP_TABS = `[...(${STRIP}?.querySelectorAll(".open-profile") ?? [])]`;
+
+/**
+ * The profiles open in tabs (ListBrowser): a middle click on the second player's row opens his profile in a second tab,
+ * and the strip shows two; with the first pinned, a click on the third player's row opens a third tab; the second
+ * closed, Ctrl+Shift+T brings it back; Alt+Left in a tab that showed two players goes back to the first. Escape closes
+ * the tabs at the end, one by one. Writes nothing.
+ */
+async function openProfiles(app, report, rows) {
+  const names = await app.js(`${rows}.slice(0, 4).map((tr) => tr.querySelector(".col-name .name")?.textContent ?? "")`);
+  if (names.length < 4 || names.some((name) => name === "")) {
+    report.skip("the profiles in tabs", `the players' rows have no names to go by: ${JSON.stringify(names)}`);
+    return;
+  }
+  const profile = `${VIS}(".profile:not(.popup)")`;
+  const heading = `(${profile}?.querySelector("h2")?.textContent ?? "")`;
+  const shows = (index) => `${heading}.includes(${JSON.stringify(names[index])})`;
+  const tabNames = `${STRIP_TABS}.map((tab) => tab.querySelector(".open-profile-name")?.textContent)`;
+  const tabOf = (index) => `${STRIP_TABS}.find((tab) =>
+    tab.querySelector(".open-profile-name")?.textContent === ${JSON.stringify(names[index])})`;
+
+  await app.click(`${rows}[0]`, "the first player");
+  const loaded = `${profile}?.getAttribute("aria-busy") === "false"`;
+  await app.waitFor(`${loaded} && ${shows(0)}`, "the first player's profile", 30000);
+  report.check("one profile open: no strip of tabs", await app.js(`!${STRIP}`));
+
+  await middleClick(app, `${rows}[1]`, "the second player, with the middle button");
+  await app.waitFor(`${STRIP_TABS}.length === 2 && ${shows(1)}`, "a second tab", 30000).catch(() => {});
+  const two = await app.js(tabNames);
+  const onShow = await app.js(`[...document.querySelectorAll(".profile:not(.popup)")].filter(${SHOWN}).length`);
+  report.check("a middle click on a row opens a second tab: the strip shows two, one profile on show",
+    two.length === 2 && two[1] === names[1] && (await app.js(shows(1))) && onShow === 1,
+    `${two.join(" | ")}; ${onShow} profile(s) on show`);
+  await app.shot("connect-tabs-two");
+
+  // The first tab pinned: a click on the third row opens a third tab, as the first may not be replaced.
+  await app.click(`${tabOf(0)}.querySelector(".open-profile-tab")`, "the first tab");
+  await app.waitFor(shows(0), "the first tab on show");
+  await app.click(`${tabOf(0)}.querySelector(".open-profile-pin")`, "the pin of the first tab");
+  await app.waitFor(`${tabOf(0)}?.classList.contains("pinned")`, "the first tab pinned").catch(() => {});
+  await app.click(`${rows}[2]`, "the third player");
+  await app.waitFor(`${STRIP_TABS}.length === 3 && ${shows(2)}`, "a third tab", 30000).catch(() => {});
+  const three = await app.js(tabNames);
+  report.check("a click on a row beside a pinned tab opens a third tab",
+    three.length === 3 && three[0] === names[0] && three.includes(names[2]) &&
+      (await app.js(`!!${tabOf(0)}?.classList.contains("pinned")`)),
+    three.join(" | "));
+
+  // The second tab closed, Ctrl+Shift+T brings it back.
+  await app.click(`${tabOf(1)}.querySelector(".open-profile-close")`, "the close button of the second player's tab");
+  await app.waitFor(`${STRIP_TABS}.length === 2`, "the second tab closed").catch(() => {});
+  const closed = await app.js(`!${tabOf(1)}`);
+  await chord(app, "T", "KeyT", 84, CTRL | SHIFT);
+  await app.waitFor(`${STRIP_TABS}.length === 3 && ${shows(1)}`, "the second tab back", 30000).catch(() => {});
+  report.check("a tab closed comes back with Ctrl+Shift+T",
+    closed && (await app.js(`${STRIP_TABS}.length === 3 && ${shows(1)}`)), (await app.js(tabNames)).join(" | "));
+
+  // In that tab, a click on the fourth row shows him in its place; Alt+Left goes back to the second player.
+  await app.click(`${rows}[3]`, "the fourth player");
+  await app.waitFor(shows(3), "the fourth player in the tab", 30000).catch(() => {});
+  const replaced = await app.js(`${STRIP_TABS}.length === 3 && ${shows(3)}`);
+  await chord(app, "ArrowLeft", "ArrowLeft", 37, ALT);
+  await app.waitFor(shows(1), "the second player again", 30000).catch(() => {});
+  report.check("Alt+Left in a tab that showed two players goes back to the first",
+    replaced && (await app.js(shows(1))), `${await app.js(heading)} (expected ${names[1]})`);
+  await app.shot("connect-tabs-back");
+
+  // Escape closes the profile on show, and with it its tab, until none is open.
+  for (let i = 0; i < 6 && (await app.js(`!!${profile}`)); i++) {
+    await app.press("Escape");
+    await sleep(250);
+  }
+  report.check("Escape closes the tabs one by one", await app.js(`!${profile} && !${STRIP}`));
 }
 
 /** The tabs of a player's profile, in their order. */

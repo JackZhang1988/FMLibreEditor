@@ -6,7 +6,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Keys } from "./CommandPalette";
-import { appText, careerText, paletteText } from "./labels";
+import { appText, careerText, openProfilesText, paletteText } from "./labels";
 import {
   anyChanged,
   defaultShortcut,
@@ -64,6 +64,8 @@ export function ShortcutsDialog({ views, onClose }: ShortcutsDialogProps) {
         return paletteText.undoLast;
       case "redo":
         return paletteText.redo;
+      case "reopen":
+        return openProfilesText.reopen;
       default: {
         const label = views[Number(id.slice("view".length)) - 1];
         return label === undefined ? id : paletteText.goTo(label);

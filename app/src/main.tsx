@@ -4,6 +4,8 @@ import ReactDOM from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 // The saved theme, applied before the app first draws (see `theme.ts`).
 import "./theme";
+// The saved scale, table density and band colours, applied the same way (see `appearance.ts`).
+import "./appearance";
 import App from "./App";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

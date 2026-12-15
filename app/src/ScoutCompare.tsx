@@ -5,6 +5,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
+import { useAppearance } from "./appearance";
 import { bestColumns, type Column, ComparisonTable } from "./ComparisonDialog";
 import { describeError, formatDate, formatMoney, formatNumber, formatPercent } from "./format";
 import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText } from "./labels";
@@ -99,6 +100,8 @@ export function ScoutCompare({ position, starter, picks, pool, roles, positions,
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   useModal(dialog, true, onClose);
+  // The bands' limits may change while it is shown.
+  useAppearance();
   useEffect(() => {
     dialog.current?.focus();
   }, []);

@@ -1718,6 +1718,9 @@ export const ru: Strings = {
     themeSystem: "Системная",
     themeLight: "Светлая",
     themeDark: "Тёмная",
+    themeNavy: "Тёмно-синяя",
+    themeBlack: "Чёрная",
+    themeContrast: "Высокий контраст",
     settingsBack: "Назад",
 
     noteEditable: "Изменения попадают в игру только после применения. Сначала сделайте резервную копию сохранения.",
@@ -3891,6 +3894,23 @@ export const ru: Strings = {
       goalkeepers: "Анализ вратарей",
       physical: "Физическая форма",
     },
+  },
+
+  appearance: {
+    menu: "Оформление…",
+    title: "Оформление",
+    scale: "Масштаб интерфейса",
+    density: "Плотность таблиц",
+    compact: "Компактная",
+    normal: "Обычная",
+    comfortable: "Свободная",
+    bands: "Цвета атрибутов",
+    bandColour: (from: number, to: number) => `Цвет ${from}–${to}`,
+    limit: (band: number) => `Наибольшее значение ступени ${band}`,
+    reset: "Сбросить",
+    clubAccent: "Акцент моего клуба",
+    clubAccentNote: "Берёт цвет из эмблемы вашего клуба.",
+    close: "Закрыть",
   },
 
   errors,

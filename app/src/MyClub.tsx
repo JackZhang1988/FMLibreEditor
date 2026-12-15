@@ -7,6 +7,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { call } from "./api";
+import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { clubsByUid, nextMatch } from "./editing";
 import { describeError, formatDate, formatMoney } from "./format";
@@ -170,6 +171,8 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChan
     rememberFollowed(club.uid);
     setFollowed(club.uid);
     setPicking(false);
+    // Its logo gives the accent, where the Appearance dialog asks for it.
+    updateClubAccent(true);
   };
 
   return (

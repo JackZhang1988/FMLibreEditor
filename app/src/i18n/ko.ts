@@ -1694,6 +1694,9 @@ export const ko: Strings = {
     themeSystem: "시스템",
     themeLight: "라이트",
     themeDark: "다크",
+    themeNavy: "네이비",
+    themeBlack: "블랙",
+    themeContrast: "고대비",
     settingsBack: "뒤로",
 
     noteEditable: "편집한 내용은 적용해야 게임에 반영됩니다. 먼저 세이브를 백업하세요.",
@@ -3895,6 +3898,23 @@ export const ko: Strings = {
       goalkeepers: "골키퍼 분석",
       physical: "신체 능력",
     },
+  },
+
+  appearance: {
+    menu: "모양…",
+    title: "모양",
+    scale: "인터페이스 배율",
+    density: "표 밀도",
+    compact: "좁게",
+    normal: "보통",
+    comfortable: "넓게",
+    bands: "능력치 색상",
+    bandColour: (from: number, to: number) => `${from}–${to} 색상`,
+    limit: (band: number) => `${band}단계 최고값`,
+    reset: "초기화",
+    clubAccent: "내 클럽 강조 색상",
+    clubAccentNote: "클럽 엠블럼에서 색을 가져옵니다.",
+    close: "닫기",
   },
 
   errors,

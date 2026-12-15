@@ -104,7 +104,7 @@ pub use filter::{
 pub use fixtures::{FixtureError, Fixtures, Match};
 pub use game::{GAME_EXE, GAME_PLUGIN, GameInfo, Storefront};
 pub use game_pictures::GamePictures;
-pub use graphics::{GraphicsCounts, GraphicsIndex, Picture};
+pub use graphics::{GraphicsCounts, GraphicsIndex, Picture, logo_accent};
 pub use health::{Check, CheckResult, DateEvidence, DateFit, Health, Lock, STRUCTURE};
 pub use index::{Listed, SearchIndex};
 pub use loans::{LastClub, LoanDetails, LoanEnd, LoanTerms};

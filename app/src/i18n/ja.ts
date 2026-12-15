@@ -1673,6 +1673,9 @@ export const ja: Strings = {
     themeSystem: "システム",
     themeLight: "ライト",
     themeDark: "ダーク",
+    themeNavy: "ネイビー",
+    themeBlack: "ブラック",
+    themeContrast: "ハイコントラスト",
     settingsBack: "戻る",
 
     noteEditable: "編集内容は「適用」したときにだけゲームに反映されます。先にセーブデータをバックアップしてください。",
@@ -3860,6 +3863,23 @@ export const ja: Strings = {
       goalkeepers: "GK分析",
       physical: "フィジカル",
     },
+  },
+
+  appearance: {
+    menu: "外観…",
+    title: "外観",
+    scale: "表示倍率",
+    density: "表の密度",
+    compact: "コンパクト",
+    normal: "標準",
+    comfortable: "ゆったり",
+    bands: "能力値の色",
+    bandColour: (from: number, to: number) => `${from}〜${to}の色`,
+    limit: (band: number) => `段階${band}の上限値`,
+    reset: "リセット",
+    clubAccent: "クラブのアクセントカラー",
+    clubAccentNote: "クラブのエンブレムから色を取ります。",
+    close: "閉じる",
   },
 
   errors,

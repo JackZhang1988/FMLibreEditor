@@ -5845,6 +5845,9 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       };
       return { ...info, refrozen: again } as T;
     }
+    case "club_accent":
+      // The fixture club's colour is green, as if read from its logo; there is no logo to read here.
+      return [31, 122, 70] as T;
     case "graphics_info":
       // A plain browser has no graphics packs, nor the game's pictures: every picture falls back.
       return {

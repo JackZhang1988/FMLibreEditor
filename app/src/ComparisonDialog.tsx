@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { call } from "./api";
+import { useAppearance } from "./appearance";
 import { describeError, formatDate, formatMoney } from "./format";
 import {
   ATTRIBUTE_LABELS,
@@ -263,6 +264,8 @@ function SectionHeading({ title, span }: { title: string; span: number }) {
 
 /** A group of ratings: its heading, and a row for each rating with the best value of the row marked. */
 function RatingBody({ section, columns }: { section: RatingSection; columns: readonly Column[] }) {
+  // The bands' limits may change while it is shown.
+  useAppearance();
   return (
     <tbody>
       <SectionHeading title={section.title} span={columns.length + 1} />

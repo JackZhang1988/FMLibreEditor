@@ -7,6 +7,7 @@ import { formatDate, formatMoney, formatPercent } from "./format";
 import { intlLocale } from "./i18n";
 import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText } from "./labels";
 import { pictureUrl } from "./pictures";
+import { tierOfValue } from "./ProfileParts";
 import { chanceOf, familiarity, reasonText, roleName, type ScoutPick, whyText } from "./ScoutParts";
 import type { FmDate, PlayerDetails, Role } from "./types";
 
@@ -69,8 +70,7 @@ function palette(): Palette {
 }
 
 /** The colour of an attribute (1–20) by its band, as the profile colours it. */
-const tierColour = (colours: Palette, value: number) =>
-  colours.tiers[value <= 5 ? 0 : value <= 10 ? 1 : value <= 15 ? 2 : 3];
+const tierColour = (colours: Palette, value: number) => colours.tiers[tierOfValue(value) - 1];
 
 /** A picture the app serves, or null when there is none; asked so that the canvas can still be saved. */
 function loadImage(url: string | null): Promise<HTMLImageElement | null> {

@@ -1797,6 +1797,9 @@ export const fr: Strings = {
     themeSystem: "Système",
     themeLight: "Clair",
     themeDark: "Sombre",
+    themeNavy: "Marine",
+    themeBlack: "Noir",
+    themeContrast: "Contraste élevé",
     settingsBack: "Retour",
 
     noteEditable:
@@ -4116,6 +4119,23 @@ export const fr: Strings = {
       goalkeepers: "Analyse des gardiens",
       physical: "Performance physique",
     },
+  },
+
+  appearance: {
+    menu: "Apparence…",
+    title: "Apparence",
+    scale: "Échelle de l'interface",
+    density: "Densité des tableaux",
+    compact: "Compacte",
+    normal: "Normale",
+    comfortable: "Aérée",
+    bands: "Couleurs des attributs",
+    bandColour: (from: number, to: number) => `Couleur de ${from} à ${to}`,
+    limit: (band: number) => `Valeur la plus haute de la tranche ${band}`,
+    reset: "Réinitialiser",
+    clubAccent: "Accent de mon club",
+    clubAccentNote: "Prend la couleur du logo de votre club.",
+    close: "Fermer",
   },
 
   errors,

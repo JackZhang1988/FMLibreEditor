@@ -1651,6 +1651,9 @@ export const id: Strings = {
     themeSystem: "Sistem",
     themeLight: "Terang",
     themeDark: "Gelap",
+    themeNavy: "Biru tua",
+    themeBlack: "Hitam",
+    themeContrast: "Kontras tinggi",
     settingsBack: "Kembali",
 
     noteEditable: "Editan baru sampai ke game saat kamu menerapkannya. Cadangkan save-mu lebih dulu.",
@@ -3843,6 +3846,23 @@ export const id: Strings = {
       goalkeepers: "Analisis kiper",
       physical: "Performa fisik",
     },
+  },
+
+  appearance: {
+    menu: "Tampilan…",
+    title: "Tampilan",
+    scale: "Skala antarmuka",
+    density: "Kerapatan tabel",
+    compact: "Rapat",
+    normal: "Normal",
+    comfortable: "Longgar",
+    bands: "Warna atribut",
+    bandColour: (from: number, to: number) => `Warna ${from}–${to}`,
+    limit: (band: number) => `Nilai tertinggi rentang ${band}`,
+    reset: "Atur ulang",
+    clubAccent: "Aksen dari klub saya",
+    clubAccentNote: "Mengambil warna dari logo klubmu.",
+    close: "Tutup",
   },
 
   errors,

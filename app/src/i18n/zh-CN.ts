@@ -1797,6 +1797,9 @@ export const zhCN: Strings = {
     themeSystem: "跟随系统",
     themeLight: "浅色",
     themeDark: "深色",
+    themeNavy: "海军蓝",
+    themeBlack: "纯黑",
+    themeContrast: "高对比度",
     settingsBack: "返回",
 
     // The note at the foot of the sidebar; which one shows depends on the connection (see `ConnectionInfo.editable`).
@@ -4254,6 +4257,23 @@ export const zhCN: Strings = {
       goalkeepers: "门将分析",
       physical: "身体表现",
     },
+  },
+
+  appearance: {
+    menu: "外观…",
+    title: "外观",
+    scale: "界面缩放",
+    density: "表格密度",
+    compact: "紧凑",
+    normal: "标准",
+    comfortable: "宽松",
+    bands: "属性颜色",
+    bandColour: (from: number, to: number) => `${from}–${to} 的颜色`,
+    limit: (band: number) => `第 ${band} 档的最高值`,
+    reset: "重置",
+    clubAccent: "使用我的球队的强调色",
+    clubAccentNote: "取自你球队队徽的颜色。",
+    close: "关闭",
   },
 
   errors,

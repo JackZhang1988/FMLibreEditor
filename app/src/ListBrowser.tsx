@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { call } from "./api";
+import { useAppearance } from "./appearance";
 import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
 import { isRecord, restored, useSnapshot } from "./restore";
@@ -173,6 +174,9 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
   const [start] = useState(() => restored(name, readList));
   const [query, setQuery] = useState(start.query);
   const wanted = useRef(start.selected);
+  // A new table density changes the height of a row, which is measured again on the render it brings (below); new
+  // limits of the bands colour the ratings anew.
+  const { density, limits: bandLimits } = useAppearance();
   const [loaded, setLoaded] = useState<Loaded<Row> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
@@ -332,7 +336,9 @@ export function ListBrowser<Row extends { uid: number }>(props: ListBrowserProps
       );
     }
     return { drawn, pick };
-  }, [loaded, selectedUid, first, last, heights.columns, shownColumns]);
+    // The density and the bands' limits are not read here, but the rows drawn depend on them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, selectedUid, first, last, heights.columns, shownColumns, density, bandLimits]);
 
   // A new search, filter or sort asks for its first page and starts at the top; the data read again asks for the
   // pages in view again and keeps the place. The rows on show stay until the new ones come.

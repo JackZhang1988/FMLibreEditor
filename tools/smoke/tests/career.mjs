@@ -46,7 +46,7 @@ export async function run({ app, report }) {
   await app.click(`${dialog}.querySelector(".freeze-toggle input[type=checkbox]")`, "Test save");
   const status = `document.querySelector(".colophon .status")`;
   await app.waitFor(`${status}?.textContent.includes("Smoke career") && ${status}.querySelector(".tag")`, "the career's name and tag in the status line", 15000).catch(() => {});
-  const shown = await app.js(`${status}?.textContent ?? ""`);
+  const shown = await app.js(`${status}?.querySelector(".status-text")?.textContent ?? ""`);
   const tagged = await app.js(`${status}?.querySelector(".tag")?.textContent ?? ""`);
   report.check("the status line names the career and marks it as a test save", shown.startsWith("Smoke career") && tagged === "Test", `${shown.slice(0, 60)} [${tagged}]`);
   await app.shot("career-dialog");

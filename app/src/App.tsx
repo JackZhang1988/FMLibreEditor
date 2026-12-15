@@ -13,7 +13,7 @@ import { redoChange, undoChange, undoChanges } from "./editing";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
-import { GraphicsStatus } from "./GraphicsStatus";
+import { useGraphicsNotes } from "./GraphicsStatus";
 import { SettingsMenu } from "./SettingsMenu";
 import {
   appText,
@@ -467,6 +467,22 @@ function App() {
       : connection.writable
         ? appText.noteUnknownBuild
         : appText.noteReadOnly;
+  // The status bar's note: what was read, what the pictures come from, and the advice on applying edits. What keeps
+  // the game from being edited is said in the bar itself.
+  const graphicsNotes = useGraphicsNotes(connection?.game.pid ?? null);
+  const statusNote = [
+    ...(connection
+      ? [
+          [
+            playerListText.count(connection.players),
+            staffListText.count(connection.staff),
+            clubListText.count(connection.clubs),
+          ].join(" · "),
+        ]
+      : []),
+    ...graphicsNotes,
+    ...(connection && !editable ? [] : [note]),
+  ].join("\n");
   const arrangesTransfers = connection?.arrangesTransfers ?? false;
   const arrangesLoans = connection?.arrangesLoans ?? false;
   const arrangesSellOn = connection?.arrangesSellOn ?? false;
@@ -906,22 +922,13 @@ function App() {
       </div>
 
       <footer className="colophon">
-        <div className="colophon-main">
-          <span className="colophon-name">
-            FMLibreEditor{update.current && ` ${update.current}`} · {appText.stage}
-          </span>
-          {update.current && <UpdateCheck state={update.state} asked={askedUpdate} onCheck={checkUpdates} />}
-          {whatsNew.available && (
-            <button type="button" className="update-link whats-new-link" onClick={whatsNew.show}>
-              {whatsNewText.link}
-            </button>
-          )}
-          {connection && <CopyDiagnostics className="update-link" />}
-          <span className={`status ${connection ? "on" : ""}`}>
-            <span className="dot" />
+        <span className={`status ${connection ? "on" : ""}`} data-tip={statusNote}>
+          <span className="dot" />
+          <span className="status-word">{connection ? appText.connected : appText.notConnected}</span>
+          {connection && (
             <span className="status-text">
               {/* The career's name first, where it is known, with the tag of a test save after it. */}
-              {connection && career?.name && (
+              {career?.name && (
                 <>
                   {career.name}
                   {career.test && (
@@ -933,24 +940,29 @@ function App() {
                   {" · "}
                 </>
               )}
-              {connection
-                ? [
-                    describeGame(connection.game),
-                    playerListText.count(connection.players),
-                    staffListText.count(connection.staff),
-                    clubListText.count(connection.clubs),
-                  ].join(" · ")
-                : appText.notConnected}
+              {describeGame(connection.game)}
             </span>
-          </span>
-          {!inTauri && <span className="tag">{appText.previewTag}</span>}
-        </div>
-        <div className="colophon-notes">
-          <p className="sidebar-note" data-tip={note}>
+          )}
+        </span>
+        {/* Why the game cannot be edited is never left to a note. */}
+        {connection && !editable && (
+          <span className="colophon-warning" data-tip={note}>
             {note}
-          </p>
-          <GraphicsStatus game={connection?.game.pid ?? null} />
-        </div>
+          </span>
+        )}
+        {!inTauri && <span className="tag">{appText.previewTag}</span>}
+        <span className="colophon-end">
+          <span className="colophon-name">
+            FMLibreEditor{update.current && ` ${update.current}`} · {appText.stage}
+          </span>
+          {update.current && <UpdateCheck state={update.state} asked={askedUpdate} onCheck={checkUpdates} />}
+          {whatsNew.available && (
+            <button type="button" className="update-link whats-new-link" onClick={whatsNew.show}>
+              {whatsNewText.link}
+            </button>
+          )}
+          {connection && <CopyDiagnostics className="update-link" />}
+        </span>
       </footer>
 
       <Tips />

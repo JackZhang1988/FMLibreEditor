@@ -1810,6 +1810,7 @@ export const fr: Strings = {
     noteNotConnected: "Rien ne change dans le jeu tant que vous n'avez pas modifié puis appliqué.",
 
     notConnected: "Non connecté",
+    connected: "Connecté",
     previewTag: "aperçu dans le navigateur · données d'exemple",
     noDate: "Aucune date de jeu",
     noDateTitle:

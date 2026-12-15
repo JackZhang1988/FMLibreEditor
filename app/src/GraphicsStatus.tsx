@@ -10,7 +10,7 @@ const text = graphicsText;
 const POLL_MS = 1000;
 const POLL_FOR_MS = 20_000;
 
-/** What the colophon knows about the packs. `info` is null when the app could not say, or never finished reading. */
+/** What the status bar knows about the packs. `info` is null when the app could not say, or never finished reading. */
 type Graphics = { phase: "asking" } | { phase: "reading" } | { phase: "known"; info: GraphicsInfo | null };
 
 /**
@@ -70,44 +70,28 @@ function useGraphics(game: number | null): Graphics {
 const hasPictures = (counts: GraphicsCounts): boolean =>
   counts.clubLogos + counts.faces + counts.flags + counts.competitionLogos > 0;
 
-interface GraphicsStatusProps {
-  /** The process id of the game the app is connected to; null when it is not. */
-  game: number | null;
-}
-
 /**
- * What the pictures come from, for the colophon at the foot of the window: how many club logos, flags and faces the
- * graphics packs hold, or that there are no packs, and once the app is connected, how many the game itself has, which
- * are shown where the packs have none. Where packs go, and the folder they are read from, are in the hover text.
+ * What the pictures come from, as lines for the note of the status bar at the foot of the window: how many club logos,
+ * flags and faces the graphics packs hold, or that there are no packs and where they go, and once the app is
+ * connected, how many the game itself has, which are shown where the packs have none. `game` is the process id of the
+ * game the app is connected to; null when it is not. No lines until the app has answered.
  */
-export function GraphicsStatus({ game }: GraphicsStatusProps) {
+export function useGraphicsNotes(game: number | null): string[] {
   const graphics = useGraphics(game);
   if (graphics.phase === "asking") {
-    return null;
+    return [];
   }
   if (graphics.phase === "reading") {
-    return <p className="sidebar-note">{text.reading}</p>;
+    return [text.reading];
   }
   const { info } = graphics;
-  const packs =
-    info !== null && hasPictures(info.counts) ? (
-      <p className="sidebar-note" title={info.root ?? undefined}>
-        {text.summary(info.counts)}
-      </p>
-    ) : (
-      <p className="sidebar-note" data-tip={[text.noneHint, info?.root].filter(Boolean).join("\n")}>
-        {text.none}
-      </p>
-    );
-  const fromGame = info?.game && hasPictures(info.game) ? info.game : null;
-  return (
-    <>
-      {packs}
-      {fromGame && (
-        <p className="sidebar-note" data-tip={text.gameHint}>
-          {text.game(fromGame)}
-        </p>
-      )}
-    </>
-  );
+  const lines =
+    info !== null && hasPictures(info.counts) ? [text.summary(info.counts)] : [text.none, text.noneHint];
+  if (info?.root) {
+    lines.push(info.root);
+  }
+  if (info?.game && hasPictures(info.game)) {
+    lines.push(text.game(info.game));
+  }
+  return lines;
 }

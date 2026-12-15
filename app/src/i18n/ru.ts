@@ -1729,6 +1729,7 @@ export const ru: Strings = {
     noteNotConnected: "В игре ничего не меняется, пока вы не отредактируете и не примените.",
 
     notConnected: "Не подключено",
+    connected: "Подключено",
     previewTag: "предпросмотр в браузере · пример данных",
     noDate: "Нет игровой даты",
     noDateTitle:

@@ -70,5 +70,16 @@ the saves seen): those marks are left out, so the copies of one save are one sav
 - Whether the path follows Save As at once, and what the game holds after its Load game list was open, which
   lists every save. More than one live path makes the editor ask.
 - A new game that has not been saved: no path is expected, and the editor asks.
-- Steam, macOS, and a save kept in the Game Pass cloud, whose saves are containers and not files in the documents
-  folder.
+- Steam on Windows, and a save kept in the Game Pass cloud, whose saves are containers and not files in the
+  documents folder.
+
+## macOS
+
+Read on FM 27.2.0 (Steam build 27154886, Apple silicon), 2026-12-15. The game holds the path the same way, as one of
+its strings with the length before the text, and `Session::save_file` finds it as it is (0.4 s, 40,316 players):
+
+```
+/Users/<user>/Library/Application Support/Sports Interactive/Football Manager 27/games/<name>.fm
+```
+
+A name with letters outside ASCII is held as UTF-8 and read whole.

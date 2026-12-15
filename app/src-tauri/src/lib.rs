@@ -169,7 +169,7 @@ struct Connection {
     /// Shared with what reads the game beside the connection (see `AppState::read_beside`).
     session: Arc<Session>,
     #[cfg(target_os = "macos")]
-    report_tabs: Option<(u64, Vec<u64>)>,
+    report_tabs: current_person::ReportTabs,
     players: PlayerIndex,
     /// Whether the players' secondary nationalities and trainings have been read into their summaries (see
     /// `read_relations`), and whether their injuries and bans have (see `read_medical`).
@@ -1131,8 +1131,14 @@ impl Connection {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
+        #[cfg(target_os = "macos")]
+        let mut report_tabs = current_person::ReportTabs::default();
         // The file the save is in is looked for beside the lists being read: each takes a while.
         let (file, lists) = std::thread::scope(|scope| {
+            #[cfg(target_os = "macos")]
+            if session.fingerprint == current_person::BUILD {
+                scope.spawn(|| report_tabs = current_person::ReportTabs::locate(&session.process));
+            }
             let file = scope.spawn(|| std::env::var_os(NO_SAVE_FILE).is_none().then(|| session.save_file()).flatten());
             let lists = (|| -> Result<_, Failure> {
                 Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
@@ -1167,7 +1173,7 @@ impl Connection {
         let mut connection = Self {
             session,
             #[cfg(target_os = "macos")]
-            report_tabs: None,
+            report_tabs,
             players,
             relations_read: false,
             medical_read: false,

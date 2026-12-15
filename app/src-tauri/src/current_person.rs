@@ -1,16 +1,16 @@
-//! FM27 on Apple silicon, build 26385295. Report bindings keep the last person after
-//! the report closes. Only trust them during the same open report event.
+//! FM27 on Apple silicon, build 26385295. Cache binding locations, not the person:
+//! the bindings update in place but retain their UID after the report closes.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use fmlibre_core::{PlayerSummary, PluginFingerprint, StaffSummary, find_game};
+use fmlibre_core::{Entity, PlayerSummary, PluginFingerprint, StaffSummary, find_game};
 use fmlibre_mem::{Process, regions};
 use memchr::memmem::Finder;
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
-use crate::{AppState, Failure, data_changed, not_connected};
+use crate::{AppState, Failure, data_changed, not_connected, not_found};
 
 const HISTORY: &str = "Library/Application Support/Sports Interactive/Football Manager 27/backtrace/bt-breadcrumbs-0";
 
@@ -40,10 +40,10 @@ enum Kind {
 }
 
 #[derive(Serialize)]
-#[serde(tag = "kind", content = "row", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum CurrentPerson {
-    Player(PlayerSummary),
-    Staff(StaffSummary),
+    Player { row: PlayerSummary, players: usize },
+    Staff { row: StaffSummary },
 }
 
 fn open_report(events: &[Event]) -> Option<(u64, Kind)> {
@@ -79,6 +79,47 @@ fn report(path: &Path) -> Result<Option<(u64, Kind)>, Failure> {
 // SI.Bindable.PanelSubtabInfo: the common report key at +0x88, its flags at +0xa0
 // and the person UID at +0xa8. Each subtab has a different key at +0x80.
 const REPORT_KEY: [u8; 8] = 0xf0ff_0a24_f5ff_3ad7u64.to_le_bytes();
+const VIEWED_ID: &str = "gameworldsubtabsandbookmarks.CurrentViewedPlayer.UniqueId";
+
+fn viewed_id_path(process: &Process, at: u64) -> bool {
+    let Some(header) = at.checked_add(0x10) else { return false };
+    let Ok(bytes) = process.read_bytes(header, 4 + 2 * VIEWED_ID.len()) else { return false };
+    bytes[..4] == (VIEWED_ID.len() as u32).to_le_bytes()
+        && bytes[4..].as_chunks::<2>().0.iter().zip(VIEWED_ID.bytes()).all(|(pair, c)| *pair == [c, 0])
+}
+
+#[derive(Clone, Default)]
+pub(super) struct ReportTabs {
+    locations: Vec<u64>,
+    event: Option<(u64, Kind)>,
+    uid: Option<u32>,
+}
+
+impl ReportTabs {
+    pub(super) fn locate(process: &Process) -> Self {
+        // Prewarming is optional. The command reports a history error if it persists.
+        let event = std::env::home_dir().and_then(|home| report(&home.join(HISTORY)).ok().flatten());
+        let Some(bindings) = scan(process) else { return Self::default() };
+        Self { event, uid: bindings.confirmed(), locations: bindings.locations }
+    }
+
+    fn read(&self, process: &Process, event: (u64, Kind)) -> Option<u32> {
+        let mut bindings = Bindings::default();
+        for &at in &self.locations {
+            bindings.read(process, at)?;
+        }
+        let uid = bindings.confirmed()?;
+        // A newly allocated report may leave the previous objects readable.
+        if bindings.locations.len() != self.locations.len() || !self.accepts(event, uid) {
+            return None;
+        }
+        Some(uid)
+    }
+
+    fn accepts(&self, event: (u64, Kind), uid: u32) -> bool {
+        self.event == Some(event) || self.uid != Some(uid)
+    }
+}
 
 fn class_matches(process: &Process, class: u64) -> bool {
     let matches = |offset, expected: &[u8]| {
@@ -98,6 +139,7 @@ struct Bindings {
     tabs: std::collections::HashSet<u64>,
     locations: Vec<u64>,
     class: Option<u64>,
+    path: Option<u64>,
 }
 
 impl Bindings {
@@ -128,20 +170,17 @@ impl Bindings {
             self.class = Some(class);
         }
         let Ok(uid) = u32::try_from(word(0xa8)) else { return Some(()) };
-        self.locations.push(at);
+        let path = word(0x30);
+        if self.path == Some(path) || viewed_id_path(process, path) {
+            self.path = Some(path);
+            self.locations.push(at);
+        }
         self.add(word(0x80), uid)
     }
 }
 
-fn bound_person(process: &Process, cached: &[u64]) -> Option<Bindings> {
+fn scan(process: &Process) -> Option<Bindings> {
     let mut bindings = Bindings::default();
-    for &at in cached {
-        bindings.read(process, at)?;
-    }
-    if bindings.confirmed().is_some() && bindings.locations.len() == cached.len() {
-        return Some(bindings);
-    }
-    bindings = Bindings::default();
     let finder = Finder::new(&REPORT_KEY);
     let mut buffer = vec![0; 4 << 20];
     // This build allocates its managed subtab objects in 16 MiB Unity arenas.
@@ -169,22 +208,22 @@ fn bound_person(process: &Process, cached: &[u64]) -> Option<Bindings> {
     Some(bindings)
 }
 
-fn viewed_uid(
-    process: &Process,
-    history: &Path,
-    cached: &mut Option<(u64, Vec<u64>)>,
-) -> Result<Option<(Kind, u32)>, Failure> {
-    let previous = cached.take();
+fn viewed_uid(process: &Process, history: &Path, cached: &mut ReportTabs) -> Result<Option<(Kind, u32)>, Failure> {
     let Some(before) = report(history)? else { return Ok(None) };
-    // A new report may allocate fresh tabs while the old objects remain readable.
-    let tabs = previous.filter(|(event, _)| *event == before.0).map(|(_, tabs)| tabs);
-    let Some(bindings) = bound_person(process, tabs.as_deref().unwrap_or_default()) else { return Ok(None) };
+    let uid = if let Some(uid) = cached.read(process, before) {
+        uid
+    } else {
+        let Some(bindings) = scan(process) else { return Ok(None) };
+        let Some(uid) = bindings.confirmed() else { return Ok(None) };
+        cached.locations = bindings.locations;
+        uid
+    };
     if report(history)? != Some(before) {
         return Ok(None);
     }
-    let uid = bindings.confirmed();
-    *cached = Some((before.0, bindings.locations));
-    Ok(uid.map(|uid| (before.1, uid)))
+    cached.event = Some(before);
+    cached.uid = Some(uid);
+    Ok(Some((before.1, uid)))
 }
 
 #[tauri::command]
@@ -201,17 +240,37 @@ pub(crate) async fn current_person(app: tauri::AppHandle) -> Result<Option<Curre
         if session.fingerprint != BUILD || find_game(None)? != session.process.pid() {
             return Ok(None);
         }
-        let uid = viewed_uid(&session.process, &history, &mut tabs)?;
+        let Some((kind, uid)) = viewed_uid(&session.process, &history, &mut tabs)? else { return Ok(None) };
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         if !Arc::ptr_eq(&connection.session, &session) || session.save_changed() {
             return Err(data_changed());
         }
+        let event = tabs.event;
         connection.report_tabs = tabs;
-        Ok(uid.and_then(|(kind, uid)| match kind {
-            Kind::Player => connection.players.get(uid).cloned().map(CurrentPerson::Player),
-            Kind::Staff => connection.staff.get(uid).cloned().map(CurrentPerson::Staff),
-        }))
+        if kind == Kind::Staff {
+            let row = connection.staff.get(uid).cloned().ok_or_else(|| not_found(Entity::Staff, uid))?;
+            return Ok(Some(CurrentPerson::Staff { row }));
+        }
+        if let Some(player) = connection.players.get(uid) {
+            return Ok(Some(CurrentPerson::Player { row: player.clone(), players: connection.players.len() }));
+        }
+        drop(guard);
+        let player = session.player_by_uid(uid)?;
+        if report(&history)? != event {
+            return Ok(None);
+        }
+        let mut guard = state.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
+        if !Arc::ptr_eq(&connection.session, &session) || session.save_changed() {
+            return Err(data_changed());
+        }
+        let player = player.ok_or_else(|| not_found(Entity::Player, uid))?;
+        connection.players.insert_if_absent(player.clone());
+        connection.people.take();
+        connection.relations_read = false;
+        connection.medical_read = false;
+        Ok(Some(CurrentPerson::Player { row: player, players: connection.players.len() }))
     })
     .await?
 }
@@ -219,6 +278,28 @@ pub(crate) async fn current_person(app: tauri::AppHandle) -> Result<Option<Curre
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changing_reports_requires_a_fresh_uid_or_a_rescan() {
+        let tabs = ReportTabs { event: Some((1, Kind::Player)), uid: Some(80), ..Default::default() };
+        assert!(tabs.accepts((1, Kind::Player), 80));
+        assert!(tabs.accepts((2, Kind::Player), 81));
+        assert!(!tabs.accepts((2, Kind::Player), 80));
+    }
+
+    #[test]
+    #[ignore = "requires FM27 with FM_EXPECTED_UID and FM_EXPECTED_NAME set"]
+    fn live_unindexed_player() {
+        let process = Process::open_read(find_game(None).unwrap()).unwrap();
+        let session = fmlibre_core::Session::connect(process, fmlibre_core::ArraySource::ProfileFirst).unwrap();
+        let uid = std::env::var("FM_EXPECTED_UID").unwrap().parse().unwrap();
+        let start = std::time::Instant::now();
+        let player = session.player_by_uid(uid).unwrap().unwrap();
+        eprintln!("Unindexed player lookup: {:?}", start.elapsed());
+        assert_eq!(player.uid, uid);
+        assert_eq!(player.name, std::env::var("FM_EXPECTED_NAME").unwrap());
+        assert!(session.player_details(&player).unwrap().is_some());
+    }
 
     #[test]
     fn only_a_current_report_counts() {
@@ -260,8 +341,14 @@ mod tests {
         let history = Path::new(&std::env::var_os("HOME").unwrap()).join(HISTORY);
         let kind = if std::env::var_os("FM_EXPECTED_STAFF").is_some() { Kind::Staff } else { Kind::Player };
         let expected = (kind, std::env::var("FM_EXPECTED_UID").unwrap().parse().unwrap());
-        let mut cached = None;
+        let start = std::time::Instant::now();
+        let mut cached = ReportTabs::locate(&process);
+        eprintln!("Located {} bindings in {:?}", cached.locations.len(), start.elapsed());
+        let start = std::time::Instant::now();
+        assert_eq!(find_game(None).unwrap(), process.pid());
         assert_eq!(viewed_uid(&process, &history, &mut cached).unwrap(), Some(expected));
+        eprintln!("First lookup: {:?}", start.elapsed());
+        assert!(start.elapsed() < std::time::Duration::from_millis(100));
         assert_eq!(viewed_uid(&process, &history, &mut cached).unwrap(), Some(expected));
     }
 }

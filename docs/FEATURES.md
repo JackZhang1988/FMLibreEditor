@@ -26,7 +26,9 @@ The game shows a change once you press **Continue** in FM.
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
 - A name in a club's squad or staff opens that person's profile over it, Edit and all.
 - **Current profile** in the top bar opens the player or staff member whose full profile is open in FM27.
-  Keep the profile open while the editor reads it. Available on Apple silicon with FM27
+  Keep the profile open while the editor reads it. The editor locates the profile during connection
+  and checks the ID again on every click. It can pick up a newly generated player without a roster reload.
+  Available on Apple silicon with FM27
   27.0.1 (build 26385295), using the game's local panel history and data, not screenshots.
 - **Ctrl+K** (**⌘K** on macOS) opens one search over players, staff, clubs and the app's
   commands. The tabs (Ctrl+1 to 7), the list's search (Ctrl+F), Edit (Ctrl+E), Apply (Ctrl+S)

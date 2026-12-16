@@ -31,7 +31,9 @@ The game shows a change once you press **Continue** in FM.
   average age, ability, energy and morale, who needs a look (the injured, the banned, low
   morale, the tired, contracts about to end, who developed in the last month) and the actions
   on the whole team one click away; you choose which of them are buttons. A card's title lists
-  its players alone in the table. With no club of your own, pick one to follow.
+  its players alone in the table. You choose the cards too: hide any, change their order, or add
+  low match sharpness, low cohesion, low tactical familiarity, unrest, room to grow and the
+  players out or in on loan. With no club of your own, pick one to follow.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
 - A name in a club's squad or staff opens that person's profile over it, Edit and all. Resting

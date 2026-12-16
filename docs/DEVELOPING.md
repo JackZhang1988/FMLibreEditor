@@ -474,7 +474,9 @@ with the same quoting, separator and byte order mark as the lists.
    (a few short lines, each led by a few words in bold) and in the other languages, and the
    people to thank to `THANKS` in `app/src/whatsNew.ts`. The app shows them once, the first
    time it starts after it was updated to that version; a language without the version shows
-   it in English, and a version with no notes shows nothing.
+   it in English, and a version with no notes shows nothing. A small version that follows a
+   large one within days can tell the large one's notes again under its own: name the two in
+   `REPEATS` there.
 2. **Tag it and push the tag:** `git tag v0.1.0` and `git push origin v0.1.0`.
 3. **The `Release` workflow** (`.github/workflows/release.yml`) builds, on GitHub's Windows
    and macOS machines:

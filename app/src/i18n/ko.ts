@@ -3675,6 +3675,12 @@ export const ko: Strings = {
     link: "새 기능",
     command: "이 버전의 새 기능",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "12월 15일 업데이트를 Game Pass, Steam, Mac에서 인식하며, 모든 기능이 이전처럼 작동합니다.",
+        },
+      ],
       "0.6.0": [
         {
           title: "더 빨라지고, 더 이상 멈추지 않습니다.",

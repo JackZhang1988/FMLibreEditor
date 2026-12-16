@@ -4396,6 +4396,12 @@ export const en = {
      * the dialog shows it in English. A release adds its version here (see docs/DEVELOPING.md).
      */
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "The update of 15 December is known on Game Pass, Steam and Mac, and everything works on it as before.",
+        },
+      ],
       "0.6.0": [
         {
           title: "Faster, and no more freezing.",

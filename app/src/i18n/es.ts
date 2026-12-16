@@ -3785,6 +3785,12 @@ export const es: Strings = {
     link: "Novedades",
     command: "Novedades de esta versión",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "La actualización del 15 de diciembre se reconoce en Game Pass, Steam y Mac, y todo funciona en ella como antes.",
+        },
+      ],
       "0.6.0": [
         {
           title: "Más rápido y sin bloqueos.",

@@ -3625,6 +3625,12 @@ export const id: Strings = {
     link: "Yang baru",
     command: "Yang baru di versi ini",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "Pembaruan 15 Desember dikenali di Game Pass, Steam, dan Mac, dan semuanya berjalan seperti sebelumnya.",
+        },
+      ],
       "0.6.0": [
         {
           title: "Lebih cepat, dan tidak macet lagi.",

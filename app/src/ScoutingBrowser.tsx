@@ -31,6 +31,7 @@ import {
 import { ScoutReport } from "./ScoutReport";
 import { DEFAULT_SIMILAR_BRIEF, ScoutSimilar, type SimilarBrief } from "./ScoutSimilar";
 import { ScoutYouth } from "./ScoutYouth";
+import { useShownVersion } from "./shownVersion";
 import type { FmDate, PlayerSummary, ScoutingOverview } from "./types";
 
 type ScoutTab = "recommend" | "opportunities" | "similar" | "depth" | "departures" | "youth";
@@ -98,6 +99,9 @@ function ScoutingBrowserView({
   gameDate: FmDate | null;
 }) {
   const [saved] = useState(() => restored("scouting", readSaved));
+  // What the sections ask the game for is asked again when the tab is shown after the data changed, not while it is
+  // not on show (see `useShownVersion`).
+  const shownVersion = useShownVersion(version, active);
   const [overview, setOverview] = useState<ScoutingOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -265,7 +269,7 @@ function ScoutingBrowserView({
         <div ref={panel} className="scout-panel" role="tabpanel">
           <ScoutRecommendations
             overview={overview}
-            version={version}
+            version={shownVersion}
             brief={brief}
             onBrief={(patch) => setChosen({ ...brief, ...patch })}
             onOpen={setShown}
@@ -276,7 +280,7 @@ function ScoutingBrowserView({
           />
           <ScoutOpportunities
             overview={overview}
-            version={version}
+            version={shownVersion}
             brief={opportunities}
             onBrief={(patch) => setOpportunities((old) => ({ ...old, ...patch }))}
             onOpen={setShown}
@@ -287,7 +291,7 @@ function ScoutingBrowserView({
           />
           <ScoutSimilar
             overview={overview}
-            version={version}
+            version={shownVersion}
             brief={similar}
             onBrief={(patch) => setSimilar((old) => ({ ...old, ...patch }))}
             onOpen={setShown}
@@ -307,7 +311,7 @@ function ScoutingBrowserView({
               }}
             />
           )}
-          <ScoutYouth version={version} hidden={tab !== "youth"} onOpen={setShown} />
+          <ScoutYouth version={shownVersion} hidden={tab !== "youth"} onOpen={setShown} />
           {tab === "departures" && (
             <ScoutDepartures
               departures={report.departures}
@@ -320,7 +324,7 @@ function ScoutingBrowserView({
         </div>
       </div>
 
-      {shown && <PlayerDialog player={shown} version={version} onClose={() => setShown(null)} />}
+      {shown && <PlayerDialog player={shown} version={shownVersion} onClose={() => setShown(null)} />}
       {comparing && (
         <ScoutCompare
           {...comparing}

@@ -965,17 +965,55 @@ impl From<fmlibre_mem::Error> for EditError {
     }
 }
 
+/// The fields of each kind of object, worked out from the session's layout the first time they are asked for: a mass
+/// edit, an undo or the change log asks for a field once per change, and working out the whole table for each one holds
+/// the connection for a noticeable time over thousands of changes.
+#[derive(Default)]
+pub(crate) struct FieldTables([std::sync::OnceLock<FieldTable>; 5]);
+
+struct FieldTable {
+    fields: Vec<Field>,
+    /// Where each field is in `fields`, by its key.
+    by_key: std::collections::HashMap<String, usize>,
+}
+
+impl FieldTables {
+    fn of(&self, layout: &Layout, entity: Entity) -> &FieldTable {
+        let slot = match entity {
+            Entity::Player => 0,
+            Entity::Staff => 1,
+            Entity::Club => 2,
+            Entity::NationalTeam => 3,
+            Entity::Competition => 4,
+        };
+        self.0[slot].get_or_init(|| {
+            let fields = fields(layout, entity);
+            // The first field of a key wins, as a search through the table in order found it.
+            let mut by_key = std::collections::HashMap::with_capacity(fields.len());
+            for (i, field) in fields.iter().enumerate() {
+                by_key.entry(field.key.clone()).or_insert(i);
+            }
+            FieldTable { fields, by_key }
+        })
+    }
+}
+
 impl Session {
     /// The fields of `entity` the editor can change.
+    ///
+    /// They are worked out from [`Session::layout`] the first time they are asked for and kept: the layout is not to be
+    /// changed after that.
     pub fn fields(&self, entity: Entity) -> Vec<Field> {
-        fields(&self.layout, entity)
+        self.field_tables.of(&self.layout, entity).fields.clone()
     }
 
     /// The field of `entity` called `key`.
     pub fn field(&self, entity: Entity, key: &str) -> Result<Field, EditError> {
-        self.fields(entity)
-            .into_iter()
-            .find(|f| f.key == key)
+        let table = self.field_tables.of(&self.layout, entity);
+        table
+            .by_key
+            .get(key)
+            .map(|&i| table.fields[i].clone())
             .ok_or_else(|| EditError::UnknownField { entity, key: key.to_owned() })
     }
 
@@ -1933,6 +1971,30 @@ mod tests {
         // Without the game's date the age is not known.
         member.note_birth(None);
         assert_eq!(member.age, None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_session_gives_the_fields_its_layout_has() {
+        let layout = crate::layout_for(27).expect("FM27 layout");
+        let process =
+            fmlibre_mem::Process::open_read_write(std::process::id()).expect("the test opens its own process");
+        let session = Session::over(process, layout.clone());
+        for entity in [Entity::Player, Entity::Staff, Entity::Club, Entity::NationalTeam, Entity::Competition] {
+            let worked_out = fields(&layout, entity);
+            // Asked twice: the second answer comes from the table kept after the first.
+            for _ in 0..2 {
+                assert_eq!(format!("{:?}", session.fields(entity)), format!("{worked_out:?}"), "{entity:?}");
+                for field in &worked_out {
+                    let found = session.field(entity, &field.key).expect("a field of the table");
+                    assert_eq!(format!("{found:?}"), format!("{field:?}"), "{entity:?} {}", field.key);
+                }
+            }
+            assert!(matches!(
+                session.field(entity, "no_such_field"),
+                Err(EditError::UnknownField { entity: e, key }) if e == entity && key == "no_such_field"
+            ));
+        }
     }
 
     #[test]

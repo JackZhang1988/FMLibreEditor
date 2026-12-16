@@ -232,8 +232,9 @@ function App() {
     }
   }, [connected, pane]);
   const built = (id: Pane) => pane === id || shown.has(id);
-  // The accent from the club's logo, where the Appearance dialog asks for it: the user's club may have changed.
-  useEffect(() => updateClubAccent(connected), [connected, dataVersion]);
+  // The accent from the club's logo, where the Appearance dialog asks for it: the user's club may have changed when the
+  // game is read again.
+  useEffect(() => updateClubAccent(connected), [connected, readings]);
   // What a lazily loaded list shows while its code is loaded: the skeleton of a list if its tab is on show.
   const loadingList = (id: Pane) =>
     pane === id ? (
@@ -269,7 +270,7 @@ function App() {
     if (connected) {
       void loadKept();
     }
-  }, [connected, dataVersion]);
+  }, [connected, readings]);
   // The command palette: whether it is up, what had focus before it, and what it last asked of a list.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const focusBefore = useRef<Element | null>(null);
@@ -468,6 +469,8 @@ function App() {
     setCareer(opened.career);
     setRefrozen(opened.refrozen ?? null);
     edited();
+    // The favourites and the profiles opened last are the career's: they come with it.
+    void loadKept();
   };
 
   // Freezes or speeds cleared from the frozen notice: the career's counts change, and the game is held differently.

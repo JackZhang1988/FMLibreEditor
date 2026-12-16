@@ -7,6 +7,7 @@ import { ListBrowser, type ListRequest } from "./ListBrowser";
 import { MassEditButton } from "./MassEditDialog";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { ReputationMeter } from "./ProfileParts";
+import { useShownVersion } from "./shownVersion";
 import { restored, useSnapshot } from "./restore";
 import type { ClubSummary } from "./types";
 
@@ -26,6 +27,8 @@ function ClubBrowserView({ version, active, request, scope }: ClubBrowserProps) 
   // It starts as it was before the language was switched, if it was (see `restore.ts`).
   const [fields, setFields] = useState<ClubFilterFields>(() => restored("clubFilters", readClubFields));
   useSnapshot("clubFilters", () => fields);
+  // The leagues the filter offers are asked for again when the list is shown after the data changed, as its rows are.
+  const shownVersion = useShownVersion(version, active);
   // The tab of the club profile is kept here, so that the next club picked opens on the squad when this one did.
   const [tab, setTab] = useState<ClubTab>(() => restored("clubTab", readTab));
   useSnapshot("clubTab", () => tab);
@@ -44,7 +47,7 @@ function ClubBrowserView({ version, active, request, scope }: ClubBrowserProps) 
       empty={(query) => clubListText.empty(query, filter !== undefined)}
       scope={scope}
       filterBar={
-        <ClubFilterBar fields={fields} onChange={setFields} active={countClubFilters(filter)} version={version} />
+        <ClubFilterBar fields={fields} onChange={setFields} active={countClubFilters(filter)} version={shownVersion} />
       }
       toolbarActions={(list) => (
         <>

@@ -15,6 +15,7 @@ import {
 } from "react";
 import { call } from "./api";
 import { useAppearance } from "./appearance";
+import { useShownVersion } from "./shownVersion";
 import { CellEditBar, useCellEditing } from "./CellEditing";
 import { ColumnWidths, HeadRow, NO_EXTRA, type ExtraValues, type HeadRowProps } from "./columns";
 import { describeError } from "./format";
@@ -305,6 +306,14 @@ function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined 
 }
 
 /**
+ * The profile of an open tab, drawn by `children` at the data version it reads the game at: a tab behind another keeps
+ * the version it was last shown at and reads the game again when it is shown, as a list does (see `useShownVersion`).
+ */
+function ShownProfile(props: { version: number; shown: boolean; children: (version: number) => ReactNode }) {
+  return props.children(useShownVersion(props.version, props.shown));
+}
+
+/**
  * A searchable table with the profile of the selected row beside it, and the other profiles opened from it kept in
  * tabs over the profile (see `OpenTabs`). It holds the rows it has loaded by their place in
  * the list and draws only those in view, with a few around them; the rows above and below them are made up for by the
@@ -313,6 +322,8 @@ function rowAt<Row>(loaded: Loaded<Row> | null, index: number): Row | undefined 
 export function ListBrowser<Row extends { uid: number; name: string }>(props: ListBrowserProps<Row>) {
   const { command, requestArgs, version, active, placeholder, summary, empty, filterBar, toolbarActions } = props;
   const { name, request, scope, footer, tableClass, header, cells, columns, profile, rowMenu } = props;
+  // A list not on show reads the game again when it is shown, keeping its place (see `useShownVersion`).
+  const listVersion = useShownVersion(version, active);
   // What the list held before the language was switched, if it was: the search text, and the UID of the row to select
   // as soon as the rows are there again.
   const [start] = useState(() => restored(name, readList));
@@ -585,7 +596,7 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [command, query, argsKey, baseKey, version, remember]);
+  }, [command, query, argsKey, baseKey, listVersion, remember]);
   // The pages of the rows drawn that are not loaded yet are asked for once the scroll has stopped for a moment.
   useEffect(() => {
     if (loaded === null || first >= last) {
@@ -750,12 +761,12 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
   });
 
   // The data read again: the rows picked stay while every one of them is still there, and are let go of otherwise.
-  const seenVersion = useRef(version);
+  const seenVersion = useRef(listVersion);
   useEffect(() => {
-    if (seenVersion.current === version) {
+    if (seenVersion.current === listVersion) {
       return;
     }
-    seenVersion.current = version;
+    seenVersion.current = listVersion;
     const uids = [...pickedNow.current.keys()];
     if (uids.length === 0) {
       return;
@@ -775,7 +786,7 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
     return () => {
       cancelled = true;
     };
-  }, [command, version]);
+  }, [command, listVersion]);
 
   /** Opens the menu of `row` at `x`, `y`: for all the rows picked when it is one of several, else for it alone. */
   const openMenu = (row: Row, index: number, x: number, y: number) => {
@@ -1432,9 +1443,11 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
                       nav: isFront ? headNav : null,
                     }}
                   >
-                    <Fragment key={row.uid}>
-                      {profile(row, { version, onClose: () => tabActions.current.close(tab.id) })}
-                    </Fragment>
+                    <ShownProfile key={row.uid} version={version} shown={shown}>
+                      {(tabVersion) =>
+                        profile(row, { version: tabVersion, onClose: () => tabActions.current.close(tab.id) })
+                      }
+                    </ShownProfile>
                   </ProfileAreaContext.Provider>
                 </ProfileSlotContext.Provider>
               </div>

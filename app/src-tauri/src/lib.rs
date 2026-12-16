@@ -1127,22 +1127,27 @@ impl Connection {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
-        // The file the save is in is looked for beside the lists being read: each takes a while.
-        let (file, lists) = std::thread::scope(|scope| {
+        // The file the save is in is looked for while the lists are read, and the lists are read at the same time as
+        // one another: each takes a while, and none needs another to be read first.
+        let (file, players, staff, clubs, nationals) = std::thread::scope(|scope| {
+            // A list that panics while being read panics here, as it did when the lists were read one after another.
+            fn joined<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+                handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            }
             let file = scope.spawn(|| std::env::var_os(NO_SAVE_FILE).is_none().then(|| session.save_file()).flatten());
-            let lists = (|| -> Result<_, Failure> {
-                Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
-            })();
-            (file.join().ok().flatten(), lists)
+            let staff = scope.spawn(|| session.staff());
+            let clubs = scope.spawn(|| session.clubs().map(ClubIndex::new));
+            let nationals = scope.spawn(|| session.national_teams().map(NationalIndex::new));
+            let players = session.players().map(PlayerIndex::new);
+            (file.join().ok().flatten(), players, joined(staff), joined(clubs), joined(nationals))
         });
-        let (players, staff, clubs) = lists?;
+        let (players, staff, clubs) = (players?, staff?, clubs?);
         let human_clubs = staff.iter().filter(|member| member.is_human).filter_map(|member| member.club_uid).collect();
         let mut humans: Vec<u32> = staff.iter().filter(|member| member.is_human).map(|member| member.uid).collect();
         humans.sort_unstable();
         // The career: its human managers, and the file its save is in where that is known.
         let save = save_of(&session, &humans).map(|managers| careers::key_of(&managers, file.as_ref()));
         let staff = StaffIndex::new(staff);
-        let nationals = session.national_teams().map(NationalIndex::new);
         let (history, log, records, reread) = match kept {
             Some(kept) if kept.save == save => (kept.history, kept.log, kept.records, Some((kept.loaded, kept.places))),
             _ => {

@@ -72,6 +72,7 @@ Apple silicon:
 
 | Build | Prize money | Sponsorship deals | Squad rules | National teams |
 | --- | --- | --- | --- | --- |
+| 27314995 | yes | yes | yes | yes |
 | 27154886 | yes | yes | yes | yes |
 | 26797085 | yes | yes | yes | yes |
 | 26620374 | yes | yes | yes | yes |
@@ -80,7 +81,7 @@ Apple silicon:
 | 26340721 | yes | – | – | – |
 | 26227640 | – | – | – | – |
 
-Intel Macs run the other half of the same seven builds. The editor knows where each keeps its
+Intel Macs run the other half of the same eight builds. The editor knows where each keeps its
 players, staff and clubs; the later ones were worked out from the game's file, not in a
 running game. None of the four features above is placed on an Intel build yet.
 

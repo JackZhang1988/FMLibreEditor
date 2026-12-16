@@ -552,6 +552,30 @@ players and 5 who have left), as on build 26797085. The club is read only where 
 (`training_keeper` in `familiarity.rs`), so a later build that borrows the place and moved it again finds no manager
 rather than a wrong one.
 
+## The update of 15 December 2026 (Steam build 27314995)
+
+Steam's update of 15 December 2026 (FM 27.2.1) gave both halves of `game_plugin` new UUIDs, arm64 `82818D44-…` and
+Intel `0C3C149C-…`, and moved nothing: `__DATA` starts where build 27154886's does in each half (`0x57E0000` and
+`0x5D90000`). Without a profile the editor found everything by itself, each static as far from the players' array as
+build 27154886 keeps it, and all twelve checks passed; it read the objects as that build lays them out
+(`layout_lender`), so the clubs' finances, the tactic in use and the players' familiarity with it were read. The game
+stayed read-only until Edit anyway, and the prize money, the squad rules, the sponsorship deals and the national teams,
+which a profile must allow, were not shown. Each half's profile is build 27154886's with the new UUID.
+
+- **arm64:** read on the maintainer's save (Arsenal, 19 July 2027). The arrays at `0x580F0B8`, `0x580F100` and
+  `0x580F270`, the date at `0x57EDE40`, the retirement, tactics and training managers' statics at `0x57E4330`,
+  `0x57E4398` and `0x57E1778` and the game's own object's at `0x57E0B60` are where build 27154886 keeps them, and the
+  national teams' arrays still sit 0xA8 and 0xC0 past the players pair (251 containers each). The prize money (398
+  settings; the Premier League's 20 places from £53,100,000 to £2,600,000, Serie A's from £28,691,666 to £773,129),
+  the squad rules (550 competitions, 426 with rules, 451 kinds) and Arsenal's seven sponsorship deals read as on build
+  27154886. All 336 records of the full finance record's class look real with corporate facilities at 0x8AD, Arsenal's
+  tactic in use is found (options 5, 17, 10, 4, 6, 10), and the training manager's object for its manager points at
+  the club at 0xC8, with 16 histories of training.
+- **Intel:** not run; checked in the file. Its code's RIP-relative loads peak at build 27154886's places with that
+  build's counts: 7,660 at the date `0x5D9D7C0`, 197 and 181 at the players' begin and end `0x5DBD488`, 19 and 19 at
+  the staff's, 107 and 95 at the clubs', 66 at the retirement manager's static `0x5D93F80` and 545 at the game's own
+  object's `0x5DBEF98`.
+
 ## The game's own object and its count of saves loaded
 
 The object of the class `game_plugin::GAME_UI` (see `layout.toml`'s `[game]`) is laid out as on Windows: at `+0x100`

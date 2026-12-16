@@ -105,10 +105,10 @@ of their `(begin, end)` pairs); how a container reads is the layout's `[national
 it, with the kind it is in; nearly all of them must), shows a note saying why in place of the list, and reads nothing
 else. The profiles that name them:
 Game Pass 0.9.2435.0, 0.9.2524.0, 0.9.2562.0, 0.9.2667.0 and 0.9.2701.0 and Steam builds 26577676, 26620374, 26797085,
-27154886 and 27314995 on Windows, and Steam builds 26385295, 26620374, 26797085 and 27154886 on macOS, Apple silicon.
-For another build, find the two arrays as the recon note says (`fmlibre-probe instances db::NATION` leads to the
-nations, which point at the containers; the arrays are the two pairs of pointers to them that sit next to the clubs'
-array: on each of those builds 0xA8 and 0xC0 past the players' pair, which
+27154886 and 27314995 on Windows, and Steam builds 26385295, 26620374, 26797085, 27154886 and 27314995 on macOS, Apple
+silicon. For another build, find the two arrays as the recon note says (`fmlibre-probe instances db::NATION` leads to
+the nations, which point at the containers; the arrays are the two pairs of pointers to them that sit next to the
+clubs' array: on each of those builds 0xA8 and 0xC0 past the players' pair, which
 `fmlibre-probe column game_plugin.dll+<RVA> 0x0C` shows as 251 UIDs each) and add them; the unit test
 `only_the_builds_read_place_the_national_teams` lists the builds that have them.
 
@@ -225,11 +225,11 @@ tables, as did the update of 9 December 2026 (FM 27.2.0: Game Pass 0.9.2667.0, a
 on the Mac), which also moved one more: the training manager's object for a human manager keeps his club at 0x98, not
 0x78, on Windows, and at 0xC8, not 0x98, on the Mac (`[layout.familiarity]`); read from the old place no manager was
 found, so the players' familiarity with the tactic was not read. The update of 15 December 2026 (FM 27.2.1: Game Pass
-0.9.2701.0 and Steam build 27314995 on Windows) moved none of those places. On Game Pass the plugin has other headers
-and keeps every static where 0.9.2667.0 keeps it, so its profile differs from that one's only in what identifies the
-build; on Steam the arrays and every static are 0x1000 further on than in build 27154886. A build without a profile is
-read with the layout's own places, so until its profile is out, such a build shows no club's finances and no tactic in
-use.
+0.9.2701.0, and Steam build 27314995 on Windows and on the Mac) moved none of those places. On Game Pass the plugin
+has other headers and keeps every static where 0.9.2667.0 keeps it, so its profile differs from that one's only in
+what identifies the build, as each half's does on the Mac, where only the UUIDs changed; on Steam for Windows the
+arrays and every static are 0x1000 further on than in build 27154886. A build without a profile is read with the
+layout's own places, so until its profile is out, such a build shows no club's finances and no tactic in use.
 
 A build without a profile reads its objects as the newest build of its kind lays them out (`layout_lender` in
 `profile.rs`): with the `[layout.*]` tables of the newest built-in profile for the same kind of plugin (Windows' or
@@ -245,7 +245,8 @@ players know it, which that update moved. What an update moves itself stays unre
 17 November and 9 December. An update that moves none of them reads whole: Game Pass 0.9.2701.0 and Steam build
 27314995 (FM 27.2.1, 15 December 2026), new to the editor, passed all 12 checks with every static found as far from the
 players' array as the builds before keep it, all 698 records of the full finance record's class real, the tactic in
-use of the human manager's club and how well his players know it.
+use of the human manager's club and how well his players know it. So did the Apple silicon half of Steam build
+27314995 on the Mac, with all 336 records of its save real.
 
 Nobody has read the borrowed fields on the new build, so every field a profile may override has to be one a check
 guards, which leaves it unread rather than read wrong. A unit test (`every_override_is_a_field_a_check_guards` in

@@ -1,0 +1,73 @@
+# FM27 on Steam for macOS (app 4530370, build 27314995), the update of 15 December 2026 (FM 27.2.1): the arm64 half of
+# the universal game_plugin, which Apple silicon Macs run natively. Worked out by `fmlibre-probe profile` on a running
+# save (19 July 2027), as for a build without a profile, and all 12 checks passed. Only the UUID changed: __DATA starts
+# where build 27154886's does (0x57E0000), the arrays and every static are where that build keeps them, each guess from
+# it held, and the objects are laid out as there (see the end).
+name = "FM27 Steam build 27314995 (macOS, Apple silicon)"
+edition = 27
+storefront = "steam"
+
+# The in-game date, 19 July 2027 on the save: 3,552 of 3,552 contract dates before it, and 71 of 71 current injuries
+# begun by then and not over. The only one of the 25 values that read as dates to fit them.
+current_date = 0x57EDE40
+
+# The static pointer to the retirement manager (RETIREMENT_MANAGER), the one pointer to it in the plugin's data: 626
+# planned retirements on the save.
+retirement_manager = 0x57E4330
+
+# A static pointer to the game's own object (game_plugin::GAME_UI), whose count of saves loaded tells a load from a
+# save: 1 on the save, loaded once since the game started. A second static, game_plugin+0x5810BA8, points at it too.
+game_ui = 0x57E0B60
+
+# The static pointers to the tactics the human managers keep for their teams (TACTICS_MANAGER, 0x68 after the
+# retirement manager's, as before) and to the training manager (TRAINING_MANAGER), which keeps the history of training
+# of their players: on the save, each the one pointer in the plugin to the one object of its class.
+tactics_manager = 0x57E4398
+training_manager = 0x57E1778
+
+# The prize money competitions pay (layout-macos.toml, [prize_money]; #123) was read on this build on the save of 19
+# July 2027: 398 settings, all held by a stage. The Premier League pays its 20 places from £53,100,000 to £2,600,000
+# and Serie A from £28,691,666 to £773,129, as on build 27154886.
+prize_money = true
+
+# The rules competitions register their squads under (layout-macos.toml, [rules]; docs/recon/fm27-league-rules.md) were
+# read on this build on the save of 19 July 2027: 550 competitions being played, 426 with squad rules and 451 kinds of
+# rule named, as on build 27154886.
+squad_rules = true
+
+# A club's sponsorship deals (layout-macos.toml, [sponsorship]; #114) were read on this build on the save of 19 July
+# 2027: Arsenal's seven deals, each with the kind, amount per season and in all, start and end and term build 27154886
+# read on the same save.
+sponsorships = true
+
+# game_plugin as mapped in memory: its LC_UUID identifies the build and the architecture.
+[plugin]
+uuid = "82818D44-7C55-3BFB-A26A-8A1DCE7805C9"
+
+# RVAs in game_plugin of the (begin, end) pointer pairs of the entity arrays, as calibrate found them by scanning.
+[arrays]
+players = 0x580F0B8
+staff = 0x580F100
+clubs = 0x580F270
+
+# RVAs of the pairs of the arrays of national teams' containers (docs/recon/fm27-national-teams.md): 251 for the men's
+# teams and 251 for the women's, 0xA8 and 0xC0 past the players pair as in the builds before.
+[national_teams]
+men = 0x580F160
+women = 0x580F178
+
+# What this build lays out otherwise than layout-macos.toml, as build 27154886 does. The club finance record keeps
+# corporate facilities at 0x8AD: 336 of the save's 336 records of the full finance record's class look real.
+[layout.club_finance]
+corporate = 0x8AD
+
+# A team's tactics, in the human manager's map of them, keep the list of tactics and the index of the one in use at
+# 0x1008 and 0x1020: Arsenal's tactic in use is found with them (options 5, 17, 10, 4, 6, 10, as on build 27154886).
+[layout.tactics]
+tactics = 0x1008
+current = 0x1020
+
+# The training manager's object for each human manager keeps his club at 0xC8, as in build 27154886: Arsenal's manager
+# is found there, with his players' 16 histories of training.
+[layout.familiarity]
+club = 0xC8

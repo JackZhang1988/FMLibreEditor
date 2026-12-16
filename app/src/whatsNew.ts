@@ -31,6 +31,7 @@ const MOST_VERSIONS = 3;
 
 /** The people each version thanks, by their names on GitHub. */
 const THANKS: Record<string, string[]> = {
+  "0.6.1": ["tormarod"],
   "0.6.0": ["allababbot", "RootTourist", "pdalu", "keyboard1011-dev"],
   "0.5.7": ["RootTourist", "pdalu", "allababbot", "Kerfire", "w44643233"],
   "0.5.6": ["pdalu", "RootTourist", "brdantas26", "dawidbak", "jeotma", "2100787035-code", "emircanapps"],
@@ -39,6 +40,19 @@ const THANKS: Record<string, string[]> = {
   "0.5.3": ["pdalu", "Blak-Ish", "RootTourist", "Reckbeg", "TTTSHOK"],
   "0.5.2": ["pdalu", "Ragebulls", "pirocky", "keyboard1011-dev"],
 };
+
+/**
+ * The versions that tell another's notes again under their own, each with that other: a small version out within days
+ * of a large one, so that who updates from the large one, or closed its notes unread, sees them again. The dialog
+ * then leaves the other out, as its notes are in this one's.
+ */
+const REPEATS: Record<string, string> = {
+  "0.6.1": "0.6.0",
+};
+
+/** `versions` without those whose notes another of them tells again. */
+const withoutRepeated = (versions: string[]): string[] =>
+  versions.filter((version) => !versions.some((other) => REPEATS[other] === version));
 
 /** A version's notes, in the language in use or else in English, and the people it thanks. */
 export interface VersionNotes {
@@ -103,12 +117,18 @@ const ListFormat = (Intl as { ListFormat?: ListFormat }).ListFormat;
 const joinNames = (names: string[]): string =>
   ListFormat ? new ListFormat(intlLocale, { type: "conjunction" }).format(names) : names.join(", ");
 
-/** A version's notes as the dialog shows them. */
+/** What a version's own notes say, in the language in use or else in English. */
+const thingsOf = (version: string): VersionNotes["things"] =>
+  strings.whatsNew.versions[version] ?? en.whatsNew.versions[version] ?? [];
+
+/** A version's notes as the dialog shows them: its own, then those of the version it tells again (see `REPEATS`). */
 function notesOf(version: string): VersionNotes {
-  const names = THANKS[version] ?? [];
+  const repeated = REPEATS[version];
+  const told = repeated === undefined ? [version] : [version, repeated];
+  const names = [...new Set(told.flatMap((each) => THANKS[each] ?? []))];
   return {
     version,
-    things: strings.whatsNew.versions[version] ?? en.whatsNew.versions[version] ?? [],
+    things: told.flatMap(thingsOf),
     thanks: names.length > 0 ? joinNames(names) : null,
   };
 }
@@ -124,8 +144,10 @@ export function useWhatsNew(current: string | null) {
   const [updated, setUpdated] = useState(false);
 
   // The versions up to the app's own, newest first; the browser preview, which pretends to be an old version, has all.
+  // One whose notes a newer of them tells again is left out.
   const known = useMemo(
-    () => (current === null ? [] : VERSIONS.filter((version) => !inTauri || !isNewer(version, current))),
+    () =>
+      current === null ? [] : withoutRepeated(VERSIONS.filter((version) => !inTauri || !isNewer(version, current))),
     [current],
   );
 

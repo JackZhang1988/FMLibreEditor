@@ -3642,6 +3642,12 @@ export const ja: Strings = {
     link: "新機能",
     command: "このバージョンの新機能",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1：",
+          text: "12 月 15 日のアップデートに Game Pass、Steam、Mac で対応し、すべてこれまでどおり動作します。",
+        },
+      ],
       "0.6.0": [
         {
           title: "より速く、もう固まりません：",

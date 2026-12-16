@@ -3707,6 +3707,12 @@ export const tr: Strings = {
     link: "Yenilikler",
     command: "Bu sürümdeki yenilikler",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "15 Aralık güncellemesi Game Pass, Steam ve Mac'te tanınıyor; her şey onda da eskisi gibi çalışıyor.",
+        },
+      ],
       "0.6.0": [
         {
           title: "Daha hızlı, takılma yok.",

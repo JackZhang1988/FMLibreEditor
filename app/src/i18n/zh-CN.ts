@@ -4036,6 +4036,12 @@ export const zhCN: Strings = {
     link: "新功能",
     command: "此版本的新功能",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1：",
+          text: "已支持 Game Pass、Steam 和 Mac 上的 12 月 15 日更新，一切功能照常可用。",
+        },
+      ],
       "0.6.0": [
         {
           title: "更快，不再卡顿：",

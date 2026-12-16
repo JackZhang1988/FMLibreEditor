@@ -4141,6 +4141,26 @@ export const en = {
       /** Over the table while it lists only a card's players: the card's title, how many, and the button. */
       listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 player" : `${format(count)} players`}`,
       showAll: "Show all",
+      /** The cards the user can add (see `homeCards.ts`), and the hover texts of their titles. Unrest and the loans
+          take the squad's tags. `below` is a value as shown, `points` a number of points of ability. */
+      lowSharpness: "Low sharpness",
+      lowCohesion: "Low cohesion",
+      lowTactics: "Low familiarity",
+      growth: "Room to grow",
+      lowSharpnessHint: (below: string) => `Players whose match sharpness is below ${below}`,
+      lowCohesionHint: (below: string) => `Players whose cohesion with the club is below ${below}`,
+      lowTacticsHint: (below: string) => `Players whose tactical familiarity is below ${below}`,
+      unrestHint: "Players some of their teammates are unhappy about",
+      growthHint: (points: number) =>
+        `Players whose potential ability is at least ${points} above their current ability`,
+      /** What a card with nobody says, where the names of the others are. */
+      none: "Nobody",
+      /** The button after the cards, which is the title of its dialog too; the dialog's note; and the two arrows of
+          a card's line in it, for assistive technology: `card` is the card's title. */
+      choose: "Choose cards",
+      chooseNote: "A checked card is shown; the arrows change the order.",
+      moveUp: (card: string) => `Move ${card} up`,
+      moveDown: (card: string) => `Move ${card} down`,
     },
   },
 

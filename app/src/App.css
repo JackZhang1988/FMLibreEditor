@@ -9568,20 +9568,30 @@ kbd {
   overflow: visible;
 }
 
-/* The cards: who in the shown team needs a look. A row of them that wraps where they do not fit: the cards with players
-   share the width, at least 140px each (six fit the 924px of a 960px window), and a card with nobody is as narrow as
-   its head. */
-.home-cards {
+/* The cards: who in the shown team needs a look, and after them the button that picks which cards there are. */
+.home-overview {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
+  align-items: stretch;
   gap: 10px;
+}
+
+/* A grid of them, all as wide and as tall as each other, a card with nobody too: they share the width, at least 136px
+   each (six fit the 924px of a 960px window beside the button), and where they do not fit they go on in a second row
+   of cards of the same size. */
+.home-cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  min-width: 0;
 }
 
 .home-card {
   --tone: var(--border-strong);
 
-  flex: 1 1 140px;
+  container-type: inline-size;
   min-width: 0;
   padding: 9px 12px 10px;
   border: 1px solid var(--border);
@@ -9596,11 +9606,6 @@ kbd {
 
 .home-card.mild {
   --tone: var(--tier-2);
-}
-
-.home-card.calm {
-  flex: none;
-  align-self: flex-start;
 }
 
 .home-card-head {
@@ -9714,6 +9719,87 @@ kbd {
   font-weight: inherit;
 }
 
+/* A narrow card, as six in a row are in a small window, has a smaller head: a long word of its title then still fits
+   beside the count. */
+@container (max-width: 170px) {
+  .home-card-head {
+    gap: 5px;
+  }
+
+  .home-card h3 {
+    font-size: 11px;
+    letter-spacing: 0.1px;
+  }
+
+  .home-card-count {
+    font-size: 21px;
+  }
+}
+
+/* What a card with nobody says, where the names of the others are. */
+.home-card-none {
+  margin: 6px 0 0;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The button after the cards, as tall as they are and as quiet as a card with nobody: it opens Choose cards. */
+.home-cards-choose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.home-cards-choose:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.home-cards-choose svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* The Choose cards dialog: the cards, one a line, each with its check box and the arrows that move it. */
+.home-cards-dialog {
+  width: min(360px, 100%);
+}
+
+.home-cards-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-cards-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.home-cards-list .freeze-toggle {
+  flex: 1;
+  min-width: 0;
+  margin-block: 0;
+}
+
+.home-cards-list .icon-button:disabled {
+  opacity: 0.35;
+}
+
 /* The next match, under the manager's line: the opponent's name in the ink of the page's text. */
 .home-id .home-next button.name-link {
   color: var(--text);
@@ -9730,7 +9816,6 @@ kbd {
 /* The blocks of the My club page while they are read, in the row of `.home-cards`: a card's outline, its head as tall
    as the count in it, and its lines of names. */
 .skeleton-block {
-  flex: 1 1 140px;
   min-width: 0;
   padding: 9px 12px 10px;
   border: 1px solid var(--border);

@@ -571,6 +571,14 @@ attendance_record = 0xB0  # pointer to the record
 attendance = 0x68         # in the record: u32
 min_attendance = 0x6C     # in the record: u32
 max_attendance = 0x70     # in the record: u32
+# The club's two colours, in the same record: the one the game writes its name in and the one it writes it on, each
+# four bytes of blue, green, red and 0xFF. Read on Game Pass 0.9.2701.0 (a save of July 2026): Galatasaray yellow
+# (255, 214, 66) on red (151, 38, 38), Fenerbahçe yellow on navy, Beşiktaş black on white, Trabzonspor light blue on
+# claret, Arsenal and Manchester United white on red, Real Madrid navy on white. Taken only where both end in 0xFF.
+# The record a national team's container points at ([national] container_record) keeps that team's at the same
+# places: all 502 of that save have them (France white on blue, Spain yellow on red, Germany black on white).
+foreground_colour = 0xA0  # in the record: 4 bytes
+background_colour = 0xA8  # in the record: 4 bytes
 
 # A club's stadium (db::STADIUM, 0xC0 bytes), which its senior team points at. Read on the Game Pass build with
 # Manchester United's Old Trafford: capacity 74,879, all of it seated, 74,310 in use, room to grow to 95,285; and

@@ -2150,6 +2150,7 @@ mod tests {
             league: None,
             league_uid: None,
             league_nation: None,
+            colours: None,
             address: 0,
         };
         // Empoli on a save of FM 27.1.1: £433,501 a week of wage budget, £396,457 spent now.

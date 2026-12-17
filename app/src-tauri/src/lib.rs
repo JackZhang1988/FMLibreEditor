@@ -5744,6 +5744,21 @@ async fn search_clubs(
     .await?
 }
 
+/// The colours of every club that has them, as the window draws a club in them (a shirt where a player has no
+/// picture, the lines of a club's profile): for each such club its UID, the colour the game writes its name in and
+/// the one it writes it on, each 0xRRGGBB, one after another. Only reads what the club list holds.
+#[tauri::command(async)]
+fn club_colours(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(connection
+        .clubs
+        .iter()
+        .filter_map(|club| club.colours.map(|colours| [club.uid, colours.foreground, colours.background]))
+        .flatten()
+        .collect())
+}
+
 /// The leagues the clubs `filter` selects play in this season, for the club list's league filter: grouped by their
 /// nation, a nation's best known first. The filter's own league is left out of it, so that every league its other
 /// filters allow is offered. Only reads what the club list holds.
@@ -9448,6 +9463,7 @@ pub fn run() {
             max_attributes,
             graphics_info,
             club_accent,
+            club_colours,
             self_update::can_self_update,
             self_update::install_update,
             self_update::restart_app,

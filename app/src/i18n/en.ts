@@ -1982,6 +1982,7 @@ export const en = {
         "works only while the app is open and connected; close it, and the game changes them again. The app remembers " +
         "what is frozen in this save, and freezes it again the next time it connects to it.",
     },
+    moreInfo: "More information",
 
     /** The panel shown while not connected. */
     connect: {
@@ -4762,6 +4763,8 @@ export const en = {
     /** The check box that takes the accent colour from the logo of the user's club, and its note. */
     clubAccent: "Accent from my club",
     clubAccentNote: "Takes its colour from your club's logo.",
+    clubTheme: "Dynamic club theme",
+    clubThemeNote: "Shows a club's own colours in its profile and its players'.",
     close: "Close",
   },
 

@@ -70,7 +70,7 @@ export async function run({ app, report }) {
   report.check("Escape closes it and gives the focus back to the name", back === player, `focus on "${back}"`);
 
   await open();
-  await app.click(`${POPUP}.querySelector(".move-toggle")`, "Transfer");
+  await app.profileMenu(POPUP, "transfer", "Transfer");
   await app.waitFor(`document.querySelector(".move-dialog")`, "the Transfer dialog");
   await sleep(300);
   report.check("Transfer opens over the dialog, with the focus", await app.js(`document.querySelector(".move-dialog").contains(document.activeElement)`));

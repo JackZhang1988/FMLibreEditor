@@ -1738,6 +1738,7 @@ export const ja: Strings = {
         "アプリを開いて接続している間だけ働きます。アプリを閉じると、ゲームは再び値を変えます。アプリはこのセーブで固定して" +
         "いるものを覚えていて、次に接続したときに再び固定します。",
     },
+    moreInfo: "詳細情報",
 
     connect: {
       title: "Football Manager 27 に接続",
@@ -3965,6 +3966,8 @@ export const ja: Strings = {
     reset: "リセット",
     clubAccent: "クラブのアクセントカラー",
     clubAccentNote: "あなたのクラブのロゴから色を取ります。",
+    clubTheme: "クラブカラーのテーマ",
+    clubThemeNote: "クラブとその選手のプロフィールにクラブのカラーを表示します。",
     close: "閉じる",
   },
 

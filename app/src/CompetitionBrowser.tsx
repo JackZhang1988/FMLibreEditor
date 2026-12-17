@@ -15,7 +15,7 @@ import { intlLocale } from "./i18n";
 import { InfoTip } from "./InfoTip";
 import { competitionsText as text, profileText, substitutionRuleText } from "./labels";
 import { NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
-import { ProfileFrame } from "./ProfileParts";
+import { GroupTitle, ProfileFrame } from "./ProfileParts";
 import { isRecord, restored, useSnapshot } from "./restore";
 import { limitWord, MOST_RULE_VALUE, ruleEditable, ruleName } from "./squadRules";
 import type { CompetitionRules, CompetitionRulesRead, HeldRule, RuleInput, RuleSeason, SquadRule, SubstitutesRead } from "./types";
@@ -416,7 +416,7 @@ function CompetitionPanel({ competition, substitutes, names, held, onSaved, onFa
   const lasts = competition.unsaved ? text.unsavedNote : text.lasts;
   const level = competition.level === null ? null : `${text.columns.level} ${text.level(competition.level + 1)}`;
   const frame = {
-    picture: <NationFlag uid={competition.nationUid} size={PICTURE_SIZE.clubLogo} label={competition.nation ?? ""} />,
+    picture: <NationFlag uid={competition.nationUid} size={PICTURE_SIZE.headFlag} label={competition.nation ?? ""} />,
     name: competition.name,
     fullName: competition.shortName,
     vitals: [competition.nation ?? text.international, level, `${profileText.uid} ${competition.uid}`],
@@ -428,8 +428,8 @@ function CompetitionPanel({ competition, substitutes, names, held, onSaved, onFa
   return (
     <ProfileFrame {...frame}>
       <section className="profile-group squad-rules">
-        <h3>{text.title}</h3>
-        <p className="note">{hasRules(competition) ? text.intro : text.noneGiven}</p>
+        <GroupTitle note={hasRules(competition) ? text.intro : null}>{text.title}</GroupTitle>
+        {!hasRules(competition) && <p className="note">{text.noneGiven}</p>}
         {substitutes?.unavailable === "unreadable" && <p className="note">{text.substitutesUnavailable}</p>}
         {subs !== undefined && subs.unavailable !== "noSettings" && (
           <div className="prize-actions">

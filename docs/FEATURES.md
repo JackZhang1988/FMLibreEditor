@@ -62,7 +62,8 @@ The game shows a change once you press **Continue** in FM.
   and its world ranking, with its points.
 - Logos, flags and faces come from your graphics packs. Where a pack has none, the app shows the
   game's own: FM27 ships club logos, photos of players, flags and competition logos for the leagues
-  it has licences for. Initials stand in where neither has a picture.
+  it has licences for. Where neither has a picture, a club gets a badge in its own colours, read
+  from the game, and a player a shirt in his club's colours with his squad number.
 - See and sort player transfer values in the **Value** column, and filter by minimum or maximum
   value in your chosen currency.
 
@@ -221,5 +222,6 @@ Even so: use it with offline, single-player saves, and back up your save before 
 - The app updates itself on Windows and macOS: one click downloads and installs a new
   version.
 - **Appearance…** in the settings: the interface's scale (80% to 150%), compact, normal or
-  comfortable rows, the colours and limits of the attribute bands, and an accent colour taken
-  from your club's logo. Six themes: System, Light, Dark, Navy, Black and High contrast.
+  comfortable rows, the colours and limits of the attribute bands, an accent colour taken
+  from your club's logo, and the dynamic club theme, which shows a club's own colours in its
+  profile and its players'. Six themes: System, Light, Dark, Navy, Black and High contrast.

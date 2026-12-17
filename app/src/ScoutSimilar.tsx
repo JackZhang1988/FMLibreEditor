@@ -272,7 +272,7 @@ function ReferenceCard({ similar, onOpen }: { similar: Similar; onOpen: (player:
   const { player } = similar;
   return (
     <div className="scout-reference-card">
-      <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.face} />
+      <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.face} shirt club={player.clubUid} />
       <div className="scout-reference-text">
         <span className="scout-reference-label">{text.reference}</span>
         <button
@@ -412,7 +412,7 @@ function PlayerPicker({
                   pick(player);
                 }}
               >
-                <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} />}>
+                <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} shirt club={player.clubUid} />}>
                   <span className="name">{player.name}</span>
                   <span className="sub muted">
                     {[player.club ?? scoutingText.freeAgent, player.positions.map(positionLabel).join(", ")]

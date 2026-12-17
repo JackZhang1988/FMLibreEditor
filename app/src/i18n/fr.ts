@@ -1872,6 +1872,7 @@ export const fr: Strings = {
         "recommence à modifier ces valeurs. L'application se souvient de ce qui est bloqué dans cette partie, et le " +
         "bloque à nouveau la prochaine fois qu'elle s'y connecte.",
     },
+    moreInfo: "Plus d'informations",
 
     connect: {
       title: "Se connecter à Football Manager 27",
@@ -4222,6 +4223,8 @@ export const fr: Strings = {
     reset: "Réinitialiser",
     clubAccent: "Accent de mon club",
     clubAccentNote: "Prend la couleur du logo de votre club.",
+    clubTheme: "Thème dynamique du club",
+    clubThemeNote: "Affiche les couleurs d'un club dans son profil et ceux de ses joueurs.",
     close: "Fermer",
   },
 

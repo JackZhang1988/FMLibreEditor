@@ -188,7 +188,7 @@ function ItemLine({ item }: { item: Item }) {
     const player = found.row;
     return (
       <>
-        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} />
+        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} shirt club={player.clubUid} />
         <NameLines name={player.name} sub={player.positions.slice(0, POSITIONS_SHOWN).map(positionLabel).join(", ")} />
         <ClubNote uid={player.clubUid} name={player.club} none={profileText.freeAgent} />
       </>

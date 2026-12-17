@@ -1819,6 +1819,7 @@ export const it: Strings = {
         "L'app si ricorda cosa è congelato in questo salvataggio e lo congela di nuovo la prossima volta che vi si " +
         "connette.",
     },
+    moreInfo: "Maggiori informazioni",
 
     connect: {
       title: "Connettiti a Football Manager 27",
@@ -4135,6 +4136,8 @@ export const it: Strings = {
     reset: "Ripristina",
     clubAccent: "Colore d'accento dal mio club",
     clubAccentNote: "Prende il colore dallo stemma del tuo club.",
+    clubTheme: "Tema dinamico del club",
+    clubThemeNote: "Mostra i colori del club nel suo profilo e in quelli dei suoi giocatori.",
     close: "Chiudi",
   },
 

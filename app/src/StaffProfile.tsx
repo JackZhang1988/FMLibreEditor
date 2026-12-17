@@ -1,9 +1,10 @@
-import { Fragment, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AttributeActions } from "./AttributeActions";
 import { EditableValue } from "./EditControls";
 import { changeStaffJob, offeredStaffJobs, youthStaffJob } from "./editing";
 import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { useClubColours } from "./clubColours";
 import { useKeptProfile } from "./kept";
 import {
   editText,
@@ -16,13 +17,13 @@ import {
   teamLabel,
   type StaffAttributeKey,
 } from "./labels";
-import { MoveButton } from "./MoveDialog";
+import { moveLabel, moveNote, useMoveDialog } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
-import { RenameButton } from "./NamesDialog";
+import { renameLabel, renameNote, useRenameDialog } from "./NamesDialog";
 import { ClubLogo, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { ProfileHistory } from "./ProfileHistory";
-import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
-import { ReleaseButton } from "./ReleaseDialog";
+import { panelIds, ProfileTabs, TabPanel, TabsPlaceholder, useChangedTabs, useSeenTabs } from "./ProfileTabs";
+import { releaseLabel, releaseNote, useReleaseDialog } from "./ReleaseDialog";
 import {
   attributeRow,
   Born,
@@ -161,6 +162,11 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
   const loaded = useProfileDetails<StaffDetails>("staff_details", member.uid, version);
   const editing = useProfileEditing("staff", member.uid);
   const favourite = useKeptProfile("staff", member.uid);
+  // Transfer, Rename and Release are in the menu of the head: its button takes focus back when their dialogs close.
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const move = useMoveDialog("staff", menuButton);
+  const rename = useRenameDialog("staff", menuButton);
+  const release = useReleaseDialog("staff", menuButton);
   const base = useId();
   const where = modal ? "dialog" : "list";
   const [tab, setTab] = useState<StaffTab>(lastTab[where]);
@@ -172,6 +178,10 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
   const seen = useSeenTabs(tab);
   const details = loaded?.details;
   const info: StaffSummary = details ?? member;
+  const offered = useStaffRelease(info.job);
+  // His club's colours, for the dynamic club theme.
+  const colours = useClubColours(info.clubUid);
+  const releasable = offered && !info.isHuman && info.club !== null;
   const vitals = [
     info.dateOfBirth && <Born dateOfBirth={info.dateOfBirth} age={info.age} />,
     <CopyUid label={profileText.id} uid={info.uid} />,
@@ -180,6 +190,7 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
   return (
     <ProfileFrame
       picture={<PersonFace uid={info.uid} name={info.name} size={PICTURE_SIZE.face} />}
+      colours={colours}
       name={info.name}
       fullName={info.fullName}
       badge={info.isHuman ? <HumanBadge /> : undefined}
@@ -199,7 +210,7 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
       currentAbility={info.currentAbility}
       potentialAbility={info.potentialAbility}
       tabs={
-        details && (
+        details ? (
           <ProfileTabs
             tabs={TABS}
             tab={tab}
@@ -209,6 +220,8 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
             changed={changed}
             onSelect={select}
           />
+        ) : (
+          <TabsPlaceholder />
         )
       }
       shownTab={tab}
@@ -218,29 +231,55 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
       modal={modal}
       favourite={favourite}
       actions={
-        // Only while the profile is read, not edited. Someone who is not you is signed (with no club) or moved, and
-        // released (with a club); anyone, you too, is renamed.
-        editing.editable &&
-        editing.stage === "view" && (
-          <div className="move-actions">
-            {!info.isHuman && (
-              <MoveButton
-                kind="staff"
-                player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid, job: info.job }}
-                contract={null}
-                ready={details !== undefined}
-              />
-            )}
-            {!info.isHuman && info.club !== null && info.job !== null && (
-              <StaffRelease
-                job={info.job}
-                member={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
-              />
-            )}
-            <RenameButton person={{ uid: info.uid, name: info.name }} kind="staff" />
-          </div>
-        )
+        <>
+          {move.dialog}
+          {rename.dialog}
+          {release.dialog}
+        </>
       }
+      // Only while the profile is read, not edited. Someone who is not you is signed (with no club) or moved, and
+      // released (with a club and a job the editor gives and takes away); anyone, you too, is renamed.
+      menu={
+        editing.editable && editing.stage === "view"
+          ? [
+              ...(info.isHuman
+                ? []
+                : [
+                    {
+                      action: "transfer",
+                      label: moveLabel(),
+                      title: moveNote("staff", info.club),
+                      waiting: details === undefined,
+                      dialog: true,
+                    },
+                  ]),
+              { action: "rename", label: renameLabel(), title: renameNote(), waiting: false, dialog: true },
+              ...(releasable
+                ? [
+                    {
+                      action: "release",
+                      label: releaseLabel(),
+                      title: releaseNote("staff"),
+                      waiting: false,
+                      dialog: true,
+                      rule: true,
+                      danger: true,
+                    },
+                  ]
+                : []),
+            ]
+          : undefined
+      }
+      menuButton={menuButton}
+      onMenuPick={(action) => {
+        if (action === "transfer") {
+          move.open({ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid, job: info.job }, null);
+        } else if (action === "rename") {
+          rename.open({ uid: info.uid, name: info.name });
+        } else if (action === "release" && info.club !== null) {
+          release.open({ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid });
+        }
+      }}
     >
       {details && (
         <StaffPanels
@@ -255,17 +294,12 @@ export function StaffProfile({ member, version, onClose, modal }: StaffProfilePr
   );
 }
 
-interface StaffReleaseProps {
-  /** The member of staff's job, as a contract code. */
-  job: number;
-  member: { uid: number; name: string; club: string; clubUid: number | null };
-}
-
 /**
- * Release, beside Transfer, for a member of staff whose job the editor gives and takes away: not the board, nor a job
- * it cannot name, whom the game keeps in another way. The dialog says why another cannot be released.
+ * Whether Release is offered for a member of staff with the job `job`, a contract code: for a job the editor gives and
+ * takes away, not the board, nor a job it cannot name, whom the game keeps in another way. The dialog says why another
+ * cannot be released. False until the jobs have been read.
  */
-function StaffRelease({ job, member }: StaffReleaseProps) {
+function useStaffRelease(job: number | null): boolean {
   const [jobs, setJobs] = useState<number[] | null>(null);
 
   useEffect(() => {
@@ -279,7 +313,7 @@ function StaffRelease({ job, member }: StaffReleaseProps) {
     };
   }, []);
 
-  return jobs?.includes(job) ? <ReleaseButton kind="staff" player={member} /> : null;
+  return job !== null && (jobs?.includes(job) ?? false);
 }
 
 interface StaffPanelsProps {

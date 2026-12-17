@@ -85,9 +85,9 @@ async function openProfile(app, member) {
   return profile;
 }
 
-/** The text of the buttons beside Edit in the profile `profile`. */
+/** What the menu after Edit in the head of the profile `profile` offers. */
 function actionsOf(app, profile) {
-  return app.js(`[...${profile}.querySelectorAll(".move-actions button")].map((b) => b.textContent.trim())`);
+  return app.profileMenuItems(profile);
 }
 
 export async function run({ app, report, probe }) {
@@ -139,8 +139,8 @@ export async function run({ app, report, probe }) {
   // The same through his profile: Rename beside Transfer and Release, a new last name, the new name in the header.
   const profile = await openProfile(app, coach);
   const buttons = await actionsOf(app, profile);
-  report.check("his profile offers Rename beside Transfer and Release", ["Transfer", "Release", "Rename"].every((b) => buttons.includes(b)), buttons.join(", "));
-  await app.click(`${profile}.querySelector("button.rename-toggle")`, "Rename");
+  report.check("his profile's menu offers Rename with Transfer and Release", ["Transfer", "Release", "Rename"].every((b) => buttons.includes(b)), buttons.join(", "));
+  await app.profileMenu(profile, "rename", "Rename");
   const dialog = `document.querySelector('[role="dialog"].names-dialog')`;
   const lastInput = `${dialog}?.querySelector('input[name="last"]')`;
   await app.waitFor(`${lastInput} && !${lastInput}.disabled`, "the last name's input", 20000);

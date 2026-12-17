@@ -1719,6 +1719,7 @@ export const id: Strings = {
         "Jadi ini hanya bekerja selama aplikasi terbuka dan terhubung; tutup aplikasinya, dan game mengubahnya lagi. " +
         "Aplikasi mengingat apa yang dibekukan di save ini, dan membekukannya lagi saat berikutnya terhubung ke save itu.",
     },
+    moreInfo: "Informasi lebih lanjut",
 
     connect: {
       title: "Hubungkan ke Football Manager 27",
@@ -3951,6 +3952,8 @@ export const id: Strings = {
     reset: "Atur ulang",
     clubAccent: "Aksen dari klubku",
     clubAccentNote: "Mengambil warna dari logo klubmu.",
+    clubTheme: "Tema klub dinamis",
+    clubThemeNote: "Menampilkan warna klub di profilnya dan profil pemainnya.",
     close: "Tutup",
   },
 

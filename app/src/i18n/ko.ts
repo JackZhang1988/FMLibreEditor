@@ -1764,6 +1764,7 @@ export const ko: Strings = {
         "앱이 열려 있고 연결된 동안에만 작동하며, 앱을 닫으면 게임이 값을 다시 바꿉니다. 앱은 이 세이브에서 고정한 " +
         "항목을 기억하고, 다음에 연결하면 다시 고정합니다.",
     },
+    moreInfo: "자세한 정보",
 
     connect: {
       title: "풋볼 매니저 27에 연결",
@@ -4000,6 +4001,8 @@ export const ko: Strings = {
     reset: "초기화",
     clubAccent: "내 구단 강조 색상",
     clubAccentNote: "내 구단 엠블럼에서 색을 가져옵니다.",
+    clubTheme: "동적 클럽 테마",
+    clubThemeNote: "구단과 소속 선수의 프로필에 구단 색상을 표시합니다.",
     close: "닫기",
   },
 

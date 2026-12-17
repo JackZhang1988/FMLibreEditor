@@ -158,7 +158,7 @@ export async function run({ app, report }) {
   const DIALOG = `document.querySelector(".team-buttons-dialog")`;
   const FOOT = (word) =>
     `[...${DIALOG}.querySelectorAll(".modal-foot button")].find((b) => b.textContent === "${word}")`;
-  const DEFAULT_ROW = ["Team at its best", "More actions", "Destroy"];
+  const DEFAULT_ROW = ["Team at its best", "More actions"];
   const openChooser = async () => {
     await app.click(MORE, "More actions");
     const items = await app.waitFor(`${MENU}.length > 0 && ${MENU}.map((item) => item.textContent)`, "the menu");

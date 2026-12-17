@@ -43,7 +43,10 @@ const SCROLL_PAUSE = 30;
 const ROWS_AROUND = 8;
 
 /** The height of a row and of the head row until they are measured, in pixels (see `--list-row-height`). */
-const ROW_HEIGHT = 34;
+const ROW_HEIGHT = 36;
+
+/** How long the panel of a profile takes to come in (`--motion-panel` in App.css), and a little more. */
+const ENTRY_MS = 240;
 const HEAD_HEIGHT = 34;
 
 /**
@@ -1383,6 +1386,17 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
   // another is shown (`display: none`), so that edits pending in it are kept; only the profile on show answers the
   // keys. Drawn again when the tabs change, not whenever the list does (as it scrolls, say).
   const tabbed = tabs.list.length > 1 || tabs.list.some((tab) => tab.pinned);
+  // The panel comes in once, when the first profile opens: another row picked puts its profile where the last one
+  // was, with no entry, so that the panel does not jump from row to row.
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    if (!showProfile) {
+      setEntered(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setEntered(true), ENTRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [showProfile]);
   const area = useMemo(() => {
     if (!showProfile) {
       return null;
@@ -1410,7 +1424,7 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
     const headNav = !tabbed && front !== undefined && front.history.length > 1 ? (
       <ProfileNav nav={nav} go={stripActions.go} />
     ) : null;
-    const areaClass = ["profile-area", tabbed && "tabbed", pairOn && "pair", full && "full"];
+    const areaClass = ["profile-area", tabbed && "tabbed", pairOn && "pair", full && "full", entered && "entered"];
     return (
       <div className={areaClass.filter(Boolean).join(" ")}>
         {pairOn && strip}
@@ -1458,7 +1472,7 @@ export function ListBrowser<Row extends { uid: number; name: string }>(props: Li
     );
     // The calls the area makes go through refs (`tabActions`, `slotCallsOf`), or are the same at every draw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showProfile, tabs, tabbed, pendingTabs, pairOn, canPair, full, profile, version, base, stripActions]);
+  }, [showProfile, tabs, tabbed, pendingTabs, pairOn, canPair, full, profile, version, base, stripActions, entered]);
   const arranged = layout?.arranged ?? false;
   const gridClass = ["grid list-grid", tableClass, arranged && "arranged"].filter(Boolean).join(" ");
 

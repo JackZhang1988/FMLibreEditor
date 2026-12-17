@@ -1879,6 +1879,7 @@ export const zhCN: Strings = {
       note:
         "锁定不会永久改变游戏数据：FMLibreEditor 每 2 秒写回一次被游戏扣减的数值。因此只有应用保持打开并连接时才有效；关闭应用后，游戏会继续修改这些数值。锁定项目会记录在当前存档中，下次连接时自动恢复。",
     },
+    moreInfo: "更多信息",
 
     /** The panel shown while not connected. */
     connect: {
@@ -4359,6 +4360,8 @@ export const zhCN: Strings = {
     reset: "重置",
     clubAccent: "使用我的俱乐部的强调色",
     clubAccentNote: "取自你俱乐部队徽的颜色。",
+    clubTheme: "动态俱乐部主题",
+    clubThemeNote: "在俱乐部及其球员的资料中显示俱乐部的颜色。",
     close: "关闭",
   },
 

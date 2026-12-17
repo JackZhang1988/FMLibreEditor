@@ -1922,6 +1922,7 @@ export const ptBR: Strings = {
         "só funciona enquanto o app está aberto e conectado; feche-o e o jogo volta a alterar esses valores. O app lembra " +
         "o que está congelado neste save e congela de novo na próxima vez que se conectar a ele.",
     },
+    moreInfo: "Mais informações",
 
     /** The panel shown while not connected. */
     connect: {
@@ -4365,6 +4366,8 @@ export const ptBR: Strings = {
     reset: "Redefinir",
     clubAccent: "Destaque do meu clube",
     clubAccentNote: "Usa a cor do escudo do seu clube.",
+    clubTheme: "Tema dinâmico do clube",
+    clubThemeNote: "Mostra as cores do clube no perfil dele e no de seus jogadores.",
     close: "Fechar",
   },
 

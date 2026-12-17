@@ -1850,6 +1850,7 @@ export const de: Strings = {
         "das Spiel die Werte wieder. Die App merkt sich, was in diesem Spielstand eingefroren ist, und friert es beim " +
         "nächsten Verbinden erneut ein.",
     },
+    moreInfo: "Mehr Informationen",
 
     connect: {
       title: "Mit Football Manager 27 verbinden",
@@ -4189,6 +4190,8 @@ export const de: Strings = {
     reset: "Zurücksetzen",
     clubAccent: "Akzentfarbe des eigenen Vereins",
     clubAccentNote: "Nimmt die Farbe aus dem Wappen Ihres Vereins.",
+    clubTheme: "Dynamisches Vereinsdesign",
+    clubThemeNote: "Zeigt die Farben eines Vereins in seinem Profil und in denen seiner Spieler.",
     close: "Schließen",
   },
 

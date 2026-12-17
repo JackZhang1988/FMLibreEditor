@@ -4,7 +4,7 @@
 // own change, and one undo from the Changes view puts that name back. The game takes a new first, last or common name
 // into its tables of names only while they have room, which the dialog asks for before it offers to write.
 
-import { useContext, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { playerNames, renamePlayer, renameStaff, staffNames } from "./editing";
 import { describeError } from "./format";
@@ -38,40 +38,34 @@ function valuesOf(names: PersonNames): Values {
   };
 }
 
-/** The Rename button of a player's or a member of staff's profile, and the dialog it opens. */
-export function RenameButton({ person, kind = "player" }: { person: RenamingPerson; kind?: Entity }) {
+/** Rename as the menu of a profile names it, and what it says of itself there. */
+export const renameLabel = () => text.button;
+export const renameNote = () => text.buttonTitle;
+
+/**
+ * The Rename dialog of a player's or a member of staff's profile, for the Rename of the profile's menu (see
+ * `ProfileFrame`): `open` shows it and `dialog` is drawn with the profile. Once the dialog is gone, focus goes
+ * back to `returnTo`, the menu's button.
+ */
+export function useRenameDialog(kind: Entity, returnTo: RefObject<HTMLElement | null>) {
   const { onEdited } = useContext(EditorContext);
   // The person the dialog was opened for: the profile behind it cannot change while it is up.
   const [opened, setOpened] = useState<RenamingPerson | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
-  // Once the dialog is gone, focus goes back to the button that opened it. Doing it earlier, with the dialog still
-  // up, would only make the dialog take focus back.
   useEffect(() => {
     if (wasOpen.current && opened === null) {
-      button.current?.focus();
+      returnTo.current?.focus();
     }
     wasOpen.current = opened !== null;
-  }, [opened]);
+  }, [opened, returnTo]);
 
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="release-toggle rename-toggle"
-        aria-haspopup="dialog"
-        data-tip={text.buttonTitle}
-        onClick={() => setOpened(person)}
-      >
-        {text.button}
-      </button>
-      {opened && (
-        <NamesDialog person={opened} kind={kind} onRenamed={onEdited} onClose={() => setOpened(null)} />
-      )}
-    </>
-  );
+  return {
+    open: (person: RenamingPerson) => setOpened(person),
+    dialog: opened && (
+      <NamesDialog person={opened} kind={kind} onRenamed={onEdited} onClose={() => setOpened(null)} />
+    ),
+  };
 }
 
 interface NamesDialogProps {

@@ -40,7 +40,9 @@ import {
 import { CSV_FORMATS, ExportToggle, type ExportJob } from "./ExportDialog";
 import { fieldTable } from "./fieldTables";
 import { describeError, formatDateTime, formatTime } from "./format";
+import { InfoTip } from "./InfoTip";
 import {
+  appText,
   changesText as text,
   exportText,
   fieldLabel,
@@ -681,6 +683,8 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
       <section className="players changes">
         <div className="toolbar">
           <h2 className="view-title">{text.title}</h2>
+          {/* How the log works, for whoever asks: not lines that are always there. */}
+          <InfoTip label={appText.moreInfo} note={`${text.hint} ${text.continueHint}`} />
           {/* The count follows the search and the filters; read out when it changes. */}
           <span className="count" role="status">
             {filtering && log.length > 0
@@ -785,8 +789,6 @@ export function ChangesView({ log, error, reload, onUndone, filter, onFilter }: 
             </>
           )}
         </div>
-        <p className="view-note">{text.hint}</p>
-        <p className="view-note">{text.continueHint}</p>
         {earlierCount > 0 && <p className="view-note">{text.earlierNote(earlierCount, missingCount)}</p>}
 
         <div className="toolbar changes-filters">

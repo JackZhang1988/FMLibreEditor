@@ -1773,6 +1773,7 @@ export const es: Strings = {
         "eso solo funciona mientras la aplicación está abierta y conectada; si la cierras, el juego vuelve a cambiarlos. " +
         "La aplicación recuerda lo congelado en esta partida y lo vuelve a congelar la próxima vez que se conecte a ella.",
     },
+    moreInfo: "Más información",
 
     connect: {
       title: "Conectar con Football Manager 27",
@@ -4113,6 +4114,8 @@ export const es: Strings = {
     reset: "Restablecer",
     clubAccent: "Acento de mi club",
     clubAccentNote: "Toma el color del escudo de tu club.",
+    clubTheme: "Tema dinámico del club",
+    clubThemeNote: "Muestra los colores del club en su perfil y en los de sus jugadores.",
     close: "Cerrar",
   },
 

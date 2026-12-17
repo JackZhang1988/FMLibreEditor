@@ -498,8 +498,9 @@ fn player_fields(layout: &Layout) -> Vec<Field> {
         field("potential_ability", p.potential_ability, Kind::I16, 1..=200).plausible(-200..=200),
         field("height", p.height, Kind::U16, 140..=220).plausible(100..=250),
         field("nation", p.nation, Kind::Pointer, POINTERS).single(),
-        // Any birth date from 1940 to 2020; the game works out the age from it.
-        field("date_of_birth", p.date_of_birth, Kind::Date, 19400101..=20201231).plausible(19000101..=21001231),
+        // Any birth date from 1940 to 2100; the game works out the age from it. Not capped at the database's years: a
+        // save played on for decades has youth intakes born long after them, and their dates must stay editable.
+        field("date_of_birth", p.date_of_birth, Kind::Date, 19400101..=21001231).plausible(19000101..=21001231),
         // Pounds; -1 is none set.
         field("asking_price", p.asking_price, Kind::I32, 0..=2_000_000_000)
             .plausible(-1..=i64::from(i32::MAX))
@@ -584,9 +585,9 @@ fn staff_fields(layout: &Layout) -> Vec<Field> {
         field("reputation.current", s.current_reputation, Kind::U16, 0..=10_000),
         field("reputation.world", s.world_reputation, Kind::U16, 0..=10_000),
         field("nation", s.nation, Kind::Pointer, POINTERS).single(),
-        // As for players: any birth date from 1940 to 2020; the age follows from it. In the person block, which the human
+        // As for players: any birth date from 1940 to 2100; the age follows from it. In the person block, which the human
         // manager's shift moves.
-        field("date_of_birth", s.date_of_birth, Kind::Date, 19400101..=20201231).plausible(19000101..=21001231),
+        field("date_of_birth", s.date_of_birth, Kind::Date, 19400101..=21001231).plausible(19000101..=21001231),
     ];
     out.extend(crate::STAFF_ATTRIBUTE_GROUPS.iter().flat_map(|(_, keys)| keys.iter()).filter_map(|key| {
         if let Some(&offset) = s.attributes.get(*key) {
@@ -1568,7 +1569,9 @@ mod tests {
         let price = field("asking_price");
         assert!(price.takes(-1) && price.takes(0) && price.takes(25_000_000) && !price.takes(-2));
         let born = field("date_of_birth");
-        assert!(born.takes(19960912) && !born.takes(18991231) && !born.takes(20300101));
+        // Youth intakes of a save played on for decades are born long after the database's years (#416).
+        assert!(born.takes(19960912) && born.takes(20300101) && born.takes(21001231));
+        assert!(!born.takes(18991231) && !born.takes(19391231) && !born.takes(21010101));
         // Reasons to be unhappy are only ever removed, all at once.
         let unhappiness = field("contract.unhappiness");
         assert!(unhappiness.takes(0) && !unhappiness.takes(1));
@@ -1876,10 +1879,10 @@ mod tests {
         let player = fields(&layout, Entity::Player).into_iter().find(|f| f.key == "date_of_birth").expect("field");
         // The player field's ranges; set or moved by years in a mass edit as well.
         assert!(born.kind == Kind::Date && born.place == Place::Object && born.mass);
-        assert_eq!((born.min, born.max, &born.plausible), (19400101, 20201231, &(19000101..=21001231)));
+        assert_eq!((born.min, born.max, &born.plausible), (19400101, 21001231, &(19000101..=21001231)));
         assert_eq!((born.min, born.max, &born.plausible), (player.min, player.max, &player.plausible));
-        assert!(born.takes(19400101) && born.takes(20201231) && born.takes(19581103));
-        assert!(!born.takes(19391231) && !born.takes(20210101) && !born.takes(0));
+        assert!(born.takes(19400101) && born.takes(20201231) && born.takes(20350214) && born.takes(19581103));
+        assert!(!born.takes(19391231) && !born.takes(21010101) && !born.takes(0));
         assert!(born.is_plausible(19000101) && born.is_plausible(21001231) && !born.is_plausible(18991231));
         // In the person block: a plain member of staff has it at its offset, the human manager 0x340 further.
         assert!(born.offset >= layout.staff.person_block && born.shifted);

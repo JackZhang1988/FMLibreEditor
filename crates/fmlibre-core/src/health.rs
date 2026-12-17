@@ -223,10 +223,21 @@ impl DateEvidence {
     }
 }
 
-/// A player can be born after the database cutoff in an old save: youth intakes keep being generated as the game
-/// advances. These are valid FM dates and must not make the player-field safety check fail.
+/// A person can be born after the database cutoff in an old save: youth intakes keep being generated as the game
+/// advances, and some of them go on to be staff (a 2050 save failed the staff check on them, #416). These are valid FM
+/// dates and must not make the player or staff safety check fail.
+fn birth_year_fits(born: FmDate) -> bool {
+    (1900..=2100).contains(&born.year)
+}
+
+/// A player's birth date, which every player has.
 fn player_birth_date_fits(date: Option<FmDate>) -> bool {
-    date.is_some_and(|born| (1900..=2100).contains(&born.year))
+    date.is_some_and(birth_year_fits)
+}
+
+/// A member of staff's birth date, where he has one.
+fn staff_birth_date_fits(date: Option<FmDate>) -> bool {
+    date.is_none_or(birth_year_fits)
 }
 
 /// How a date fits [`DateEvidence`].
@@ -998,7 +1009,7 @@ fn check_staff(session: &Session) -> CheckResult {
         let at = |offset: u64| s.at(offset, shift) as usize;
         let u16_at = |offset: u64| u16::from_le_bytes([bytes[at(offset)], bytes[at(offset) + 1]]);
         let born = FmDate::from_raw(u16_at(s.date_of_birth), u16_at(s.date_of_birth + 2));
-        let born = born.is_none_or(|born| (1900..=2020).contains(&born.year));
+        let born = staff_birth_date_fits(born);
         let ability = u16_at(s.current_ability) <= 200 && (-200..=200).contains(&(u16_at(s.potential_ability) as i16));
         let reputation = [s.home_reputation, s.current_reputation, s.world_reputation]
             .iter()
@@ -1123,6 +1134,18 @@ mod tests {
         assert!(player_birth_date_fits(Some(date(2100, 12, 31))));
         assert!(!player_birth_date_fits(Some(date(2101, 1, 1))));
         assert!(!player_birth_date_fits(None));
+    }
+
+    #[test]
+    fn staff_birth_dates_cover_youth_intakes_grown_into_staff() {
+        // #416: a 2050 save failed the staff check on young coaches and scouts born after 2020.
+        assert!(staff_birth_date_fits(Some(date(2030, 5, 2))));
+        assert!(staff_birth_date_fits(Some(date(1958, 11, 3))));
+        assert!(staff_birth_date_fits(Some(date(2100, 12, 31))));
+        assert!(!staff_birth_date_fits(Some(date(2101, 1, 1))));
+        assert!(!staff_birth_date_fits(Some(date(1899, 12, 31))));
+        // A member of staff without a birth date still fits, as before.
+        assert!(staff_birth_date_fits(None));
     }
 
     fn date(year: u16, month: u8, day: u8) -> FmDate {

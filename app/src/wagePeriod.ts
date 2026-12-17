@@ -21,8 +21,9 @@ const WEEKS: Record<WagePeriod, number> = {
 /** Where the chosen wage period is kept. */
 const STORAGE_KEY = "fmlibre.wagePeriod";
 
-function isWagePeriod(value: string | null): value is WagePeriod {
-  return value !== null && Object.prototype.hasOwnProperty.call(WEEKS, value);
+/** Whether `value` names one of the wage periods. */
+export function isWagePeriod(value: unknown): value is WagePeriod {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(WEEKS, value);
 }
 
 /** The wage period the user chose earlier; weekly, as the game keeps wages, when none is saved or it cannot be read. */
@@ -65,6 +66,50 @@ export const wageToShown = (poundsPerWeek: number): number => Math.round(inCurre
  * to the exact weekly pounds it came from.
  */
 export const wageToPounds = (shown: number): number => toPounds(shown / weeks);
+
+/**
+ * The smallest whole weekly pound whose shown wage is at least `shown`: for an inclusive minimum wage filter,
+ * so no player shown below the bound matches.
+ */
+export function wageMinToPounds(shown: number): number {
+  if (shown <= 0) {
+    return 0;
+  }
+  let pounds = Math.max(0, Math.floor(toPounds(shown / weeks)));
+  while (wageToShown(pounds) < shown) {
+    pounds += 1;
+  }
+  while (pounds > 0 && wageToShown(pounds - 1) >= shown) {
+    pounds -= 1;
+  }
+  return pounds;
+}
+
+/**
+ * The largest whole weekly pound whose shown wage is at most `shown`: for an inclusive maximum wage filter,
+ * so no player shown above the bound matches.
+ */
+export function wageMaxToPounds(shown: number): number {
+  if (shown <= 0) {
+    return 0;
+  }
+  let pounds = Math.max(0, Math.floor(toPounds(shown / weeks)));
+  while (wageToShown(pounds + 1) <= shown) {
+    pounds += 1;
+  }
+  while (pounds > 0 && wageToShown(pounds) > shown) {
+    pounds -= 1;
+  }
+  return pounds;
+}
+
+/**
+ * Converts a wage amount typed in `from` to the current wage period (in the same currency), rounded to the nearest
+ * whole unit. Keeps wage filter bounds pointing at the same salary when the period changes.
+ */
+export function convertWageAmount(amount: number, from: WagePeriod): number {
+  return from === wagePeriod ? amount : Math.round((amount * weeks) / WEEKS[from]);
+}
 
 /**
  * Makes `next` the wage period and reloads the window to apply it, as a new language or currency is (see `setLocale`

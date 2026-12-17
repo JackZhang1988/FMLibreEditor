@@ -13,6 +13,7 @@ import { isRecord } from "./restore";
 import type { ColumnOrder } from "./SortHeader";
 import { NO_STAFF_FILTERS, readStaffFields, type StaffFilterFields } from "./StaffFilters";
 import type { PlayerColumnSort, PlayerOrder, PlayerSort, StaffColumnSort, StaffOrder, StaffSort } from "./types";
+import { convertWageAmount, isWagePeriod, wagePeriod, type WagePeriod } from "./wagePeriod";
 
 /** The most filters a list keeps, and the longest name one has. */
 export const MAX_SAVED = 20;
@@ -49,6 +50,8 @@ export interface SavedFilterKind<Fields, Order> {
   /** The list's ready-made filters, in the order the select offers them. */
   ready: readonly ReadyFilter<Fields, Order>[];
   readFields: (value: unknown) => Fields;
+  /** Turns `fields` into what is stored; omitted when `fields` are stored as they are. */
+  writeFields?: (fields: Fields) => unknown;
   readOrder: (value: unknown) => Order | null;
 }
 
@@ -109,13 +112,25 @@ function healthState(value: unknown): "only" | "excluded" | "" {
   return value === "only" || value === "excluded" ? value : "";
 }
 
+/** Converts a stored wage filter text from the period it was saved in to the active wage period. */
+function convertWageText(text: string, from: WagePeriod): string {
+  if (text === "" || from === wagePeriod) {
+    return text;
+  }
+  const amount = Number(text.trim());
+  return Number.isFinite(amount) && amount >= 0 ? String(convertWageAmount(amount, from)) : text;
+}
+
 /**
  * The fields of the player filter bar from a stored value; a field that is missing or is not what the bar holds is
- * empty. It also brings the bar back after the language was switched (see `restore.ts`).
+ * empty. Wage bounds saved under another wage period (or before wage periods existed, taken as weekly) are converted to
+ * the active period. It also brings the bar back after the language, currency or wage period was switched (see
+ * `restore.ts`).
  */
 export function readFields(value: unknown): PlayerFilterFields {
   const given = isRecord(value) ? value : {};
   const none = NO_PLAYER_FILTERS;
+  const savedPeriod: WagePeriod = isWagePeriod(given.wagePeriod) ? given.wagePeriod : "weekly";
   return {
     ...readPersonFields(given, PLAYER_ATTRIBUTES),
     position: textOr(given.position, none.position, (text) => text === "" || POSITION_KEYS.has(text)),
@@ -123,8 +138,8 @@ export function readFields(value: unknown): PlayerFilterFields {
     maxValue: textOr(given.maxValue, none.maxValue, isNumberText),
     minHeight: textOr(given.minHeight, none.minHeight, isNumberText),
     maxHeight: textOr(given.maxHeight, none.maxHeight, isNumberText),
-    minWage: textOr(given.minWage, none.minWage, isNumberText),
-    maxWage: textOr(given.maxWage, none.maxWage, isNumberText),
+    minWage: convertWageText(textOr(given.minWage, none.minWage, isNumberText), savedPeriod),
+    maxWage: convertWageText(textOr(given.maxWage, none.maxWage, isNumberText), savedPeriod),
     homegrownNation: textOr(given.homegrownNation, none.homegrownNation),
     homegrownClub: textOr(given.homegrownClub, none.homegrownClub),
     hideOwnClub: typeof given.hideOwnClub === "boolean" ? given.hideOwnClub : none.hideOwnClub,
@@ -202,6 +217,7 @@ export const PLAYER_FILTERS: SavedFilterKind<PlayerFilterFields, PlayerOrder> = 
   none: NO_PLAYER_FILTERS,
   ready: PLAYER_READY,
   readFields,
+  writeFields: (fields) => ({ ...fields, wagePeriod }),
   readOrder,
 };
 
@@ -297,7 +313,10 @@ function writeStored<Fields, Order>(
   saved: readonly SavedFilter<Fields, Order>[],
 ): void {
   try {
-    window.localStorage.setItem(kind.storageKey, JSON.stringify(saved));
+    const serialized = kind.writeFields
+      ? saved.map((entry) => ({ ...entry, fields: kind.writeFields!(entry.fields) }))
+      : saved;
+    window.localStorage.setItem(kind.storageKey, JSON.stringify(serialized));
   } catch {
     // Without storage the filters last until the window is closed.
   }

@@ -21,11 +21,11 @@ import {
   type FilterChip,
   type PersonFilterFields,
 } from "./FilterBar";
-import { currencySymbol, formatMoney, formatWage } from "./format";
+import { currencySymbol, formatAmount, formatMoney } from "./format";
 import { playerListText, POSITION_LABELS, profileText, wagePerPeriodShort, type PositionKey } from "./labels";
 import { Picker, SuggestInput, type Suggestion } from "./Suggest";
 import type { KeptLists, PlayerFilter } from "./types";
-import { wageToPounds, wageToShown } from "./wagePeriod";
+import { wageMaxToPounds, wageMinToPounds, wageToShown } from "./wagePeriod";
 
 const text = playerListText.filters;
 
@@ -102,9 +102,16 @@ function valueBound(typed: string): number | undefined {
   return amount === undefined ? undefined : toPounds(amount);
 }
 
-function wageBound(typed: string): number | undefined {
-  const amount = whole(typed, { min: 0, max: wageToShown(MOST_POUNDS) });
-  return amount === undefined ? undefined : Math.min(MOST_POUNDS, wageToPounds(amount));
+function wageTyped(typed: string): number | undefined {
+  return whole(typed, { min: 0, max: wageToShown(MOST_POUNDS) });
+}
+
+function wageBound(typed: string, edge: "min" | "max"): number | undefined {
+  const amount = wageTyped(typed);
+  if (amount === undefined) {
+    return undefined;
+  }
+  return edge === "min" ? wageMinToPounds(amount) : wageMaxToPounds(amount);
 }
 
 /** A height bound in centimetres; 0 is none, as it is where the layout does not place the height. */
@@ -126,8 +133,8 @@ export function toPlayerFilter(fields: PlayerFilterFields, kept: KeptLists): Pla
     maxValue: valueBound(fields.maxValue),
     minHeight: heightBound(fields.minHeight),
     maxHeight: heightBound(fields.maxHeight),
-    minWage: wageBound(fields.minWage),
-    maxWage: wageBound(fields.maxWage),
+    minWage: wageBound(fields.minWage, "min"),
+    maxWage: wageBound(fields.maxWage, "max"),
     homegrownNation: fields.homegrownNation.trim() || undefined,
     homegrownClub: fields.homegrownClub.trim() || undefined,
     excludeOwnClub: fields.hideOwnClub || undefined,
@@ -208,8 +215,8 @@ export function PlayerFilterBar({
   };
   /** The two ends of a money range as one chip, with the amounts as the list shows them. */
   const moneyChip = (key: "value" | "wage", label: string, min: string, max: string, clear: () => void) => {
-    const parse = key === "wage" ? wageBound : valueBound;
-    const show = key === "wage" ? formatWage : formatMoney;
+    const parse = key === "wage" ? wageTyped : valueBound;
+    const show = key === "wage" ? formatAmount : formatMoney;
     const low = parse(min);
     const high = parse(max);
     if (low === undefined && high === undefined) {

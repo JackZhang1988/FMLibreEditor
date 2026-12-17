@@ -22,6 +22,7 @@ import { SavedFilterControls } from "./SavedFilterControls";
 import { PLAYER_FILTERS, readFields, readOrder } from "./savedFilters";
 import type { PlayerOrder, PlayerSummary } from "./types";
 import type { Comparison } from "./useComparison";
+import { wagePeriod } from "./wagePeriod";
 
 const text = playerListText;
 
@@ -77,7 +78,7 @@ function PlayerBrowserView({
   // The sort keys, none until a head is clicked: no order is asked for, and the search answers with the best current
   // ability first.
   const [orders, setOrders] = useState<PlayerOrder[]>(() => restored("playerOrders", readOrders));
-  useSnapshot("playerFields", () => fields);
+  useSnapshot("playerFields", () => ({ ...fields, wagePeriod }));
   useSnapshot("playerOrders", () => orders);
 
   // The career's favourites and the profiles it opened last: the list asks again when they change while Show keeps to

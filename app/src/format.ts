@@ -1,6 +1,7 @@
 import { type Currency, currency, inCurrency, toShown } from "./currency";
 import { intlLocale, strings } from "./i18n";
 import type { Failure, FmDate, GameInfo, Storefront } from "./types";
+import { inWagePeriod, wageToShown } from "./wagePeriod";
 
 export const STOREFRONTS: Record<Storefront, string> = strings.game.storefronts;
 
@@ -166,6 +167,14 @@ function moneyFormat(options?: Intl.NumberFormatOptions): Intl.NumberFormat {
  */
 export function formatMoney(pounds: number, options?: Intl.NumberFormatOptions): string {
   return formatAmount(options ? inCurrency(pounds) : toShown(pounds), options);
+}
+
+/**
+ * A weekly wage the game keeps, in pounds, as the app shows it: in the chosen currency and wage period (see
+ * `wagePeriod.ts`), rounded as wage inputs round it, or with the decimals `options` ask for, such as compact figures.
+ */
+export function formatWage(poundsPerWeek: number, options?: Intl.NumberFormatOptions): string {
+  return formatAmount(options ? inWagePeriod(poundsPerWeek) : wageToShown(poundsPerWeek), options);
 }
 
 /** The sign of a currency as the language writes it: "£", "€", "$", "₺". */

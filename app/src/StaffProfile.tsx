@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AttributeActions } from "./AttributeActions";
 import { EditableValue } from "./EditControls";
 import { changeStaffJob, offeredStaffJobs, youthStaffJob } from "./editing";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { describeError, formatDate, formatNumber, formatWage } from "./format";
 import { useKeptProfile } from "./kept";
 import {
   editText,
@@ -14,6 +14,7 @@ import {
   STAFF_ATTRIBUTE_LABELS,
   staffListText,
   teamLabel,
+  wageLabel,
   type StaffAttributeKey,
 } from "./labels";
 import { MoveButton } from "./MoveDialog";
@@ -358,7 +359,7 @@ function StaffDigest({ details }: { details: StaffDetails }) {
         <dl className="stats">
           {contract && (
             <>
-              <Fact label={profileText.wage}>{formatMoney(contract.wage)}</Fact>
+              <Fact label={wageLabel}>{formatWage(contract.wage)}</Fact>
               <Fact label={profileText.expires}>{formatDate(contract.expires) || profileText.none}</Fact>
             </>
           )}

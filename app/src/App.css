@@ -6925,6 +6925,17 @@ button.destroy[aria-disabled="true"]:hover {
   font-variant-numeric: tabular-nums;
 }
 
+.settings-period-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
+}
+
 .settings-check {
   width: 14px;
   height: 14px;

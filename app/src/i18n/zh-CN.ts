@@ -824,12 +824,20 @@ export const zhCN: Strings = {
 
     // Contract
     contract: "合同",
-    wage: "周薪",
-    /** Under the wage: the game keeps money in pounds; `converted` when the app shows another currency. */
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "游戏以英镑记录金额；此处按 FM 自带的汇率换算显示"
-        : "游戏以英镑记录金额；可在设置中切换显示货币",
+    wage: {
+      weekly: "周薪",
+      monthly: "月薪",
+      yearly: "年薪",
+    },
+    /** Under the wage: the game keeps money in weekly pounds; `converted` for another currency, `scaled` for monthly/yearly. */
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "游戏以每周英镑记录薪资；此处按 FM 自带汇率和每年 52 周换算显示"
+        : converted
+          ? "游戏以英镑记录金额；此处按 FM 自带的汇率换算显示"
+          : scaled
+            ? "游戏以每周英镑记录薪资；此处按每年 52 周换算显示"
+            : "游戏以每周英镑记录薪资；可在设置中切换货币与薪资周期",
     signed: "签约日期",
     expires: "到期日期",
     joined: "加入日期",
@@ -962,7 +970,11 @@ export const zhCN: Strings = {
     /** A sell-on clause on the profit: its percentage of what the selling club makes over the amount. */
     clauseProfitShare: (percent: string, amount: string) => `超过 ${amount} 的利润部分中，${percent}`,
     /** The wage a clause gives from then on. */
-    clauseWage: (amount: string) => `每周 ${amount}`,
+    clauseWage: {
+      weekly: (amount: string) => `每周 ${amount}`,
+      monthly: (amount: string) => `每月 ${amount}`,
+      yearly: (amount: string) => `每年 ${amount}`,
+    },
     /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
     saleShareTitle: (club: string) => `下次转会时归${club}所有`,
     moraleTitle: "游戏中的整体满意度：10 为满意，11 为略感开心，15 和 20 为非常开心",
@@ -1124,7 +1136,7 @@ export const zhCN: Strings = {
       height: "身高",
       minHeight: "最低身高",
       maxHeight: "最高身高",
-      wage: "周薪",
+      wage: "薪资",
       homegrownNation: "本土培养国家",
       homegrownClub: "本土培养俱乐部",
       hideOwnClub: "隐藏我的俱乐部",
@@ -1287,7 +1299,11 @@ export const zhCN: Strings = {
     totalWageBudget: "总工资预算",
     ticketPrice: "平均票价",
     /** Under the labels of the two wage budgets, which are amounts per week. */
-    perWeek: "每周",
+    perPeriod: {
+      weekly: "每周",
+      monthly: "每月",
+      yearly: "每年",
+    },
     /** Clubs outside the leagues being played have no finance record in memory. */
     noFinances: "FM 只为正在进行的联赛中的俱乐部保存财务数据。",
     /** Freezing the club's money, while the game can be written to, and what that does. */
@@ -1796,6 +1812,12 @@ export const zhCN: Strings = {
     settingsLabel: "设置",
     languageLabel: "语言",
     currencyLabel: "货币",
+    wagesLabel: "薪资",
+    wagePeriods: {
+      weekly: "周薪",
+      monthly: "月薪",
+      yearly: "年薪",
+    },
     themeLabel: "主题",
     themeSystem: "跟随系统",
     themeLight: "浅色",
@@ -2522,7 +2544,7 @@ export const zhCN: Strings = {
     profitShareInvalid: "请输入 1 到 50 之间的利润分成百分比。",
     oneShare: "游戏只会支付两种分成中的一种：清空另一项后才能填写此项。",
     arrangeFee: (amount: string) => `转会费 ${amount}，当天由游戏支付`,
-    arrangeContract: (wage: string, expires: string) => `合同：周薪 ${wage}，到期日 ${expires}`,
+    arrangeContract: (wage: string, expires: string) => `合同：${wage}，到期日 ${expires}`,
     arrangeDoes: [
       "现在安排：游戏进入下一天时，会办理调动",
       "履历保留本赛季在原俱乐部的比赛，并记录新俱乐部及转会费",
@@ -2537,7 +2559,7 @@ export const zhCN: Strings = {
     loanChecking: "正在检查租借…",
     loanOn: (date: string) => `游戏会在 ${date} 办理租借`,
     loanUntil: (date: string) => `租借至 ${date}`,
-    loanWage: (money: string, share: number) => `俱乐部每周支付 ${money}（其周薪的 ${format(share)}%）`,
+    loanWage: (money: string, share: number) => `俱乐部支付 ${money}（其薪资的 ${format(share)}%）`,
     loanMonthlyFee: (money: string) => `月租借费 ${money}`,
     loanOption: (money: string) => `买断选项 ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2694,7 +2716,7 @@ export const zhCN: Strings = {
     /** The signing can be made: `to` is the club. */
     staffSignRoute: (to: string) => `无所属俱乐部 → ${to}`,
     /** The contract the editor makes: `wage` and `expires` written out. */
-    staffSignContract: (wage: string, expires: string) => `新合同：周薪 ${wage}，到期日 ${expires}`,
+    staffSignContract: (wage: string, expires: string) => `新合同：${wage}，到期日 ${expires}`,
     staffSignDoes: [
       "加入对应部门；部门满员时会扩充名额。若该俱乐部尚无足球总监或主教练，则可担任该职位",
       "从游戏内日期开始签订新合同，并使用游戏提供的空闲合同记录",
@@ -2729,7 +2751,7 @@ export const zhCN: Strings = {
     signRoute: (to: string) => `自由球员 → ${to}`,
     /** The contract the editor makes: `wage` and `expires` written out, `status` the squad status's name. */
     signContract: (wage: string, expires: string, status: string) =>
-      `新合同：周薪 ${wage}，到期日 ${expires}，${status}`,
+      `新合同：${wage}，到期日 ${expires}，${status}`,
     signDoesHeading: "签约内容",
     signDoes: [
       "加入俱乐部一线队；阵容名单满员时会扩充名额",
@@ -3260,7 +3282,11 @@ export const zhCN: Strings = {
     refreshTitle: "从游戏中重新读取俱乐部信息",
     searching: "正在搜索…",
     none: "—",
-    perWeek: "/周",
+    perPeriod: {
+      weekly: "/周",
+      monthly: "/月",
+      yearly: "/年",
+    },
     openProfile: "打开档案",
     freeAgent: "自由球员",
     loan: "租借",
@@ -3396,7 +3422,7 @@ export const zhCN: Strings = {
       role: "职责",
       probability: "可能性",
       fee: "预估转会费",
-      wage: "周薪",
+      wage: "薪资",
       note: "球探意见",
       money: "费用",
       gain: "提升",
@@ -3473,7 +3499,7 @@ export const zhCN: Strings = {
         ca: "当前能力",
         pa: "潜力",
         value: "身价",
-        wage: "周薪",
+        wage: "薪资",
         contract: "合同到期日",
       },
       columns: {
@@ -3481,7 +3507,7 @@ export const zhCN: Strings = {
         age: "年龄",
         ability: "能力",
         value: "数值",
-        wage: "周薪",
+        wage: "薪资",
         contract: "合同到期日",
         advice: "建议",
         reasons: "原因",
@@ -3614,7 +3640,7 @@ export const zhCN: Strings = {
         roleRating: (role: string) => `担任${role}`,
         probability: "可能性",
         fee: "预估转会费",
-        wage: "周薪",
+        wage: "薪资",
         contract: "合同到期日",
         verdict: "结论",
       },
@@ -3816,7 +3842,7 @@ export const zhCN: Strings = {
       unwanted: () => "在俱乐部属于冗员",
       overBudget: (value: string) => `超出预算 ${value}`,
       stretch: (value: string) => `略超预算（+${value}）`,
-      wageHigh: (value: string) => `周薪 ${value}，超出可用空间`,
+      wageHigh: (value: string) => `薪资 ${value}，超出可用空间`,
       biggerClub: () => "效力于更大的俱乐部",
       smallerClub: () => "效力于规模较小的俱乐部",
       reputationGap: () => "名气远超你的俱乐部",
@@ -3829,7 +3855,7 @@ export const zhCN: Strings = {
       belowLevel: () => "低于阵容水准",
       ageing: (value: string) => `年龄偏大（${value} 岁）`,
       expiring: (value: string) => `合同将在 ${value} 天后到期`,
-      highWage: (value: string) => `对该职责而言周薪偏高（${value}/周）`,
+      highWage: (value: string) => `对该职责而言薪资偏高（${value}）`,
       unhappy: () => "不开心",
       lowMorale: () => "士气低落",
       blocked: () => "需要出场时间来成长",

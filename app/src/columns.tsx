@@ -27,9 +27,9 @@ import {
 import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { PLAYER_ATTRIBUTES, STAFF_ATTRIBUTES } from "./AttributeFilters";
-import { formatDate, formatMoney } from "./format";
+import { formatDate, formatMoney, formatWage } from "./format";
 import { strings } from "./i18n";
-import { fieldLabel, jobLabel, playerListText, positionLabel, profileText, staffListText } from "./labels";
+import { fieldLabel, jobLabel, playerListText, positionLabel, profileText, staffListText, wageLabel } from "./labels";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { GOALKEEPING } from "./playerAttributes";
 import { POSITION_ORDER } from "./PlayerFilters";
@@ -1312,7 +1312,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
     {
       id: "wage",
       label: players.filters.wage,
-      name: profileText.wage,
+      name: wageLabel,
       group: general,
       width: 96,
       numeric: true,
@@ -1320,7 +1320,7 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       sort: "wage",
       field: "contract.wage",
       className: "col-extra",
-      cell: (_, extra) => extraCell(extra.wage, (wage) => formatMoney(wage)),
+      cell: (_, extra) => extraCell(extra.wage, (wage) => formatWage(wage)),
     },
     players.sortBy,
   ),

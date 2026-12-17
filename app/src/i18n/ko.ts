@@ -823,11 +823,19 @@ export const ko: Strings = {
 
     // Contract
     contract: "계약",
-    wage: "주급",
-    wageNote: (converted): string =>
-      converted
-        ? "게임은 파운드로 보관합니다. FM의 환율로 환산해 표시합니다"
-        : "게임은 파운드로 보관합니다. 설정에서 다른 통화를 선택할 수 있습니다",
+    wage: {
+      weekly: "주급",
+      monthly: "월급",
+      yearly: "연봉",
+    },
+    wageNote: (converted, scaled): string =>
+      converted && scaled
+        ? "게임은 주당 파운드로 보관합니다. FM의 환율과 연 52주 기준으로 환산해 표시합니다"
+        : converted
+          ? "게임은 파운드로 보관합니다. FM의 환율로 환산해 표시합니다"
+          : scaled
+            ? "게임은 주당 파운드로 보관합니다. 연 52주 기준으로 환산해 표시합니다"
+            : "게임은 주당 파운드로 보관합니다. 설정에서 통화와 급여 단위를 선택할 수 있습니다",
     signed: "계약일",
     expires: "만료",
     joined: "입단",
@@ -946,7 +954,11 @@ export const ko: Strings = {
     clauseExpires: (date) => `${date} 만료`,
     clauseExpiresAfter: (days) => `계약 후 ${format(days)}일 뒤 만료`,
     clauseProfitShare: (percent, amount) => `${amount} 초과 이익의 ${percent}`,
-    clauseWage: (amount) => `주급 ${amount}`,
+    clauseWage: {
+      weekly: (amount) => `주급 ${amount}`,
+      monthly: (amount) => `월급 ${amount}`,
+      yearly: (amount) => `연봉 ${amount}`,
+    },
     saleShareTitle: (club) => `다음 이적 때 ${club}에 지급`,
     moraleTitle: "게임의 전반적인 만족도입니다. 10이면 만족, 11이면 약간 행복, 15와 20이면 매우 행복입니다",
     jadednessTitle: "경기를 뛰며 쌓인 피로입니다. -500은 완전히 회복된 상태이며, 높을수록 휴식이 더 필요합니다",
@@ -1076,7 +1088,7 @@ export const ko: Strings = {
       height: "신장",
       minHeight: "최소 신장",
       maxHeight: "최대 신장",
-      wage: "주급",
+      wage: "급여",
       homegrownNation: "육성 국가",
       homegrownClub: "육성 구단",
       hideOwnClub: "내 구단 숨기기",
@@ -1206,7 +1218,11 @@ export const ko: Strings = {
     wageBudget: "급료 예산(지출)",
     totalWageBudget: "총 급료 예산",
     ticketPrice: "평균 입장권 가격",
-    perWeek: "주당",
+    perPeriod: {
+      weekly: "주당",
+      monthly: "월당",
+      yearly: "연간",
+    },
     noFinances: "FM은 플레이 중인 리그의 구단에 대해서만 재정을 보관합니다.",
     freeze: "자금 고정",
     freezeNote: "앱이 열려 있고 연결된 동안 보유 금액이 줄지 않습니다. 수입은 그대로 반영됩니다",
@@ -1693,6 +1709,12 @@ export const ko: Strings = {
     settingsLabel: "설정",
     languageLabel: "언어",
     currencyLabel: "통화",
+    wagesLabel: "급여",
+    wagePeriods: {
+      weekly: "주급",
+      monthly: "월급",
+      yearly: "연봉",
+    },
     themeLabel: "테마",
     themeSystem: "시스템",
     themeLight: "라이트",
@@ -2286,7 +2308,7 @@ export const ko: Strings = {
     profitShareInvalid: "수익 배분 비율은 1~50%로 입력하세요.",
     oneShare: "게임은 두 몫 중 하나만 지급합니다. 이 칸을 쓰려면 다른 칸을 비우세요.",
     arrangeFee: (amount) => `이적료 ${amount}, 당일 게임이 지불`,
-    arrangeContract: (wage, expires) => `계약: 주급 ${wage}, ${expires}까지`,
+    arrangeContract: (wage, expires) => `계약: ${wage}, ${expires}까지`,
     arrangeDoes: [
       "지금 예약됩니다. 게임 안에서 다음 날이 되면 게임이 이동을 진행합니다",
       "이력에는 이번 시즌 경기가 이전 구단 소속으로 남고, 새 구단이 이적료와 함께 기록됩니다",
@@ -2301,7 +2323,7 @@ export const ko: Strings = {
     loanChecking: "임대를 확인하는 중…",
     loanOn: (date: string) => `게임이 ${date}에 임대를 진행합니다`,
     loanUntil: (date: string) => `임대는 ${date}까지입니다`,
-    loanWage: (money: string, share: number) => `구단이 주급 ${money} 지급 (급여의 ${format(share)}%)`,
+    loanWage: (money: string, share: number) => `구단이 ${money} 지급 (급여의 ${format(share)}%)`,
     loanMonthlyFee: (money: string) => `월 임대료 ${money}`,
     loanOption: (money: string) => `완전 이적 옵션 ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2425,7 +2447,7 @@ export const ko: Strings = {
     staffSignTerms:
       "비워 두면 그 구단에서 직책이 가장 비슷한 스태프의 주급과 다음 시즌 종료까지의 계약으로 정해집니다.",
     staffSignRoute: (to) => `소속 없음 → ${to}`,
-    staffSignContract: (wage, expires) => `새 계약: 주급 ${wage}, ${expires}까지`,
+    staffSignContract: (wage, expires) => `새 계약: ${wage}, ${expires}까지`,
     staffSignDoes: [
       "구단에서 직책에 맞는 곳에 합류합니다. 해당 부서에 들어가며(꽉 찼으면 늘립니다), 풋볼 디렉터나 감독은 그 자리가 " +
         "비어 있을 때만 맡습니다",
@@ -2456,7 +2478,7 @@ export const ko: Strings = {
     signChecking: "영입을 확인하는 중…",
     signTerms: "비워 두면 그 구단에서 능력이 가장 비슷한 선수의 주급과 다음 시즌 종료까지의 계약으로 정해집니다.",
     signRoute: (to) => `자유 계약 → ${to}`,
-    signContract: (wage, expires, status) => `새 계약: 주급 ${wage}, ${expires}까지, ${status}`,
+    signContract: (wage, expires, status) => `새 계약: ${wage}, ${expires}까지, ${status}`,
     signDoesHeading: "영입으로 바뀌는 것",
     signDoes: [
       "구단의 1군에 합류합니다. 선수단 명단이 꽉 찼으면 늘립니다",
@@ -2906,7 +2928,11 @@ export const ko: Strings = {
     refreshTitle: "게임에서 구단을 다시 읽습니다",
     searching: "검색하는 중…",
     none: "—",
-    perWeek: "/주",
+    perPeriod: {
+      weekly: "/주",
+      monthly: "/월",
+      yearly: "/년",
+    },
     openProfile: "프로필 열기",
     freeAgent: "자유 계약",
     loan: "임대",
@@ -3037,7 +3063,7 @@ export const ko: Strings = {
       role: "역할",
       probability: "가능성",
       fee: "예상 이적료",
-      wage: "주급",
+      wage: "급여",
       note: "스카우트 메모",
       money: "이적료",
       gain: "향상",
@@ -3112,7 +3138,7 @@ export const ko: Strings = {
         ca: "현재 능력",
         pa: "잠재 능력",
         value: "몸값",
-        wage: "주급",
+        wage: "급여",
         contract: "계약 만료",
       },
       columns: {
@@ -3120,7 +3146,7 @@ export const ko: Strings = {
         age: "나이",
         ability: "능력",
         value: "몸값",
-        wage: "주급",
+        wage: "급여",
         contract: "계약 만료",
         advice: "조언",
         reasons: "사유",
@@ -3252,7 +3278,7 @@ export const ko: Strings = {
         roleRating: (role) => `${role} 역할`,
         probability: "가능성",
         fee: "예상 이적료",
-        wage: "주급",
+        wage: "급여",
         contract: "계약 만료",
         verdict: "평가",
       },
@@ -3455,7 +3481,7 @@ export const ko: Strings = {
       unwanted: () => "소속 구단에서 잉여 자원",
       overBudget: (value) => `예산을 ${value} 초과`,
       stretch: (value) => `예산을 약간 초과 (+${value})`,
-      wageHigh: (value) => `주급이 급료 여유분보다 주당 ${value} 많음`,
+      wageHigh: (value) => `급여가 급료 여유분보다 ${value} 많음`,
       biggerClub: () => "더 큰 구단 소속",
       smallerClub: () => "더 작은 구단 소속",
       reputationGap: () => "내 구단에는 너무 큰 이름값",
@@ -3467,7 +3493,7 @@ export const ko: Strings = {
       belowLevel: () => "선수단 수준 미달",
       ageing: (value) => `나이가 많아짐 (${value})`,
       expiring: (value) => `계약 만료까지 ${value}일`,
-      highWage: (value) => `역할에 비해 높은 주급 (주당 ${value})`,
+      highWage: (value) => `역할에 비해 높은 급여 (${value})`,
       unhappy: () => "불만",
       lowMorale: () => "낮은 사기",
       blocked: () => "성장하려면 출전이 필요함",

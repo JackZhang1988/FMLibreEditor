@@ -793,11 +793,19 @@ export const ja: Strings = {
 
     // Contract
     contract: "契約",
-    wage: "週給",
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "ゲーム内の金額はポンド。FM の為替レートで換算して表示"
-        : "ゲーム内の金額はポンド。設定で別の通貨を選べます",
+    wage: {
+      weekly: "週給",
+      monthly: "月給",
+      yearly: "年俸",
+    },
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "ゲーム内の給与は週あたりのポンド。FM の為替レートと年52週で換算して表示"
+        : converted
+          ? "ゲーム内の金額はポンド。FM の為替レートで換算して表示"
+          : scaled
+            ? "ゲーム内の給与は週あたりのポンド。年52週で換算して表示"
+            : "ゲーム内の給与は週あたりのポンド。設定で通貨と給与期間を選べます",
     signed: "契約日",
     expires: "満了日",
     joined: "加入日",
@@ -916,7 +924,11 @@ export const ja: Strings = {
     clauseExpires: (date: string) => `${date}に失効`,
     clauseExpiresAfter: (days: number) => `契約から${format(days)}日後に失効`,
     clauseProfitShare: (percent: string, amount: string) => `${amount}を超える利益の${percent}`,
-    clauseWage: (amount: string) => `週${amount}`,
+    clauseWage: {
+      weekly: (amount: string) => `週${amount}`,
+      monthly: (amount: string) => `月${amount}`,
+      yearly: (amount: string) => `年${amount}`,
+    },
     saleShareTitle: (club: string) => `次回の移籍時に${club}が受け取る`,
     moraleTitle: "ゲームでの総合的な満足度：10で「満足」、11で「やや幸せ」、15と20で「非常に幸せ」",
     jadednessTitle: "試合出場による疲労の蓄積：-500で完全に休養済み、高いほど休養が必要です",
@@ -1181,7 +1193,11 @@ export const ja: Strings = {
     wageBudget: "給与予算（支出）",
     totalWageBudget: "給与予算の総額",
     ticketPrice: "平均チケット価格",
-    perWeek: "週あたり",
+    perPeriod: {
+      weekly: "週あたり",
+      monthly: "月あたり",
+      yearly: "年あたり",
+    },
     noFinances: "FM はプレー中のリーグに所属するクラブの財務しか保持していません。",
     freeze: "資金を固定",
     freezeNote: "アプリを開いて接続している間、残高は減りません。収入は加算されます",
@@ -1672,6 +1688,12 @@ export const ja: Strings = {
     settingsLabel: "設定",
     languageLabel: "言語",
     currencyLabel: "通貨",
+    wagesLabel: "給与",
+    wagePeriods: {
+      weekly: "週給",
+      monthly: "月給",
+      yearly: "年俸",
+    },
     themeLabel: "テーマ",
     themeSystem: "システム",
     themeLight: "ライト",
@@ -2257,7 +2279,7 @@ export const ja: Strings = {
     profitShareInvalid: "売却益の配分は1〜50%で入力してください。",
     oneShare: "ゲームが支払う配分は2つのうち1つだけです。こちらを使うにはもう一方を空にしてください。",
     arrangeFee: (amount: string) => `移籍金 ${amount}、当日にゲームが支払います`,
-    arrangeContract: (wage: string, expires: string) => `契約：週${wage}、${expires}まで`,
+    arrangeContract: (wage: string, expires: string) => `契約：${wage}、${expires}まで`,
     arrangeDoes: [
       "今すぐ手配されます。ゲーム内で次の日になると、ゲームが移動を行います",
       "履歴には今季の試合が元のクラブのものとして残り、新しいクラブが移籍金とともに記録されます",
@@ -2272,7 +2294,7 @@ export const ja: Strings = {
     loanChecking: "レンタルを確認しています…",
     loanOn: (date: string) => `ゲームは${date}にレンタルを行います`,
     loanUntil: (date: string) => `レンタルは${date}までです`,
-    loanWage: (money: string, share: number) => `クラブは週${money}を支払います（給与の${format(share)}%）`,
+    loanWage: (money: string, share: number) => `クラブは${money}を支払います（給与の${format(share)}%）`,
     loanMonthlyFee: (money: string) => `月額レンタル料 ${money}`,
     loanOption: (money: string) => `買い取りオプション ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2394,7 +2416,7 @@ export const ja: Strings = {
     staffSignTerms:
       "空欄なら、職が最も近いそのクラブのスタッフと同じ週給で、来シーズン終了までの契約になります。",
     staffSignRoute: (to: string) => `所属なし → ${to}`,
-    staffSignContract: (wage: string, expires: string) => `新しい契約：週${wage}、${expires}まで`,
+    staffSignContract: (wage: string, expires: string) => `新しい契約：${wage}、${expires}まで`,
     staffSignDoes: [
       "クラブの、その職がある部門（満員なら広げます）に加わるか、いなければフットボールディレクターまたは監督に就任します",
       "ゲームが契約を作るのと同じく、ゲームの空き契約枠の1つにゲーム内の日付からの新しい契約を作ります",
@@ -2424,7 +2446,7 @@ export const ja: Strings = {
     signTerms: "空欄なら、能力が最も近いそのクラブの選手と同じ週給で、来シーズン終了までの契約になります。",
     signRoute: (to: string) => `フリーエージェント → ${to}`,
     signContract: (wage: string, expires: string, status: string) =>
-      `新しい契約：週${wage}、${expires}まで、${status}`,
+      `新しい契約：${wage}、${expires}まで、${status}`,
     signDoesHeading: "契約で行われること",
     signDoes: [
       "クラブのトップチームに加入します。メンバー表が満員なら広げます",
@@ -2874,7 +2896,11 @@ export const ja: Strings = {
     refreshTitle: "ゲームからクラブを再度読み込みます",
     searching: "検索中…",
     none: "—",
-    perWeek: "/週",
+    perPeriod: {
+      weekly: "/週",
+      monthly: "/月",
+      yearly: "/年",
+    },
     openProfile: "プロフィールを開く",
     freeAgent: "フリーエージェント",
     loan: "ローン",
@@ -3422,7 +3448,7 @@ export const ja: Strings = {
       unwanted: () => "所属クラブで構想外",
       overBudget: (value: string) => `予算を${value}超過`,
       stretch: (value: string) => `予算をわずかに超過（+${value}）`,
-      wageHigh: (value: string) => `給与が余裕を週${value}上回る`,
+      wageHigh: (value: string) => `給与が余裕を${value}上回る`,
       biggerClub: () => "より大きなクラブでプレー中",
       smallerClub: () => "より小さなクラブでプレー中",
       reputationGap: () => "あなたのクラブには大物すぎる",
@@ -3434,7 +3460,7 @@ export const ja: Strings = {
       belowLevel: () => "スカッドの水準以下",
       ageing: (value: string) => `高齢化（${value}歳）`,
       expiring: (value: string) => `契約満了まで${value}日`,
-      highWage: (value: string) => `役割に対して給与が高い（週${value}）`,
+      highWage: (value: string) => `役割に対して給与が高い（${value}）`,
       unhappy: () => "不満を抱えている",
       lowMorale: () => "士気が低い",
       blocked: () => "成長には出場機会が必要",

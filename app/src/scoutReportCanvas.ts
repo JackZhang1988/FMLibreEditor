@@ -3,9 +3,9 @@
 // app's typeface. The card is made to be shared, so it says nothing about the user's own squad or money: no verdict
 // against the club's player at the position, no ticks of his on the bars, no notes about the budget.
 
-import { formatDate, formatMoney, formatPercent } from "./format";
+import { formatDate, formatMoney, formatPercent, formatWage } from "./format";
 import { intlLocale } from "./i18n";
-import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText } from "./labels";
+import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText, wagePerPeriodShort } from "./labels";
 import { pictureUrl } from "./pictures";
 import { tierOfValue } from "./ProfileParts";
 import { chanceOf, familiarity, reasonText, roleName, type ScoutPick, whyText } from "./ScoutParts";
@@ -267,7 +267,7 @@ export async function drawReport(data: ReportData): Promise<HTMLCanvasElement> {
       sub:
         s.wage === null
           ? undefined
-          : `${formatMoney(s.wage, { notation: "compact", maximumFractionDigits: 1 })}${scoutingText.perWeek}`,
+          : `${formatWage(s.wage, { notation: "compact", maximumFractionDigits: 1 })}${wagePerPeriodShort}`,
     },
     {
       title: text.abilities,

@@ -837,11 +837,19 @@ export const ru: Strings = {
 
     // Contract
     contract: "Контракт",
-    wage: "Зарплата в неделю",
-    wageNote: (converted) =>
-      converted
-        ? "игра хранит фунты; показано по курсу самой FM"
-        : "игра хранит фунты; другую валюту можно выбрать в настройках",
+    wage: {
+      weekly: "Зарплата в неделю",
+      monthly: "Зарплата в месяц",
+      yearly: "Зарплата в год",
+    },
+    wageNote: (converted, scaled) =>
+      converted && scaled
+        ? "игра хранит фунты в неделю; показано по курсу самой FM и из расчёта 52 недель в году"
+        : converted
+          ? "игра хранит фунты; показано по курсу самой FM"
+          : scaled
+            ? "игра хранит фунты в неделю; показано из расчёта 52 недель в году"
+            : "игра хранит фунты в неделю; валюту и период зарплаты можно выбрать в настройках",
     signed: "Подписан",
     expires: "Истекает",
     joined: "В клубе с",
@@ -963,7 +971,11 @@ export const ru: Strings = {
     clauseExpires: (date) => `истекает ${date}`,
     clauseExpiresAfter: (days) => `истекает через ${counted(days, "день", "дня", "дней")} после подписания`,
     clauseProfitShare: (percent, amount) => `${percent} от прибыли сверх ${amount}`,
-    clauseWage: (amount) => `${amount} в неделю`,
+    clauseWage: {
+      weekly: (amount) => `${amount} в неделю`,
+      monthly: (amount) => `${amount} в месяц`,
+      yearly: (amount) => `${amount} в год`,
+    },
     saleShareTitle: (club) => `Причитается клубу ${club} при следующем трансфере`,
     moraleTitle: "Общая удовлетворённость в игре: доволен при 10, слегка рад при 11, крайне рад при 15 и 20",
     jadednessTitle: "Насколько он вымотан игрой: -500 — полностью отдохнул, и чем выше, тем больше ему нужен отдых",
@@ -1225,7 +1237,11 @@ export const ru: Strings = {
     wageBudget: "Зарплатный бюджет (расходы)",
     totalWageBudget: "Общий зарплатный бюджет",
     ticketPrice: "Средняя цена билета",
-    perWeek: "в неделю",
+    perPeriod: {
+      weekly: "в неделю",
+      monthly: "в месяц",
+      yearly: "в год",
+    },
     noFinances: "FM хранит финансы только для клубов из играемых лиг.",
     freeze: "Заморозить деньги",
     freezeNote: "Баланс не уменьшается, пока приложение открыто и подключено; доходы сохраняются",
@@ -1717,6 +1733,12 @@ export const ru: Strings = {
     settingsLabel: "Настройки",
     languageLabel: "Язык",
     currencyLabel: "Валюта",
+    wagesLabel: "Зарплаты",
+    wagePeriods: {
+      weekly: "В неделю",
+      monthly: "В месяц",
+      yearly: "В год",
+    },
     themeLabel: "Тема",
     themeSystem: "Системная",
     themeLight: "Светлая",
@@ -2300,7 +2322,7 @@ export const ru: Strings = {
     profitShareInvalid: "Введите процент от прибыли от 1 до 50.",
     oneShare: "Игра выплачивает только одну из двух долей: очистите другое поле, чтобы указать это.",
     arrangeFee: (amount) => `Сумма ${amount}, игра заплатит её в этот день`,
-    arrangeContract: (wage, expires) => `Контракт: ${wage} в неделю до ${expires}`,
+    arrangeContract: (wage, expires) => `Контракт: ${wage} до ${expires}`,
     arrangeDoes: [
       "Оформляется сейчас: игра проведёт перемещение, когда наступит её следующий день",
       "В истории матчи этого сезона останутся за прежним клубом, а новый клуб будет указан с суммой",
@@ -2315,7 +2337,7 @@ export const ru: Strings = {
     loanChecking: "Проверка аренды…",
     loanOn: (date: string) => `Игра оформит аренду ${date}`,
     loanUntil: (date: string) => `Аренда до ${date}`,
-    loanWage: (money: string, share: number) => `Клуб платит ${money} в неделю (${format(share)}% зарплаты)`,
+    loanWage: (money: string, share: number) => `Клуб платит ${money} (${format(share)}% зарплаты)`,
     loanMonthlyFee: (money: string) => `Ежемесячный платёж ${money}`,
     loanOption: (money: string) => `Опция выкупа за ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2433,7 +2455,7 @@ export const ru: Strings = {
       "Оставьте пустыми, чтобы взять зарплату сотрудника клуба с наиболее похожей должностью и контракт до конца " +
       "следующего сезона.",
     staffSignRoute: (to) => `Без клуба → ${to}`,
-    staffSignContract: (wage, expires) => `Новый контракт: ${wage} в неделю до ${expires}`,
+    staffSignContract: (wage, expires) => `Новый контракт: ${wage} до ${expires}`,
     staffSignDoes: [
       "Попадает в клуб туда, где эта должность: в отдел (расширяется, если заполнен), либо спортивным директором " +
         "или менеджером, если такого нет",
@@ -2464,7 +2486,7 @@ export const ru: Strings = {
     signTerms:
       "Оставьте пустыми, чтобы взять зарплату игрока клуба, ближайшего по уровню, и контракт до конца следующего сезона.",
     signRoute: (to) => `Свободный агент → ${to}`,
-    signContract: (wage, expires, status) => `Новый контракт: ${wage} в неделю до ${expires}, ${status}`,
+    signContract: (wage, expires, status) => `Новый контракт: ${wage} до ${expires}, ${status}`,
     signDoesHeading: "Что делает подписание",
     signDoes: [
       "Попадает в основную команду клуба; заполненная заявка расширяется",
@@ -2912,7 +2934,11 @@ export const ru: Strings = {
     refreshTitle: "Снова прочитать клуб из игры",
     searching: "Поиск…",
     none: "—",
-    perWeek: "/нед",
+    perPeriod: {
+      weekly: "/нед",
+      monthly: "/мес",
+      yearly: "/год",
+    },
     openProfile: "Открыть профиль",
     freeAgent: "Свободный агент",
     loan: "Аренда",
@@ -3446,7 +3472,7 @@ export const ru: Strings = {
       unwanted: () => "Не нужен своему клубу",
       overBudget: (value) => `На ${value} больше вашего бюджета`,
       stretch: (value) => `Чуть выше бюджета (+${value})`,
-      wageHigh: (value) => `Зарплата на ${value}/нед выше вашего запаса`,
+      wageHigh: (value) => `Зарплата на ${value} выше вашего запаса`,
       biggerClub: () => "Играет за более крупный клуб",
       smallerClub: () => "Играет за менее крупный клуб",
       reputationGap: () => "Слишком громкое имя для вашего клуба",
@@ -3458,7 +3484,7 @@ export const ru: Strings = {
       belowLevel: () => "Ниже уровня состава",
       ageing: (value) => `Стареет (${value})`,
       expiring: (value) => `Контракт истекает через ${value} дн.`,
-      highWage: (value) => `Высокая зарплата для его роли (${value}/нед)`,
+      highWage: (value) => `Высокая зарплата для его роли (${value})`,
       unhappy: () => "Недоволен",
       lowMorale: () => "Низкая мораль",
       blocked: () => "Нужна игровая практика для роста",

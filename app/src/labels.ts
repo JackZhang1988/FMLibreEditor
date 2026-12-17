@@ -15,6 +15,7 @@ import { intlLocale, strings } from "./i18n";
 import type { Strings } from "./i18n/en";
 import { ruleFieldLabel } from "./squadRules";
 import type { CaptainRole, City, EditEntity, Nation, SubstitutionRule } from "./types";
+import { wagePeriod } from "./wagePeriod";
 
 export const ATTRIBUTE_LABELS = strings.attributes;
 
@@ -53,6 +54,18 @@ export type SupporterMixKey = keyof Strings["supporterMix"];
 const JOB_LABELS: Partial<Record<number, string>> = strings.jobs;
 
 export const profileText = strings.profile;
+
+/** "Wage per week", "Wage per month" or "Wage per year", in the chosen wage period. */
+export const wageLabel: string = strings.profile.wage[wagePeriod];
+
+/** "£100,000 a week", "£433,333 a month" or "£5,200,000 a year", in the chosen wage period. */
+export const wageWithPeriod = (amount: string): string => strings.profile.clauseWage[wagePeriod](amount);
+
+/** "per week", "per month" or "per year", under a club's wage budget. */
+export const wagePerPeriod: string = strings.clubProfile.perPeriod[wagePeriod];
+
+/** "/wk", "/mo" or "/yr", after compact and scouting wage figures. */
+export const wagePerPeriodShort: string = strings.scouting.perPeriod[wagePeriod];
 
 /**
  * The name of a job code from a contract. An odd code above 1 is the player-coach variant of the
@@ -296,6 +309,9 @@ const FIELD_LABELS: Readonly<Record<string, string>> = strings.fields;
  * "position.st", "contract.wage", "finance.balance", …). A key it does not know is returned as it is.
  */
 export function fieldLabel(entity: EditEntity, key: string): string {
+  if (key === "contract.wage") {
+    return wageLabel;
+  }
   const fixed = labelIn(FIELD_LABELS, key);
   if (fixed !== undefined) {
     return fixed;

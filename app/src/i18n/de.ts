@@ -865,11 +865,19 @@ export const de: Strings = {
 
     // Vertrag
     contract: "Vertrag",
-    wage: "Gehalt pro Woche",
-    wageNote: (converted) =>
-      converted
-        ? "Das Spiel speichert Pfund; angezeigt zum Wechselkurs von FM"
-        : "Das Spiel speichert Pfund; eine andere Währung lässt sich in den Einstellungen wählen",
+    wage: {
+      weekly: "Gehalt pro Woche",
+      monthly: "Gehalt pro Monat",
+      yearly: "Gehalt pro Jahr",
+    },
+    wageNote: (converted, scaled) =>
+      converted && scaled
+        ? "Das Spiel speichert wöchentliche Pfund; angezeigt zum Wechselkurs von FM und bei 52 Wochen pro Jahr"
+        : converted
+          ? "Das Spiel speichert Pfund; angezeigt zum Wechselkurs von FM"
+          : scaled
+            ? "Das Spiel speichert wöchentliche Pfund; angezeigt bei 52 Wochen pro Jahr"
+            : "Das Spiel speichert wöchentliche Pfund; Währung und Zeitraum lassen sich in den Einstellungen wählen",
     signed: "Unterschrieben",
     expires: "Endet",
     joined: "Im Verein seit",
@@ -996,7 +1004,11 @@ export const de: Strings = {
     clauseExpiresAfter: (days) =>
       days === 1 ? "endet 1 Tag nach der Unterschrift" : `endet ${format(days)} Tage nach der Unterschrift`,
     clauseProfitShare: (percent, amount) => `${percent} des Gewinns über ${amount}`,
-    clauseWage: (amount) => `${amount} pro Woche`,
+    clauseWage: {
+      weekly: (amount) => `${amount} pro Woche`,
+      monthly: (amount) => `${amount} pro Monat`,
+      yearly: (amount) => `${amount} pro Jahr`,
+    },
     saleShareTitle: (club) => `Steht ${club} bei seinem nächsten Transfer zu`,
     moraleTitle:
       "Die allgemeine Zufriedenheit im Spiel: „Neutral“ bei 10, „Eher zufrieden“ bei 11, äußerst zufrieden bei 15 und 20",
@@ -1269,7 +1281,11 @@ export const de: Strings = {
     wageBudget: "Gehaltsbudget (Ausgaben)",
     totalWageBudget: "Gesamtes Gehaltsbudget",
     ticketPrice: "Durchschnittlicher Ticketpreis",
-    perWeek: "pro Woche",
+    perPeriod: {
+      weekly: "pro Woche",
+      monthly: "pro Monat",
+      yearly: "pro Jahr",
+    },
     noFinances: "FM führt Finanzen nur für Vereine in den gespielten Ligen.",
     freeze: "Geld einfrieren",
     freezeNote: "Der Kontostand sinkt nicht, solange die App geöffnet und verbunden ist; Einnahmen zählen weiterhin",
@@ -1777,6 +1793,12 @@ export const de: Strings = {
     settingsLabel: "Einstellungen",
     languageLabel: "Sprache",
     currencyLabel: "Währung",
+    wagesLabel: "Gehälter",
+    wagePeriods: {
+      weekly: "Wöchentlich",
+      monthly: "Monatlich",
+      yearly: "Jährlich",
+    },
     themeLabel: "Design",
     themeSystem: "System",
     themeLight: "Hell",
@@ -2412,7 +2434,7 @@ export const de: Strings = {
     profitShareInvalid: "Gib eine Gewinnbeteiligung von 1 bis 50 % ein.",
     oneShare: "Das Spiel zahlt nur eine der beiden Beteiligungen: Leeren Sie das andere Feld, um dieses zu nutzen.",
     arrangeFee: (amount) => `Ablöse ${amount}, am Tag vom Spiel bezahlt`,
-    arrangeContract: (wage, expires) => `Vertrag: ${wage} pro Woche bis ${expires}`,
+    arrangeContract: (wage, expires) => `Vertrag: ${wage} bis ${expires}`,
     arrangeDoes: [
       "Jetzt vereinbart: Das Spiel führt den Wechsel aus, sobald es seinen nächsten Tag erreicht",
       "Die Historie behält die Spiele dieser Saison beim alten Verein und führt den neuen Verein mit der Ablöse auf",
@@ -2427,7 +2449,7 @@ export const de: Strings = {
     loanChecking: "Leihe wird geprüft…",
     loanOn: (date: string) => `Das Spiel führt die Leihe am ${date} aus`,
     loanUntil: (date: string) => `Die Leihe dauert bis ${date}`,
-    loanWage: (money: string, share: number) => `Der Verein zahlt ${money} pro Woche (${format(share)} % seines Gehalts)`,
+    loanWage: (money: string, share: number) => `Der Verein zahlt ${money} (${format(share)} % seines Gehalts)`,
     loanMonthlyFee: (money: string) => `Monatliche Gebühr ${money}`,
     loanOption: (money: string) => `Kaufoption über ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2560,7 +2582,7 @@ export const de: Strings = {
       "Leer lassen für das Gehalt jenes Mitarbeiters des Vereins, dessen Job seinem am ähnlichsten ist, und einen " +
       "Vertrag bis zum Ende der nächsten Saison.",
     staffSignRoute: (to) => `Kein Verein → ${to}`,
-    staffSignContract: (wage, expires) => `Neuer Vertrag: ${wage} pro Woche bis ${expires}`,
+    staffSignContract: (wage, expires) => `Neuer Vertrag: ${wage} bis ${expires}`,
     staffSignDoes: [
       "Wechselt zum Verein dorthin, wo der Job ist: in dessen Abteilung, die vergrößert wird, wenn sie voll ist, oder " +
         "als Sportdirektor oder Trainer, wenn der Verein keinen hat",
@@ -2595,7 +2617,7 @@ export const de: Strings = {
       "Leer lassen für das Gehalt jenes Spielers des Vereins, dessen Fähigkeit seiner am nächsten kommt, und einen " +
       "Vertrag bis zum Ende der nächsten Saison.",
     signRoute: (to) => `Vertragslos → ${to}`,
-    signContract: (wage, expires, status) => `Neuer Vertrag: ${wage} pro Woche bis ${expires}, ${status}`,
+    signContract: (wage, expires, status) => `Neuer Vertrag: ${wage} bis ${expires}, ${status}`,
     signDoesHeading: "Was die Verpflichtung bewirkt",
     signDoes: [
       "Wechselt in die 1. Mannschaft des Vereins; eine volle Kaderliste wird vergrößert",
@@ -3078,7 +3100,11 @@ export const de: Strings = {
     refreshTitle: "Liest den Verein erneut aus dem Spiel",
     searching: "Suche läuft…",
     none: "—",
-    perWeek: " p/W",
+    perPeriod: {
+      weekly: " p/W",
+      monthly: " p/M",
+      yearly: " p/J",
+    },
     openProfile: "Profil öffnen",
     freeAgent: "Vertragslos",
     loan: "Leihe",
@@ -3624,7 +3650,7 @@ export const de: Strings = {
       unwanted: () => "Bei seinem Verein nicht benötigt",
       overBudget: (value) => `${value} über Ihrem Budget`,
       stretch: (value) => `Knapp über dem Budget (+${value})`,
-      wageHigh: (value) => `Gehalt ${value} p/W über Ihrem Spielraum`,
+      wageHigh: (value) => `Gehalt ${value} über Ihrem Spielraum`,
       biggerClub: () => "Spielt bei einem größeren Verein",
       smallerClub: () => "Spielt bei einem kleineren Verein",
       reputationGap: () => "Ein zu großer Name für Ihren Verein",
@@ -3636,7 +3662,7 @@ export const de: Strings = {
       belowLevel: () => "Unter dem Niveau des Kaders",
       ageing: (value) => `In die Jahre gekommen (${value})`,
       expiring: (value) => `Vertrag endet in ${value} ${value === "1" ? "Tag" : "Tagen"}`,
-      highWage: (value) => `Hohes Gehalt für seine Rolle (${value} p/W)`,
+      highWage: (value) => `Hohes Gehalt für seine Rolle (${value})`,
       unhappy: () => "Unzufrieden",
       lowMorale: () => "Schwache Moral",
       blocked: () => "Braucht Spiele, um sich zu entwickeln",

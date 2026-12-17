@@ -796,11 +796,19 @@ export const tr: Strings = {
 
     // Contract
     contract: "Sözleşme",
-    wage: "Haftalık maaş",
-    wageNote: (converted) =>
-      converted
-        ? "oyun sterlin tutar; FM'in kendi kuruyla gösterilir"
-        : "oyun sterlin tutar; başka bir para birimi ayarlardan seçilebilir",
+    wage: {
+      weekly: "Haftalık maaş",
+      monthly: "Aylık maaş",
+      yearly: "Yıllık maaş",
+    },
+    wageNote: (converted, scaled) =>
+      converted && scaled
+        ? "oyun haftalık sterlin tutar; FM'in kendi kuru ve yılda 52 hafta üzerinden gösterilir"
+        : converted
+          ? "oyun sterlin tutar; FM'in kendi kuruyla gösterilir"
+          : scaled
+            ? "oyun haftalık sterlin tutar; yılda 52 hafta üzerinden gösterilir"
+            : "oyun haftalık sterlin tutar; para birimi ve maaş dönemi ayarlardan seçilebilir",
     signed: "İmza tarihi",
     expires: "Bitiş tarihi",
     joined: "Katılım tarihi",
@@ -921,7 +929,11 @@ export const tr: Strings = {
     clauseExpires: (date) => `${date} tarihinde sona erer`,
     clauseExpiresAfter: (days) => `imzadan ${format(days)} gün sonra sona erer`,
     clauseProfitShare: (percent, amount) => `${amount} üzeri kârdan ${percent}`,
-    clauseWage: (amount) => `haftalık ${amount}`,
+    clauseWage: {
+      weekly: (amount) => `haftalık ${amount}`,
+      monthly: (amount) => `aylık ${amount}`,
+      yearly: (amount) => `yıllık ${amount}`,
+    },
     saleShareTitle: (club) => `Bir sonraki transferinde ${club} kulübüne ödenecek`,
     moraleTitle: "Oyundaki Genel Mutluluk: 10'da Memnun, 11'de Biraz Mutlu, 15 ve 20'de Aşırı Mutlu",
     jadednessTitle:
@@ -1190,7 +1202,11 @@ export const tr: Strings = {
     wageBudget: "Maaş bütçesi (harcama)",
     totalWageBudget: "Toplam maaş bütçesi",
     ticketPrice: "Ortalama bilet fiyatı",
-    perWeek: "haftalık",
+    perPeriod: {
+      weekly: "haftalık",
+      monthly: "aylık",
+      yearly: "yıllık",
+    },
     noFinances: "FM, finansı yalnızca oynanan liglerdeki kulüpler için tutar.",
     freeze: "Parayı dondur",
     freezeNote: "Uygulama açık ve oyuna bağlıyken bakiye düşmez; gelirler yine eklenir",
@@ -1683,6 +1699,12 @@ export const tr: Strings = {
     settingsLabel: "Ayarlar",
     languageLabel: "Dil",
     currencyLabel: "Para birimi",
+    wagesLabel: "Maaşlar",
+    wagePeriods: {
+      weekly: "Haftalık",
+      monthly: "Aylık",
+      yearly: "Yıllık",
+    },
     themeLabel: "Tema",
     themeSystem: "Sistem",
     themeLight: "Açık",
@@ -2305,7 +2327,7 @@ export const tr: Strings = {
     profitShareInvalid: "Kâr payı için 1 ile 50 arasında bir yüzde gir.",
     oneShare: "Oyun iki paydan yalnızca birini öder: bunu kullanmak için diğerini boşalt.",
     arrangeFee: (amount) => `Bonservis bedeli ${amount}, o gün oyun tarafından ödenir`,
-    arrangeContract: (wage, expires) => `Sözleşme: haftalık ${wage}, ${expires} tarihine kadar`,
+    arrangeContract: (wage, expires) => `Sözleşme: ${wage}, ${expires} tarihine kadar`,
     arrangeDoes: [
       "Şimdi anlaşılır: oyun transferi, oyunda ertesi güne geçilince yapar",
       "Oyuncunun geçmişinde bu sezonki maçları eski kulübünde kalır, yeni kulübü bonservis bedeliyle görünür",
@@ -2320,7 +2342,7 @@ export const tr: Strings = {
     loanChecking: "Kiralık kontrol ediliyor…",
     loanOn: (date: string) => `Oyun kiralığı ${date} tarihinde yapar`,
     loanUntil: (date: string) => `Kiralık ${date} tarihine kadar sürer`,
-    loanWage: (money: string, share: number) => `Kulüp haftalık ${money} öder (maaş payı %${format(share)})`,
+    loanWage: (money: string, share: number) => `Kulüp ${money} öder (maaş payı %${format(share)})`,
     loanMonthlyFee: (money: string) => `Aylık bedel ${money}`,
     loanOption: (money: string) => `Satın alma opsiyonu: ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2446,7 +2468,7 @@ export const tr: Strings = {
       "Boş bırakırsan maaş, kulüpte görevi ona en çok benzeyen personelinki olur; sözleşme gelecek sezonun sonuna " +
       "kadar sürer.",
     staffSignRoute: (to) => `Kulübü yok → ${to}`,
-    staffSignContract: (wage, expires) => `Yeni sözleşme: haftalık ${wage}, ${expires} tarihine kadar`,
+    staffSignContract: (wage, expires) => `Yeni sözleşme: ${wage}, ${expires} tarihine kadar`,
     staffSignDoes: [
       "Kulübe görevinin olduğu yerde katılır: bölümüne (liste doluysa büyütülür) ya da kulübün futbol direktörü veya " +
         "teknik direktörü yoksa onun yerine",
@@ -2479,7 +2501,7 @@ export const tr: Strings = {
       "Boş bırakırsan maaş, kulüpte yeteneği ona en yakın oyuncunun maaşı olur; sözleşme gelecek sezonun sonuna " +
       "kadar sürer.",
     signRoute: (to) => `Serbest oyuncu → ${to}`,
-    signContract: (wage, expires, status) => `Yeni sözleşme: haftalık ${wage}, ${expires} tarihine kadar, ${status}`,
+    signContract: (wage, expires, status) => `Yeni sözleşme: ${wage}, ${expires} tarihine kadar, ${status}`,
     signDoesHeading: "İmza ne yapar",
     signDoes: [
       "Kulübün A takımına katılır; kadro listesi doluysa büyütülür",
@@ -2951,7 +2973,11 @@ export const tr: Strings = {
     refreshTitle: "Kulübü oyundan yeniden oku",
     searching: "Aranıyor…",
     none: "—",
-    perWeek: "/hf",
+    perPeriod: {
+      weekly: "/hf",
+      monthly: "/ay",
+      yearly: "/yıl",
+    },
     openProfile: "Profili aç",
     freeAgent: "Serbest oyuncu",
     loan: "Kiralık",
@@ -3480,7 +3506,7 @@ export const tr: Strings = {
       unwanted: () => "Kulübü ihtiyaç fazlası sayıyor",
       overBudget: (value) => `Bütçeni ${value} aşıyor`,
       stretch: (value) => `Bütçeyi biraz aşıyor (+${value})`,
-      wageHigh: (value) => `Maaşı boşluğunu haftada ${value} aşıyor`,
+      wageHigh: (value) => `Maaşı boşluğunu ${value} aşıyor`,
       biggerClub: () => "Daha büyük bir kulüpte",
       smallerClub: () => "Daha küçük bir kulüpte",
       reputationGap: () => "Kulübün için fazla büyük bir isim",
@@ -3492,7 +3518,7 @@ export const tr: Strings = {
       belowLevel: () => "Kadronun seviyesinin altında",
       ageing: (value) => `Yaşı ilerliyor (${value})`,
       expiring: (value) => `Sözleşmesi ${value} gün sonra bitiyor`,
-      highWage: (value) => `Rolüne göre yüksek maaş (${value}/hf)`,
+      highWage: (value) => `Rolüne göre yüksek maaş (${value})`,
       unhappy: () => "Mutsuz",
       lowMorale: () => "Morali düşük",
       blocked: () => "Gelişmek için forma şansı lazım",

@@ -7,8 +7,8 @@ import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { useAppearance } from "./appearance";
 import { bestColumns, type Column, ComparisonTable } from "./ComparisonDialog";
-import { describeError, formatDate, formatMoney, formatNumber, formatPercent } from "./format";
-import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText } from "./labels";
+import { describeError, formatDate, formatMoney, formatNumber, formatPercent, formatWage } from "./format";
+import { ATTRIBUTE_LABELS, type AttributeKey, positionLabel, scoutingText, wagePerPeriodShort } from "./labels";
 import { ClubLogo, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { tierClass, type Loaded } from "./ProfileParts";
 import { playerDetails } from "./scoutApi";
@@ -304,7 +304,7 @@ export function ScoutCompare({ position, starter, picks, pool, roles, positions,
                       <Cell key={column.player.uid}>
                         {wage === null || wage === undefined
                           ? missing
-                          : `${formatMoney(wage)}${scoutingText.perWeek}`}
+                          : `${formatWage(wage)}${wagePerPeriodShort}`}
                       </Cell>
                     );
                   })}

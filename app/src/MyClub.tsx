@@ -10,10 +10,10 @@ import { call } from "./api";
 import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { clubsByUid, nextMatch } from "./editing";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { describeError, formatDate, formatMoney, formatNumber, formatWage } from "./format";
 import { shownHomeCards, useHomeCards, type HomeCard } from "./homeCards";
 import { HomeCardsDialog, homeCardTitle } from "./HomeCardsDialog";
-import { clubProfileText, homeText as text, profileText, squadText } from "./labels";
+import { clubProfileText, homeText as text, profileText, squadText, wagePerPeriod } from "./labels";
 import { percentText } from "./MedicalGroup";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { useEarlierAbilities } from "./PlayerProgress";
@@ -379,8 +379,8 @@ function ClubHead({ subject, subjects, version, gameDate, onSubject, onOpenClub,
               <div>
                 <dt>{clubProfileText.totalWageBudget}</dt>
                 <dd>
-                  {formatMoney(finances.totalWageBudget)}
-                  <span className="home-unit">{clubProfileText.perWeek}</span>
+                  {formatWage(finances.totalWageBudget)}
+                  <span className="home-unit">{wagePerPeriod}</span>
                 </dd>
               </div>
             </>

@@ -14,13 +14,15 @@ import { bandLimits, useAppearance } from "./appearance";
 import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { scalesWages } from "./wagePeriod";
+import { describeError, formatDate, formatNumber, formatWage } from "./format";
 import {
   appText,
   PERSONALITY_LABELS,
   PERSONALITY_TYPE_LABELS,
   profileTabsText,
   profileText,
+  wageLabel,
   type PersonalityKey,
 } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
@@ -633,16 +635,16 @@ export function Fact({ label, title, children }: { label: ReactNode; title?: str
   );
 }
 
-/** The weekly wage, with the note that the game stores it in pounds; an input while the wage can be edited. */
+/** The wage in the chosen period, with the note that the game keeps weekly pounds; an input while editable. */
 export function WageFact({ wage }: { wage: number }) {
   return (
     <>
       <dl className="stats">
-        <Fact label={profileText.wage}>
-          <EditableValue field="contract.wage">{formatMoney(wage)}</EditableValue>
+        <Fact label={wageLabel}>
+          <EditableValue field="contract.wage">{formatWage(wage)}</EditableValue>
         </Fact>
       </dl>
-      <p className="note">{profileText.wageNote(converts)}</p>
+      <p className="note">{profileText.wageNote(converts, scalesWages)}</p>
     </>
   );
 }

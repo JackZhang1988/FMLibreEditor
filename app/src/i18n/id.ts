@@ -772,11 +772,19 @@ export const id: Strings = {
     positionTooltip: (position: string, rating: number, tier: string) => `${position} · ${rating} · ${tier}`,
 
     contract: "Kontrak",
-    wage: "Gaji per minggu",
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "game menyimpan pound; ditampilkan dengan kurs FM sendiri"
-        : "game menyimpan pound; mata uang lain bisa dipilih di pengaturan",
+    wage: {
+      weekly: "Gaji per minggu",
+      monthly: "Gaji per bulan",
+      yearly: "Gaji per tahun",
+    },
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "game menyimpan pound per minggu; ditampilkan dengan kurs FM sendiri dan 52 minggu per tahun"
+        : converted
+          ? "game menyimpan pound; ditampilkan dengan kurs FM sendiri"
+          : scaled
+            ? "game menyimpan pound per minggu; ditampilkan dengan 52 minggu per tahun"
+            : "game menyimpan pound per minggu; mata uang dan periode gaji bisa dipilih di pengaturan",
     signed: "Ditandatangani",
     expires: "Berakhir",
     joined: "Bergabung",
@@ -896,7 +904,11 @@ export const id: Strings = {
     clauseExpires: (date: string) => `berakhir ${date}`,
     clauseExpiresAfter: (days: number) => `berakhir ${format(days)} hari setelah tanda tangan`,
     clauseProfitShare: (percent: string, amount: string) => `${percent} dari laba di atas ${amount}`,
-    clauseWage: (amount: string) => `${amount} per minggu`,
+    clauseWage: {
+      weekly: (amount: string) => `${amount} per minggu`,
+      monthly: (amount: string) => `${amount} per bulan`,
+      yearly: (amount: string) => `${amount} per tahun`,
+    },
     saleShareTitle: (club: string) => `Dibayarkan kepada ${club} pada transfer berikutnya`,
     moraleTitle: "Kebahagiaan keseluruhan di game: puas di 10, sedikit senang di 11, sangat senang di 15 dan 20",
     jadednessTitle:
@@ -1160,7 +1172,11 @@ export const id: Strings = {
     wageBudget: "Anggaran gaji (pengeluaran)",
     totalWageBudget: "Total anggaran gaji",
     ticketPrice: "Rerata harga tiket",
-    perWeek: "per minggu",
+    perPeriod: {
+      weekly: "per minggu",
+      monthly: "per bulan",
+      yearly: "per tahun",
+    },
     noFinances: "FM hanya menyimpan keuangan klub di liga yang dimainkan.",
     freeze: "Bekukan uang",
     freezeNote: "Saldo tidak turun selama aplikasi terbuka dan terhubung; pemasukan tetap dihitung",
@@ -1652,6 +1668,12 @@ export const id: Strings = {
     settingsLabel: "Pengaturan",
     languageLabel: "Bahasa",
     currencyLabel: "Mata uang",
+    wagesLabel: "Gaji",
+    wagePeriods: {
+      weekly: "Mingguan",
+      monthly: "Bulanan",
+      yearly: "Tahunan",
+    },
     themeLabel: "Tema",
     themeSystem: "Sistem",
     themeLight: "Terang",
@@ -2243,7 +2265,7 @@ export const id: Strings = {
     profitShareInvalid: "Masukkan persentase keuntungan dari 1 hingga 50.",
     oneShare: "Game hanya membayar salah satu dari dua persentase: kosongkan yang lain untuk memakai yang ini.",
     arrangeFee: (amount: string) => `Biaya ${amount}, dibayar game pada hari itu`,
-    arrangeContract: (wage: string, expires: string) => `Kontrak: ${wage} per minggu sampai ${expires}`,
+    arrangeContract: (wage: string, expires: string) => `Kontrak: ${wage} sampai ${expires}`,
     arrangeDoes: [
       "Diatur sekarang: game melakukan perpindahan saat game sampai di hari berikutnya",
       "Riwayatnya tetap mencatat pertandingan musim ini bersama klub lama dan mencantumkan klub baru beserta biayanya",
@@ -2258,7 +2280,7 @@ export const id: Strings = {
     loanChecking: "Memeriksa peminjaman…",
     loanOn: (date: string) => `Game melakukan peminjaman pada ${date}`,
     loanUntil: (date: string) => `Peminjaman berlangsung sampai ${date}`,
-    loanWage: (money: string, share: number) => `Klub membayar ${money} per minggu (${format(share)}% dari gajinya)`,
+    loanWage: (money: string, share: number) => `Klub membayar ${money} (${format(share)}% dari gajinya)`,
     loanMonthlyFee: (money: string) => `Biaya bulanan ${money}`,
     loanOption: (money: string) => `Opsi beli seharga ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2377,7 +2399,7 @@ export const id: Strings = {
     staffSignTerms:
       "Kosongkan untuk memakai gaji staf klub yang pekerjaannya paling mirip, dan kontrak sampai akhir musim depan.",
     staffSignRoute: (to: string) => `Tanpa klub → ${to}`,
-    staffSignContract: (wage: string, expires: string) => `Kontrak baru: ${wage} per minggu sampai ${expires}`,
+    staffSignContract: (wage: string, expires: string) => `Kontrak baru: ${wage} sampai ${expires}`,
     staffSignDoes: [
       "Bergabung dengan klub di tempat pekerjaannya berada: departemennya, diperbesar jika penuh, atau sebagai " +
         "direktur sepak bola atau manajer, jika klub belum punya",
@@ -2410,7 +2432,7 @@ export const id: Strings = {
       "Kosongkan untuk memakai gaji pemain klub yang kemampuannya paling dekat, dan kontrak sampai akhir musim depan.",
     signRoute: (to: string) => `Agen bebas → ${to}`,
     signContract: (wage: string, expires: string, status: string) =>
-      `Kontrak baru: ${wage} per minggu sampai ${expires}, ${status}`,
+      `Kontrak baru: ${wage} sampai ${expires}, ${status}`,
     signDoesHeading: "Yang dilakukan perekrutan",
     signDoes: [
       "Bergabung dengan tim senior klub; daftar skuad yang penuh diperbesar",
@@ -2864,7 +2886,11 @@ export const id: Strings = {
     refreshTitle: "Baca lagi klub dari game",
     searching: "Mencari…",
     none: "—",
-    perWeek: "/mgg",
+    perPeriod: {
+      weekly: "/mgg",
+      monthly: "/bln",
+      yearly: "/thn",
+    },
     openProfile: "Buka profil",
     freeAgent: "Agen bebas",
     loan: "Pinjaman",
@@ -3400,7 +3426,7 @@ export const id: Strings = {
       unwanted: () => "Tidak lagi dibutuhkan di klubnya",
       overBudget: (value: string) => `${value} di atas anggaranmu`,
       stretch: (value: string) => `Sedikit di atas anggaran (+${value})`,
-      wageHigh: (value: string) => `Gaji ${value}/mgg di atas ruang gajimu`,
+      wageHigh: (value: string) => `Gaji ${value} di atas ruang gajimu`,
       biggerClub: () => "Bermain untuk klub yang lebih besar",
       smallerClub: () => "Bermain untuk klub yang lebih kecil",
       reputationGap: () => "Namanya terlalu besar untuk klubmu",
@@ -3412,7 +3438,7 @@ export const id: Strings = {
       belowLevel: () => "Di bawah level skuad",
       ageing: (value: string) => `Menua (${value})`,
       expiring: (value: string) => `Kontrak berakhir dalam ${value} hari`,
-      highWage: (value: string) => `Gaji tinggi untuk perannya (${value}/mgg)`,
+      highWage: (value: string) => `Gaji tinggi untuk perannya (${value})`,
       unhappy: () => "Tidak senang",
       lowMorale: () => "Moral rendah",
       blocked: () => "Butuh laga untuk berkembang",

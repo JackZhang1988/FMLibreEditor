@@ -2635,6 +2635,9 @@ export const en = {
     hint: "The best value in each row is highlighted: the highest, or the lowest where lower is better.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Add at least two players to compare them.",
+    /** The hover text of the Compare button, and the line under the title of the dialog it opens; `max` is the comparison's size. */
+    pick: "Choose who to compare with",
+    pickHint: (max: number) => `Search for a player and pick them. Up to ${max} players are compared side by side.`,
     loading: "Loading the players…",
     tableLabel: "Values of the compared players",
     /** Said after the highlighted value of a row, for assistive technology. */

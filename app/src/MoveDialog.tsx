@@ -266,7 +266,7 @@ export function ClubLine({ uid, name, women = false }: { uid: number | null; nam
 const POSITIONS_SHOWN = 3;
 
 /** A player as one line: his face, his name (cut short where it does not fit), and under it his positions and age. */
-function PlayerLine({ player }: { player: PlayerSummary }) {
+export function PlayerLine({ player }: { player: PlayerSummary }) {
   const detail = [
     player.positions.length > 0 && player.positions.slice(0, POSITIONS_SHOWN).map(positionLabel).join(" "),
     player.age !== null && profileText.age(player.age),

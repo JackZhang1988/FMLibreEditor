@@ -2263,6 +2263,8 @@ export const tr: Strings = {
       "Her satırdaki en iyi değer vurgulanır: en yüksek olan ya da " +
       "düşük değerin daha iyi olduğu satırlarda en düşük olan.",
     tooFew: "Karşılaştırmak için en az iki oyuncu ekle.",
+    pick: "Kiminle karşılaştırılacağını seç",
+    pickHint: (max) => `Bir oyuncu arayıp seç. En çok ${max} oyuncu yan yana karşılaştırılır.`,
     loading: "Oyuncular yükleniyor…",
     tableLabel: "Karşılaştırılan oyuncuların değerleri",
     highest: "en yüksek",

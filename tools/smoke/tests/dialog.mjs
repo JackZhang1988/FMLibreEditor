@@ -78,6 +78,31 @@ export async function run({ app, report }) {
   await app.waitFor(`!document.querySelector(".move-dialog")`, "the Transfer dialog to close", 5000);
   report.check("Escape closes only the Transfer dialog", await app.js(`!!${POPUP}`));
 
+  // Compare asks who to compare him with: he is in the comparison, the search has the focus and offers players; the
+  // × of his chip takes him out again, and Escape closes only the picker.
+  const PICKER = `document.querySelector(".compare-picker")`;
+  await app.click(`${POPUP}.querySelector(".compare-toggle")`, "Compare");
+  await app.waitFor(`${PICKER}?.querySelectorAll(".move-option").length > 0`, "the players the picker offers", 20000);
+  const picker = await app.js(`({
+    chips: [...${PICKER}.querySelectorAll(".compare-chip-name")].map((chip) => chip.textContent),
+    focus: document.activeElement === ${PICKER}.querySelector(".search input"),
+    offered: [...${PICKER}.querySelectorAll(".move-option .move-club-name")].map((name) => name.textContent),
+    compare: ${PICKER}.querySelector(".compare-go").disabled,
+  })`);
+  report.check(
+    "Compare opens the picker: he is in the comparison, the search has the focus, other players are offered, and Compare waits for a second",
+    picker.chips.length === 1 && picker.chips[0] === player && picker.focus && picker.offered.length > 0 &&
+      !picker.offered.includes(player) && picker.compare,
+    `${picker.chips.join(", ")}; ${picker.offered.length} offered`,
+  );
+  await app.shot("dialog-compare");
+  await app.click(`${PICKER}.querySelector(".compare-chip button")`, "the × of his chip");
+  await app.waitFor(`${PICKER}.querySelectorAll(".compare-chip").length === 0`, "him out of the comparison");
+  await app.press("Escape");
+  await app.waitFor(`!${PICKER}`, "the picker to close", 5000);
+  report.check("Escape closes only the picker, and Compare is no longer pressed",
+    await app.js(`!!${POPUP} && ${POPUP}.querySelector(".compare-toggle").getAttribute("aria-pressed") === "false"`));
+
   await app.click(`${POPUP}.querySelector(".edit-toggle")`, "Edit");
   await app.waitFor(`${POPUP}.classList.contains("editing") && ${POPUP}.querySelector("input.edit-input")`, "the inputs");
   const field = await app.js(`(() => {

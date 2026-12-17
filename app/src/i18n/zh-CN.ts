@@ -2474,6 +2474,8 @@ export const zhCN: Strings = {
     hint: "每行会突出显示最佳值：通常为最高值；对于越低越好的属性，则显示最低值。",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "至少添加两名球员才能进行对比。",
+    pick: "选择要比较的球员",
+    pickHint: (max) => `搜索并选择球员。最多可并排比较 ${max} 名球员。`,
     loading: "正在读取球员…",
     tableLabel: "球员对比数据",
     /** Said after the highlighted value of a row, for assistive technology. */

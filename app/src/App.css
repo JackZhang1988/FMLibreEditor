@@ -5380,6 +5380,45 @@ button.destroy[aria-disabled="true"]:hover {
   color: var(--text);
 }
 
+/*
+ * Who to compare a player with (see `ComparePicker`), which the Compare button of a profile opens: narrower than the
+ * dialogs that hold tables. The players in the comparison stand as chips over a search of all the players, laid out as
+ * the Transfer dialog's search of clubs is.
+ */
+.compare-picker {
+  width: min(540px, 100%);
+}
+
+.compare-picker-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.compare-picker .compare-chips {
+  flex: none;
+  margin-bottom: var(--space-3);
+}
+
+.compare-picker .compare-chip {
+  background: var(--raised);
+}
+
+/* The list keeps the room of eight players, so that the dialog does not jump as results come and go. */
+.compare-picker-results {
+  min-height: 22rem;
+}
+
+/* A full comparison takes no one more: the players wait, dimmed. */
+.compare-picker-results .move-option[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.compare-picker-results .move-option[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
 /* The dialog is wider than the others: it holds up to four columns. The table scrolls inside it. */
 .compare-dialog {
   width: min(1120px, 100%);

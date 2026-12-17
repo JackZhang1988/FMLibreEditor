@@ -2202,6 +2202,8 @@ export const id: Strings = {
     title: "Perbandingan",
     hint: "Nilai terbaik di setiap baris disorot: yang tertinggi, atau yang terendah jika makin rendah makin baik.",
     tooFew: "Tambahkan setidaknya dua pemain untuk membandingkannya.",
+    pick: "Pilih pemain pembanding",
+    pickHint: (max) => `Cari pemain lalu pilih. Hingga ${max} pemain dibandingkan berdampingan.`,
     loading: "Memuat pemain…",
     tableLabel: "Nilai pemain yang dibandingkan",
     highest: "tertinggi",

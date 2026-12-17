@@ -472,6 +472,7 @@ Every change waits in highlighter until it is applied.
 - **Head:** the title in Headline type at 22px with a muted sub-line, a hairline under it. Body scrolls; tables inside scroll on their own with sticky heads. Sections inside take Group Heads over one-pixel rules.
 - **Foot:** a note at the left, actions at the right: the main action filled, and what only takes the dialog away (Cancel) a ghost before it; failures appear as a brick bar across the foot.
 - **Move dialog:** a segmented switch (move or swap), a club search whose Enter target row carries a faint ink wash and a focus-blue outline because focus itself stays in the search box.
+- **Compare picker:** a press of Compare in a profile's head never does nothing in sight: it puts the player into the comparison and opens a narrow dialog that asks who to compare with. The players in the comparison stand as chips, each with a ×, over a search laid out as the move dialog's; before anything is typed it offers the best players at his position. Compare, the main action at its foot, opens the comparison once there are two.
 
 ### Colophon
 Small print along the foot, over a hairline.

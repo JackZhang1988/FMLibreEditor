@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useAppearance } from "./appearance";
 import { AttributeActions } from "./AttributeActions";
 import { ClauseList } from "./ClauseList";
-import { CompareToggle } from "./Comparison";
+import { CompareButton } from "./Comparison";
 import { paceLabel } from "./DevelopmentSpeed";
 import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
@@ -263,7 +263,13 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
       favourite={favourite}
       actions={
         <>
-          {comparison && <CompareToggle comparison={comparison} player={{ uid: info.uid, name: info.name }} />}
+          {comparison && (
+            <CompareButton
+              comparison={comparison}
+              player={{ uid: info.uid, name: info.name }}
+              position={player.positions?.[0] ?? null}
+            />
+          )}
           {move.dialog}
           {rename.dialog}
           {release.dialog}

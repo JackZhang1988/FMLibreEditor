@@ -2216,6 +2216,8 @@ export const ja: Strings = {
     title: "比較",
     hint: "各行で最も良い値を強調表示します：最も高い値、低いほど良い項目では最も低い値。",
     tooFew: "比較するには2人以上追加してください。",
+    pick: "比較する相手を選ぶ",
+    pickHint: (max) => `選手を検索して選びます。最大${max}人を並べて比較できます。`,
     loading: "選手を読み込み中…",
     tableLabel: "比較する選手の値",
     highest: "最高",

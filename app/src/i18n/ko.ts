@@ -2245,6 +2245,8 @@ export const ko: Strings = {
     title: "비교",
     hint: "각 줄에서 가장 좋은 값을 강조합니다. 가장 높은 값이며, 낮을수록 좋은 항목은 가장 낮은 값입니다.",
     tooFew: "비교하려면 선수를 두 명 이상 추가하세요.",
+    pick: "비교할 선수 선택",
+    pickHint: (max) => `선수를 검색해 선택하세요. 최대 ${max}명까지 나란히 비교합니다.`,
     loading: "선수를 불러오는 중…",
     tableLabel: "비교하는 선수들의 값",
     highest: "최고",

@@ -2370,6 +2370,8 @@ export const de: Strings = {
     title: "Vergleich",
     hint: "In jeder Zeile ist der beste Wert hervorgehoben: der höchste oder, wo niedriger besser ist, der niedrigste.",
     tooFew: "Fügen Sie mindestens zwei Spieler hinzu, um sie zu vergleichen.",
+    pick: "Wählen, mit wem verglichen wird",
+    pickHint: (max) => `Suchen Sie einen Spieler und wählen Sie ihn aus. Bis zu ${max} Spieler werden nebeneinander verglichen.`,
     loading: "Spieler werden geladen…",
     tableLabel: "Werte der verglichenen Spieler",
     highest: "höchster Wert",

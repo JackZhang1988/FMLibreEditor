@@ -2393,6 +2393,8 @@ export const fr: Strings = {
       "La meilleure valeur de chaque ligne est mise en évidence\u00a0: la plus haute, ou la plus basse là où plus bas " +
       "vaut mieux.",
     tooFew: "Ajoutez au moins deux joueurs pour les comparer.",
+    pick: "Choisir avec qui comparer",
+    pickHint: (max) => `Cherchez un joueur et choisissez-le. Jusqu'à ${max} joueurs sont comparés côte à côte.`,
     loading: "Chargement des joueurs…",
     tableLabel: "Valeurs des joueurs comparés",
     highest: "la plus haute",

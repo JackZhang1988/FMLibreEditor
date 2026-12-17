@@ -2302,6 +2302,8 @@ export const es: Strings = {
     title: "Comparación",
     hint: "Se resalta el mejor valor de cada fila: el más alto o, donde más bajo es mejor, el más bajo.",
     tooFew: "Añade al menos dos jugadores para compararlos.",
+    pick: "Elige con quién comparar",
+    pickHint: (max) => `Busca un jugador y elígelo. Se comparan hasta ${max} jugadores, uno al lado del otro.`,
     loading: "Cargando los jugadores…",
     tableLabel: "Valores de los jugadores comparados",
     highest: "el más alto",

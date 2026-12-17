@@ -5631,8 +5631,9 @@ fn sort_keys<O>(order: Option<O>, orders: Option<Vec<O>>) -> Vec<O> {
 
 /// Players matching `query`, highest current ability first unless the keys `orders` (or the one `order`) sort them
 /// otherwise; at most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list shows
-/// (see `Page::extra`). Off the window's thread, as a search is asked while typing: a record being taken in the
-/// background must not hold the window up while it waits.
+/// (see `Page::extra`). `kind_of` keeps to the players of the same kind as the player with that UID, men or women:
+/// those a comparison offers beside him. Off the window's thread, as a search is asked while typing: a record being
+/// taken in the background must not hold the window up while it waits.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 async fn search_players(
@@ -5644,6 +5645,7 @@ async fn search_players(
     order: Option<PlayerOrder>,
     orders: Option<Vec<PlayerOrder>>,
     columns: Option<Vec<String>>,
+    kind_of: Option<u32>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
     let orders = sort_keys(order, orders);
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
@@ -5651,6 +5653,9 @@ async fn search_players(
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
+        if let Some(woman) = kind_of.and_then(|uid| connection.players.get(uid)).and_then(|player| player.woman) {
+            filter.player.women = Some(woman);
+        }
         connection.prepare_player_filter(&mut filter);
         let ask =
             PageAsk::new(offset, limit, &query, (&filter, &orders), (connection.writes, connection.players.changes()));

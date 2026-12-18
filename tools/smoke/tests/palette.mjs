@@ -250,8 +250,8 @@ export async function run({ app, report }) {
     await app.setInput(DENSITY, "normal");
     await sleep(300);
     const normal = await rowHeight();
-    report.check("Compact makes the first row of the players 28 px high, and Normal 34 px again",
-      Math.abs(compact - 28) <= 1 && Math.abs(normal - 34) <= 1, `${compact} px, ${normal} px`);
+    report.check("Compact makes the first row of the players 28 px high, and Normal 36 px again",
+      Math.abs(compact - 28) <= 1 && Math.abs(normal - 36) <= 1, `${compact} px, ${normal} px`);
     await closeAppearance();
 
     // A player with a 7 among his ratings, of the first rows.

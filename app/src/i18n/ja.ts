@@ -1738,6 +1738,7 @@ export const ja: Strings = {
         "アプリを開いて接続している間だけ働きます。アプリを閉じると、ゲームは再び値を変えます。アプリはこのセーブで固定して" +
         "いるものを覚えていて、次に接続したときに再び固定します。",
     },
+    moreInfo: "詳細情報",
 
     connect: {
       title: "Football Manager 27 に接続",
@@ -2215,6 +2216,8 @@ export const ja: Strings = {
     title: "比較",
     hint: "各行で最も良い値を強調表示します：最も高い値、低いほど良い項目では最も低い値。",
     tooFew: "比較するには2人以上追加してください。",
+    pick: "比較する相手を選ぶ",
+    pickHint: (max) => `選手を検索して選びます。最大${max}人を並べて比較できます。`,
     loading: "選手を読み込み中…",
     tableLabel: "比較する選手の値",
     highest: "最高",
@@ -3965,6 +3968,8 @@ export const ja: Strings = {
     reset: "リセット",
     clubAccent: "クラブのアクセントカラー",
     clubAccentNote: "あなたのクラブのロゴから色を取ります。",
+    clubTheme: "クラブカラーのテーマ",
+    clubThemeNote: "クラブとその選手のプロフィールにクラブのカラーを表示します。",
     close: "閉じる",
   },
 

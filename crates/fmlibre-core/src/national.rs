@@ -56,6 +56,8 @@ pub struct NationalTeamSummary {
     pub reputation: Option<u16>,
     /// How many players the senior team lists.
     pub players: usize,
+    /// Its colours, kept as a club's are and where a club's are (see [`ClubColours`](crate::clubs::ClubColours)).
+    pub colours: Option<crate::clubs::ClubColours>,
     #[serde(skip)]
     pub address: u64,
 }
@@ -197,7 +199,11 @@ impl Session {
         };
         // A container with no teams at all is not one the game plays with.
         PointerList::read(process, address + national.container_teams).ok().flatten()?;
-        Some(NationalTeamSummary { uid, name, code, nation_uid, women: woman, reputation, players, address })
+        let colours = national
+            .container_record
+            .and_then(|at| process.read_u64(address + at).ok())
+            .and_then(|record| crate::clubs::read_colours(process, &self.layout, record));
+        Some(NationalTeamSummary { uid, name, code, nation_uid, women: woman, reputation, players, colours, address })
     }
 
     /// The UID, name and code of the nation at `nation`.
@@ -538,6 +544,7 @@ mod tests {
             women: false,
             reputation,
             players: 0,
+            colours: None,
             address: 0,
         }
     }

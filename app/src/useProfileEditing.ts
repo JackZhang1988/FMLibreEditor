@@ -64,6 +64,18 @@ export const SessionContext = createContext<EditSession | null>(null);
 
 export const useEditSession = () => useContext(SessionContext);
 
+/** No field: what `SavedContext` holds while nothing was just written. */
+export const NONE_SAVED: ReadonlySet<string> = new Set();
+
+/**
+ * The fields of the profile around the reader that were written a moment ago: their values are lit while they are in
+ * it (see `EditableValue`), and it empties again after `SAVED_MS`.
+ */
+export const SavedContext = createContext<ReadonlySet<string>>(NONE_SAVED);
+
+/** How long a value just written stays lit: as long as the flash of App.css (`--motion-flash`), and a little more. */
+const SAVED_MS = 1300;
+
 /** Whether the field `field`, if there is one, is an input at the moment. */
 export function useEditableField(field: string | undefined): boolean {
   const session = useEditSession();
@@ -97,6 +109,8 @@ export interface ProfileEditing {
   confirming: boolean;
   applying: boolean;
   report: Report | null;
+  /** The fields the last Apply wrote, for a moment after it (see `SavedContext`). */
+  saved: ReadonlySet<string>;
   /** The Edit button, so that focus can come back to it. */
   editButton: RefObject<HTMLButtonElement | null>;
   /** Reads the field table and the values, then shows the inputs. */
@@ -225,7 +239,17 @@ export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditi
   const [confirm, setConfirm] = useState<{ then?: () => void } | null>(null);
   const [applying, setApplying] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
+  const [saved, setSaved] = useState<ReadonlySet<string>>(NONE_SAVED);
   const alive = useRef(true);
+
+  // What was written is lit for a moment, and then is a value like the others.
+  useEffect(() => {
+    if (saved.size === 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSaved(NONE_SAVED), SAVED_MS);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
   const editButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -375,6 +399,7 @@ export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditi
       setTyped((old) => only(old, refusedKeys));
       setRefused(refusals);
       setReport({ applied: result.applied.length, problems });
+      setSaved(new Set(result.applied.map((change) => change.field)));
       if (refusedKeys.length === 0) {
         stop(true);
       } else {
@@ -468,6 +493,7 @@ export function useProfileEditing(entity: EditEntity, uid: number): ProfileEditi
     confirming: confirm !== null,
     applying,
     report,
+    saved,
     editButton,
     begin,
     apply,

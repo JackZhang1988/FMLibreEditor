@@ -14,6 +14,14 @@ export function panelIds(base: string, id: string, shown: string): PanelIds {
 }
 
 /** A tab's panel, hidden while another tab is on show; `className` lays out what is in it. */
+/**
+ * The room of a profile's tabs while the profile is read: as tall as the tabs, so that the body does not move down
+ * when they come.
+ */
+export function TabsPlaceholder() {
+  return <div className="profile-tabs-waiting" aria-hidden="true" />;
+}
+
 export function TabPanel({ ids, className, children }: { ids: PanelIds; className?: string; children?: ReactNode }) {
   return (
     <div className={className} role="tabpanel" id={ids.id} aria-labelledby={ids.labelledBy} hidden={ids.hidden}>

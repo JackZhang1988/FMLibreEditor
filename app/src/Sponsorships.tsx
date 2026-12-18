@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { call } from "./api";
 import { describeError, formatDate, formatMoney } from "./format";
 import { sponsorshipsText as text } from "./labels";
-import { Fact } from "./ProfileParts";
+import { Fact, GroupTitle } from "./ProfileParts";
 import type { ClubSponsorships, Sponsorship } from "./types";
 
 type Read = { view: ClubSponsorships } | { error: string };
@@ -32,7 +32,7 @@ export function SponsorshipsGroup({ club, version }: { club: number; version: nu
   const deals = view ? [...view.deals.filter((deal) => !deal.ended), ...view.deals.filter((deal) => deal.ended)] : [];
   return (
     <section className="profile-group sponsorships" aria-busy={read === null}>
-      <h3>{text.title}</h3>
+      <GroupTitle note={deals.length > 0 ? text.note : null}>{text.title}</GroupTitle>
       {read === null ? (
         <p className="note">{text.reading}</p>
       ) : "error" in read ? (
@@ -48,7 +48,6 @@ export function SponsorshipsGroup({ club, version }: { club: number; version: nu
           {deals.map((deal, index) => (
             <Deal key={index} deal={deal} />
           ))}
-          <p className="note">{text.note}</p>
         </>
       )}
     </section>

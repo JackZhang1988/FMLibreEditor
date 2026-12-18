@@ -7,36 +7,44 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { cssColour, inkOn, useClubColours, type Colours } from "./clubColours";
 import { intlLocale } from "./i18n";
 import { pictureUrl, type PictureKind } from "./pictures";
 
 // Pictures from the graphics packs: club logos, faces and flags. A picture sits in a box of a fixed size, so a row or a
 // header is as big while the picture is on its way, or when no pack has it, as with it. Where there is none the box
-// shows a stand-in: initials for a club or a person, an empty frame for a flag (never a made-up flag).
+// shows a stand-in: a badge with a club's initials in its own colours, a shirt in his club's colours with his number
+// for a player, initials for anyone else, and an empty frame for a flag (never a made-up flag).
 
 /** How big a picture is: one number for a square, or the width and the height of its box, in pixels. */
 export type PictureSize = number | { width: number; height: number };
 
-/** The sizes the app shows pictures at, by where they are. */
+/**
+ * The sizes the app shows pictures at, by where they are. A kind of picture has one size for one kind of place: a
+ * logo is as big in every table and in every line of text, a flag is as tall as the logo beside it is wide, and the
+ * picture at the head of a profile is one size, whoever or whatever the profile is of.
+ */
 export const PICTURE_SIZE = {
-  /** A club's logo in a row of the players and staff tables. */
-  rowLogo: 18,
-  /** A club's logo in a row of the clubs table. */
-  clubRowLogo: 22,
+  /** A club's logo in a row of a table. */
+  rowLogo: 20,
+  /** The same in the clubs table: one size in every table. */
+  clubRowLogo: 20,
   /** A club's logo in a line of text, such as the line under the name in a profile. */
-  textLogo: 16,
+  textLogo: 18,
   /** A person's face in the header of a profile. */
-  face: 64,
+  face: 80,
   /** A person's face at the head of a column of the comparison. */
   columnFace: 44,
   /** A person's face in a row of the players a dialog lists. */
   rowFace: 28,
-  /** A club's logo in the header of its profile. */
-  clubLogo: 56,
+  /** A club's logo in the header of its profile: as big as a person's face is in theirs. */
+  clubLogo: 80,
   /** A person's face or a club's logo in a mini profile (see `MiniProfile`). */
   mini: 40,
-  /** A flag, in a table cell or a line of text: the 3:2 of most flags, small. */
-  flag: { width: 16, height: 11 },
+  /** A flag, in a table cell or a line of text: the 3:2 of most flags, as wide as a logo in a line of text. */
+  flag: { width: 18, height: 12 },
+  /** A nation's flag in the header of a national team's profile: 3:2, as tall as a face is. */
+  headFlag: { width: 120, height: 80 },
 } as const;
 
 /** The addresses the app answered 404 for: a missing picture is asked for once, not again on every render of a list. */
@@ -193,16 +201,30 @@ interface ClubLogoProps {
   open?: boolean;
 }
 
+/** The style of a stand-in in a club's colours: its main colour, its other colour and what is written on the main. */
+function coloursStyle(colours: Colours): CSSProperties {
+  return {
+    "--club-a": cssColour(colours.background),
+    "--club-b": cssColour(colours.foreground),
+    "--club-ink": cssColour(inkOn(colours)),
+  } as CSSProperties;
+}
+
 /**
- * A club's logo; where no pack has it, a rounded badge with the club's initials on a colour that comes from its name.
- * With no club the box is left empty, so the text beside it lines up with that of the other rows. With `open` it is a
- * button that shows the club's profile, and its click and its keys stay out of the row or the button around it.
+ * A club's logo; where no pack has it, a rounded badge with the club's initials in the club's own colours, or, where
+ * the game gives it none, on a colour that comes from its name. With no club the box is left empty, so the text beside
+ * it lines up with that of the other rows. With `open` it is a button that shows the club's profile, and its click
+ * and its keys stay out of the row or the button around it.
  */
 export function ClubLogo({ uid, name, size, label = "", open = false }: ClubLogoProps) {
   const opener = useContext(ClubOpener);
   const closeDialog = useContext(DialogCloser);
+  const colours = useClubColours(uid);
   const badge = name ? (
-    <span className="picture-badge" style={{ "--hue": hueOf(name) } as CSSProperties}>
+    <span
+      className={colours ? "picture-badge club-coloured" : "picture-badge"}
+      style={colours ? coloursStyle(colours) : ({ "--hue": hueOf(name) } as CSSProperties)}
+    >
       {clubInitials(name)}
     </span>
   ) : null;
@@ -240,18 +262,62 @@ interface PersonFaceProps {
   size: number;
   /** The alt text; "" (the default) when the name is written beside the face. */
   label?: string;
+  /**
+   * For a player: where no pack has his face, a shirt stands in for it rather than his initials, in the colours of
+   * his club (`club`, its UID; grey with no club, or a club without colours) and with his squad number on it where
+   * that is known.
+   */
+  shirt?: boolean;
+  club?: number | null;
+  number?: number | null;
 }
 
-/** A person's face, in a circle; where no pack has it, the person's initials in a neutral circle. */
-export function PersonFace({ uid, name, size, label = "" }: PersonFaceProps) {
+/** The smallest box a shirt has its number in. */
+const NUMBERED_FROM = 40;
+
+/**
+ * A person's face; where no pack has it, a player's shirt (see `shirt`), or the person's initials in a neutral frame.
+ */
+export function PersonFace({ uid, name, size, label = "", shirt = false, club = null, number = null }: PersonFaceProps) {
+  const colours = useClubColours(shirt ? club : null);
   return (
     <Picture
       kind="face"
       id={uid}
       size={size}
       label={label}
-      fallback={<span className="picture-initials">{personInitials(name)}</span>}
+      fallback={
+        shirt ? (
+          // A small shirt, as in a row of a dialog, has no room for a number.
+          <Shirt colours={colours} number={size >= NUMBERED_FROM ? number : null} />
+        ) : (
+          <span className="picture-initials">{personInitials(name)}</span>
+        )
+      }
     />
+  );
+}
+
+/**
+ * A football shirt, drawn flat: its body in the club's main colour, its collar and cuffs in the other, and the squad
+ * number on its chest where there is one. Without colours it is grey, as the frame of a missing picture is.
+ */
+function Shirt({ colours, number }: { colours: Colours | null; number: number | null }) {
+  return (
+    <svg
+      className={colours ? "picture-shirt club-coloured" : "picture-shirt"}
+      style={colours ? coloursStyle(colours) : undefined}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+    >
+      <path className="shirt-body" d="M17 6q7 6 14 0l9.5 3.2L46 18.4l-6.6 4.8L36 19.6V43H12V19.6l-3.4 3.6L2 18.4 7.5 9.2z" />
+      <path className="shirt-trim" d="M17 6q7 6 14 0M2.9 17.7l6.2 4.6M45.1 17.7l-6.2 4.6" />
+      {number !== null && number > 0 && (
+        <text className="shirt-number" x="24" y="33" textAnchor="middle">
+          {number}
+        </text>
+      )}
+    </svg>
   );
 }
 

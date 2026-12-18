@@ -1749,6 +1749,7 @@ export const tr: Strings = {
         "yüzden yalnızca uygulama açık ve oyuna bağlıyken çalışır; uygulamayı kapatırsan oyun değerleri yine " +
         "düşürür. Uygulama bu kayıtta neyin dondurulduğunu hatırlar ve kayda bir sonraki bağlanışında yine dondurur.",
     },
+    moreInfo: "Daha fazla bilgi",
 
     connect: {
       title: "Football Manager 27'ye bağlan",
@@ -2262,6 +2263,8 @@ export const tr: Strings = {
       "Her satırdaki en iyi değer vurgulanır: en yüksek olan ya da " +
       "düşük değerin daha iyi olduğu satırlarda en düşük olan.",
     tooFew: "Karşılaştırmak için en az iki oyuncu ekle.",
+    pick: "Kiminle karşılaştırılacağını seç",
+    pickHint: (max) => `Bir oyuncu arayıp seç. En çok ${max} oyuncu yan yana karşılaştırılır.`,
     loading: "Oyuncular yükleniyor…",
     tableLabel: "Karşılaştırılan oyuncuların değerleri",
     highest: "en yüksek",
@@ -4030,6 +4033,8 @@ export const tr: Strings = {
     reset: "Sıfırla",
     clubAccent: "Vurgu rengi kulübümden",
     clubAccentNote: "Rengi kulübünün logosundan alır.",
+    clubTheme: "Dinamik kulüp teması",
+    clubThemeNote: "Kulübün kendi renklerini profilinde ve oyuncularında gösterir.",
     close: "Kapat",
   },
 

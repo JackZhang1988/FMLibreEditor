@@ -1872,6 +1872,7 @@ export const fr: Strings = {
         "recommence à modifier ces valeurs. L'application se souvient de ce qui est bloqué dans cette partie, et le " +
         "bloque à nouveau la prochaine fois qu'elle s'y connecte.",
     },
+    moreInfo: "Plus d'informations",
 
     connect: {
       title: "Se connecter à Football Manager 27",
@@ -2392,6 +2393,8 @@ export const fr: Strings = {
       "La meilleure valeur de chaque ligne est mise en évidence\u00a0: la plus haute, ou la plus basse là où plus bas " +
       "vaut mieux.",
     tooFew: "Ajoutez au moins deux joueurs pour les comparer.",
+    pick: "Choisir avec qui comparer",
+    pickHint: (max) => `Cherchez un joueur et choisissez-le. Jusqu'à ${max} joueurs sont comparés côte à côte.`,
     loading: "Chargement des joueurs…",
     tableLabel: "Valeurs des joueurs comparés",
     highest: "la plus haute",
@@ -4222,6 +4225,8 @@ export const fr: Strings = {
     reset: "Réinitialiser",
     clubAccent: "Accent de mon club",
     clubAccentNote: "Prend la couleur du logo de votre club.",
+    clubTheme: "Thème dynamique du club",
+    clubThemeNote: "Affiche les couleurs d'un club dans son profil et ceux de ses joueurs.",
     close: "Fermer",
   },
 

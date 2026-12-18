@@ -1,11 +1,11 @@
 // Releasing a player from his club, which leaves him a free agent, or a member of staff, who is left without a club:
-// the button beside Transfer in the header of the profile, and the dialog it opens. The dialog asks the game whether
+// Release in the menu of the profile's header, and the dialog it opens. The dialog asks the game whether
 // they can be released before it offers to, and releases them: a player leaves the club's teams and his contract, and a
 // captaincy he held there is left empty; a member of staff leaves the club's staff and his contract, and a place as its
 // manager or director of football is left empty. The release is logged like any change, and one undo from the Changes
 // view brings them back on their contract.
 
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { planRelease, planStaffRelease, releasePlayer, releaseStaff } from "./editing";
 import { describeError } from "./format";
@@ -26,46 +26,34 @@ interface ReleasingPlayer {
 /** Whom a Release button releases: a player, or a member of staff. */
 type ReleaseKind = "player" | "staff";
 
-interface ReleaseButtonProps {
-  player: ReleasingPlayer;
-  kind?: ReleaseKind;
-}
+/** Release as the menu of a profile names it, and what it says of itself there. */
+export const releaseLabel = () => text.button;
+export const releaseNote = (kind: ReleaseKind) => (kind === "staff" ? text.staffButtonTitle : text.buttonTitle);
 
 /**
- * The Release button of a player's or a member of staff's profile, and the dialog it opens. The profile decides when
- * the button is there.
+ * The Release dialog of a player's or a member of staff's profile, for the Release of the profile's menu (see
+ * `ProfileFrame`): `open` shows it and `dialog` is drawn with the profile. The profile decides when Release is
+ * offered. Once the dialog is gone, focus goes back to `returnTo`, the menu's button.
  */
-export function ReleaseButton({ player, kind = "player" }: ReleaseButtonProps) {
+export function useReleaseDialog(kind: ReleaseKind, returnTo: RefObject<HTMLElement | null>) {
   const { onEdited } = useContext(EditorContext);
   // The player the dialog was opened for: the profile behind it cannot change while it is up.
   const [opened, setOpened] = useState<ReleasingPlayer | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
-  // Once the dialog is gone, focus goes back to the button that opened it. Doing it earlier, with the dialog still
-  // up, would only make the dialog take focus back.
   useEffect(() => {
     if (wasOpen.current && opened === null) {
-      button.current?.focus();
+      returnTo.current?.focus();
     }
     wasOpen.current = opened !== null;
-  }, [opened]);
+  }, [opened, returnTo]);
 
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="release-toggle"
-        aria-haspopup="dialog"
-        data-tip={kind === "staff" ? text.staffButtonTitle : text.buttonTitle}
-        onClick={() => setOpened(player)}
-      >
-        {text.button}
-      </button>
-      {opened && <ReleaseDialog player={opened} kind={kind} onReleased={onEdited} onClose={() => setOpened(null)} />}
-    </>
-  );
+  return {
+    open: (player: ReleasingPlayer) => setOpened(player),
+    dialog: opened && (
+      <ReleaseDialog player={opened} kind={kind} onReleased={onEdited} onClose={() => setOpened(null)} />
+    ),
+  };
 }
 
 /** What the game said to the plan: the club he would leave, or why he cannot be released. */

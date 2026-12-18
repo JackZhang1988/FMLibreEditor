@@ -1,12 +1,21 @@
 // What editing draws: the inputs, which take the place of the values they change, the Edit button, and the bar under a
 // profile.
 
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { valueText, type Pending } from "./editDraft";
 import { isoFromNumber, isStoredFiner } from "./editing";
 import { currencySymbol } from "./format";
 import { changesText, choiceLabel, editText, fieldLabel, valueChange } from "./labels";
-import { useEditableField, useEditSession, type ProfileEditing, type Report } from "./useProfileEditing";
+import {
+  SavedContext,
+  useEditableField,
+  useEditSession,
+  type ProfileEditing,
+  type Report,
+} from "./useProfileEditing";
+
+/** Ratings where a low value is the good one. */
+export const LOWER_IS_BETTER = new Set<string>(["injury_proneness", "dirtiness", "controversy"]);
 
 /**
  * The input of an editable field, showing the value as the game shows it and taking the values it takes: a number
@@ -119,7 +128,22 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
       </span>
     );
   }
-  return control;
+  // A plain number, such as an attribute: once it is changed, a small arrow before it says which way, up or down, in
+  // green where that is for the better and red where it is not. The arrow hangs outside the input, so that nothing
+  // moves when it comes.
+  const typed = Number(text);
+  const moved = !date && status === "changed" && text.trim() !== "" && Number.isFinite(typed) && typed !== was;
+  const up = typed > was;
+  const better = up !== LOWER_IS_BETTER.has(field.split(".").pop() ?? "");
+  return (
+    <span
+      className="edit-number"
+      data-moved={moved ? (up ? "up" : "down") : undefined}
+      data-better={moved ? better : undefined}
+    >
+      {control}
+    </span>
+  );
 }
 
 /**
@@ -128,7 +152,12 @@ export function EditInput({ field, inFact = false }: { field: string; inFact?: b
  */
 export function EditableValue({ field, inFact, children }: { field: string; inFact?: boolean; children: ReactNode }) {
   const editing = useEditableField(field);
-  return editing ? <EditInput field={field} inFact={inFact} /> : children;
+  const saved = useContext(SavedContext).has(field);
+  if (editing) {
+    return <EditInput field={field} inFact={inFact} />;
+  }
+  // A value just written is lit in green for a moment, where it is shown: the change landed.
+  return saved ? <span className="just-saved">{children}</span> : children;
 }
 
 /** The Edit button in the header of a profile. It stays while editing, pressed, and then ends the editing like Done. */
@@ -227,7 +256,12 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
               >
                 {editText.review}
               </button>
-              <button type="button" disabled={changes.length + invalid === 0 || applying} onClick={editing.discard}>
+              <button
+                type="button"
+                className="ghost"
+                disabled={changes.length + invalid === 0 || applying}
+                onClick={editing.discard}
+              >
                 {editText.discard}
               </button>
               <button
@@ -239,7 +273,7 @@ export function EditBar({ editing }: { editing: ProfileEditing }) {
               >
                 {applying ? editText.applying : editText.apply}
               </button>
-              <button type="button" ref={doneButton} disabled={applying} onClick={editing.done}>
+              <button type="button" className="ghost" ref={doneButton} disabled={applying} onClick={editing.done}>
                 {editText.done}
               </button>
             </>

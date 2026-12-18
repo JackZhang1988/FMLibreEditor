@@ -291,6 +291,8 @@ async function roleFit(app, report, profile, player) {
   const first = `${tables}[0].querySelector(".role-fit-role")`;
   const role = await app.js(`${first}.dataset.role`);
   const given = fits.find((fit) => fit.phase === "inPossession" && fit.key === role);
+  // In a low window the first role is under the end of the profile's body, where a click meets the foot of the window.
+  await app.js(`${first}.scrollIntoView({ block: "center" })`);
   await app.click(first, `the role ${role}`);
   const listed = `${tables}[0].querySelector(".role-fit-attributes")`;
   await app.waitFor(listed, `the attributes of ${role}`).catch(() => {});

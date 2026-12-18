@@ -87,7 +87,7 @@ export function PlayerName({
   sub?: ReactNode;
 }) {
   return (
-    <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} />}>
+    <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} shirt club={player.clubUid} />}>
       <button
         type="button"
         className="name name-link"

@@ -1,5 +1,6 @@
 // How the window looks, beyond the theme: the interface scale, the table density, the limits and colours of the four
-// bands a 1–20 value is coloured by, and whether the accent colour is taken from the logo of the user's club. Set in
+// bands a 1–20 value is coloured by, whether the accent colour is taken from the logo of the user's club, and whether
+// a profile shows its club's own colours. Set in
 // the Appearance dialog (see AppearanceDialog.tsx), kept in the window's storage, and applied as soon as this module
 // loads (see `main.tsx`), as the theme is, so that the window opens as it was left. Every change applies at once; the
 // components that depend on it hear of it through `useAppearance`.
@@ -32,6 +33,11 @@ export interface Appearance {
   bandColours: readonly [string | null, string | null, string | null, string | null];
   /** Whether the accent colour is taken from the logo of the club the user manages or follows. */
   clubAccent: boolean;
+  /**
+   * The dynamic club theme: whether a profile shows its club's own colours in its details, a band over its head, the
+   * line under its open tab and the ground of its picture (see `clubColours.ts`). On until the user turns it off.
+   */
+  clubTheme: boolean;
 }
 
 const DEFAULTS: Appearance = {
@@ -40,6 +46,7 @@ const DEFAULTS: Appearance = {
   limits: DEFAULT_LIMITS,
   bandColours: [null, null, null, null],
   clubAccent: false,
+  clubTheme: true,
 };
 
 const STORAGE_KEY = "fmlibre.appearance";
@@ -70,7 +77,7 @@ function readAppearance(): Appearance {
   } catch {
     // Without storage, or with something else in it, the window looks as it does by default.
   }
-  const { scale, density, limits, bandColours, clubAccent } = saved;
+  const { scale, density, limits, bandColours, clubAccent, clubTheme } = saved;
   const colours = Array.isArray(bandColours) && bandColours.length === 4 ? bandColours : [];
   return {
     scale: typeof scale === "number" && SCALES.includes(scale) ? scale : DEFAULTS.scale,
@@ -84,6 +91,7 @@ function readAppearance(): Appearance {
       string | null,
     ],
     clubAccent: clubAccent === true,
+    clubTheme: clubTheme !== false,
   };
 }
 

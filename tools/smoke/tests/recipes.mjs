@@ -280,12 +280,13 @@ export async function run({ app, report, probe }) {
   await app.waitFor(`!${DIALOG}`, "the dialog closed");
   await app.press("Escape");
 
-  // A club's profile: Recipes in its header, before Edit, with the club's two.
+  // A club's profile: Recipes in the bar of its header, after the star and before Edit, with the club's two.
   await app.openClub(club.name, club.uid);
   const head = `${VIS}(".profile:not(.popup) .profile-actions")`;
   await app.waitFor(`${head}?.querySelector(".recipe-toggle:not([disabled])")`, "the club's Recipes button");
   const actions = await app.js(`[...${head}.querySelectorAll("button")].map((b) => b.textContent.trim() || b.getAttribute("aria-label"))`);
-  report.check("a club's profile has Recipes in its header, before Edit", actions[0] === "Recipes" && actions[1] === "Edit", actions.join(" | "));
+  const recipesAt = actions.indexOf("Recipes");
+  report.check("a club's profile has Recipes in its header, before Edit", recipesAt >= 0 && actions[recipesAt + 1] === "Edit", actions.join(" | "));
   await app.click(`${head}.querySelector(".recipe-toggle")`, "Recipes");
   await app.waitFor(`${MENU}.length > 0`, "the club's Recipes menu");
   const clubItems = await app.js(`${MENU}.map((i) => i.textContent)`);

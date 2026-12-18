@@ -215,13 +215,18 @@ export async function run({ app, report, probe }) {
   );
   const tab = `${VIS}(".squad-tab")`;
   const buttons = `[...(${tab}?.querySelectorAll(".squad-buttons button") ?? [])]`;
-  const destroy = `${buttons}.find((b) => b.textContent === "Destroy")`;
-  await app.waitFor(`${destroy} && !${destroy}.disabled && !${destroy}.hasAttribute("aria-disabled")`, "Destroy", 30000);
+  // Destroy is not a button of the row unless the user makes it one: it is the menu's last action, in red.
+  const destroyItem = `document.querySelector('.squad-actions-menu [data-action="destroy"]')`;
+  const pickDestroy = async () => {
+    await app.click(`${buttons}[1]`, "More actions");
+    await app.waitFor(`${destroyItem} && !${destroyItem}.hasAttribute("aria-disabled")`, "Destroy in the menu", 30000);
+    await app.click(destroyItem, "Destroy");
+  };
+  await app.waitFor(`${buttons}.length >= 2 && !${buttons}[1].disabled`, "More actions", 30000);
   const names = await app.js(`${buttons}.map((b) => b.textContent)`);
   report.check(
-    "the Squad tab has Team at its best, More actions and a red Destroy, in that order",
-    JSON.stringify(names) === JSON.stringify(["Team at its best", "More actions", "Destroy"]) &&
-      (await app.js(`getComputedStyle(${destroy}).backgroundColor !== getComputedStyle(${buttons}[0]).backgroundColor`)),
+    "the Squad tab has Team at its best and More actions, and no Destroy in sight",
+    JSON.stringify(names) === JSON.stringify(["Team at its best", "More actions"]),
     names.join(" | "),
   );
   await app.click(`${buttons}[1]`, "More actions");
@@ -230,13 +235,15 @@ export async function run({ app, report, probe }) {
     "the More actions menu",
   );
   report.check(
-    "More actions lists the seven single actions, then Set tactics, Batch traits and Choose buttons…",
-    items.length === 10 &&
+    "More actions lists the seven single actions, then Set tactics, Batch traits, a red Destroy and Choose buttons…",
+    items.length === 11 &&
       items[0].startsWith("Heal all") &&
       items[6] === "Max tactics" &&
       items[7] === "Set tactics" &&
       items[8] === "Batch traits" &&
-      items[9] === "Choose buttons…",
+      items[9] === "Destroy" &&
+      items[10] === "Choose buttons…" &&
+      (await app.js(`${destroyItem}.classList.contains("danger")`)),
     items.join(" | "),
   );
   await app.press("Escape");
@@ -287,7 +294,7 @@ export async function run({ app, report, probe }) {
   report.check("Escape closes it and gives focus back to More actions", await app.js(`document.activeElement === ${buttons}[1]`));
 
   const logLength = (await app.must("change_log")).length;
-  await app.click(destroy, "Destroy");
+  await pickDestroy();
   const dialog = `document.querySelector(".destroy-dialog")`;
   await app.waitFor(`${dialog}`, "Destroy's question");
   const asked = await app.js(`${dialog}.innerText`);
@@ -305,7 +312,7 @@ export async function run({ app, report, probe }) {
     (await app.js(`!${dialog}`)) && (await app.must("change_log")).length === logLength,
   );
 
-  await app.click(destroy, "Destroy");
+  await pickDestroy();
   await app.waitFor(`${dialog}`, "Destroy's question again");
   await app.click(`${dialog}.querySelector("button.destroy")`, "Destroy in the question");
   const result = `${tab}.querySelector(".squad-result")`;

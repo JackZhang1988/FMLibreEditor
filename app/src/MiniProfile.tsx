@@ -112,7 +112,7 @@ function MiniContent({ found }: { found: Found }) {
     const player = found.row;
     return (
       <>
-        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.mini} />
+        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.mini} shirt club={player.clubUid} />
         <div className="mini-profile-text">
           <span className="mini-profile-name">{player.name}</span>
           <span className="mini-profile-line">

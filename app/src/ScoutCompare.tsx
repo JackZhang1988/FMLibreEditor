@@ -471,7 +471,7 @@ function Head({
         <span className={pick ? "scout-compare-tag" : "scout-compare-tag own"}>
           {pick ? text.candidate : text.starter}
         </span>
-        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.columnFace} />
+        <PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.columnFace} shirt club={player.clubUid} />
         <div className="compare-name">{player.name}</div>
         <div className="compare-club">
           {player.club === null || player.clubUid === null ? (

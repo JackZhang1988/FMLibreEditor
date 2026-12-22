@@ -7910,17 +7910,19 @@ fn clubs(session: &Session, text: Option<&str>, limit: usize, export: Option<(&P
         hits.len().min(limit),
         hits.len()
     );
+    println!("Colours: {} of {} clubs have them.", index.iter().filter(|c| c.colours.is_some()).count(), index.len());
     println!();
-    println!("{:>10}  {:<32}  {:<20}  {:>5}  {:>7}", "UID", "Name", "Short name", "Rep", "Founded");
+    println!("{:>10}  {:<32}  {:<20}  {:>5}  {:>7}  Colours", "UID", "Name", "Short name", "Rep", "Founded");
     for c in hits.iter().take(limit) {
         let name = if c.women { format!("{} (women)", c.name) } else { c.name.clone() };
         println!(
-            "{:>10}  {:<32}  {:<20}  {:>5}  {:>7}",
+            "{:>10}  {:<32}  {:<20}  {:>5}  {:>7}  {}",
             c.uid,
             clip(&name, 32),
             clip(c.short_name.as_deref().unwrap_or("-"), 20),
             c.reputation.map_or_else(String::new, |r| r.to_string()),
-            c.founded.map_or_else(String::new, |y| y.to_string())
+            c.founded.map_or_else(String::new, |y| y.to_string()),
+            c.colours.map_or_else(String::new, |c| format!("#{:06x} on #{:06x}", c.foreground, c.background))
         );
     }
     Ok(())
@@ -7959,6 +7961,11 @@ fn national_details(
         println!("{name} ({}):", team.uid);
         println!("  founded     {}", details.founded.map_or_else(|| "none".to_owned(), |year| year.to_string()));
         println!("  continent   {}", details.continent.as_deref().unwrap_or("none"));
+        println!(
+            "  colours     {}",
+            team.colours
+                .map_or_else(|| "none".to_owned(), |c| format!("#{:06x} on #{:06x}", c.foreground, c.background))
+        );
         println!(
             "  ranking     {}",
             details.ranking.map_or_else(|| "none".to_owned(), |r| format!("{} with {:.2} points", r.rank, r.points))
@@ -8017,6 +8024,7 @@ fn national_teams(session: &Session, text: Option<&str>, limit: usize, report: N
         hits.len().min(limit),
         hits.len()
     );
+    println!("Colours: {} of {} have them.", index.iter().filter(|team| team.colours.is_some()).count(), index.len());
     println!();
     println!("{:>12}  {:<32}  {:<5}  {:>5}  {:>7}", "UID", "Nation", "Code", "Rep", "Players");
     for team in hits.iter().take(limit) {
@@ -8154,6 +8162,10 @@ fn club(session: &Session, uid: u32) -> Result<()> {
             s.expansion
         ),
         None => println!("  stadium        not found"),
+    }
+    match &d.summary.colours {
+        Some(c) => println!("  colours        #{:06x} on #{:06x}", c.foreground, c.background),
+        None => println!("  colours        -"),
     }
     match &d.attendance {
         Some(a) => println!("  attendance     {} (least {}, most {})", a.average, a.minimum, a.maximum),

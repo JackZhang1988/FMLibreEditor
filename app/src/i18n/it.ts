@@ -1841,6 +1841,7 @@ export const it: Strings = {
         "L'app si ricorda cosa è congelato in questo salvataggio e lo congela di nuovo la prossima volta che vi si " +
         "connette.",
     },
+    moreInfo: "Maggiori informazioni",
 
     connect: {
       title: "Connettiti a Football Manager 27",
@@ -2351,6 +2352,8 @@ export const it: Strings = {
     title: "Confronto",
     hint: "In ogni riga è evidenziato il valore migliore: il più alto, o il più basso dove più basso è meglio.",
     tooFew: "Aggiungi almeno due giocatori per confrontarli.",
+    pick: "Scegli con chi confrontare",
+    pickHint: (max) => `Cerca un giocatore e sceglilo. Si confrontano fino a ${max} giocatori, fianco a fianco.`,
     loading: "Caricamento dei giocatori…",
     tableLabel: "Valori dei giocatori a confronto",
     highest: "il più alto",
@@ -4161,6 +4164,8 @@ export const it: Strings = {
     reset: "Ripristina",
     clubAccent: "Colore d'accento dal mio club",
     clubAccentNote: "Prende il colore dallo stemma del tuo club.",
+    clubTheme: "Tema dinamico del club",
+    clubThemeNote: "Mostra i colori del club nel suo profilo e in quelli dei suoi giocatori.",
     close: "Chiudi",
   },
 

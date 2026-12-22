@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { useAppearance } from "./appearance";
 import { AttributeActions } from "./AttributeActions";
 import { ClauseList } from "./ClauseList";
-import { CompareToggle } from "./Comparison";
+import { CompareButton } from "./Comparison";
 import { paceLabel } from "./DevelopmentSpeed";
 import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
 import { developmentSpeeds, frozenFitness, frozenPlayers, frozenPositions, keepPlaying, keepWorking } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney, formatWage } from "./format";
+import { useClubColours } from "./clubColours";
 import { useKeptProfile } from "./kept";
 import {
   ATTRIBUTE_LABELS,
@@ -25,8 +26,8 @@ import {
 } from "./labels";
 import { MedicalGroup, percentText } from "./MedicalGroup";
 import { ProfileHistory } from "./ProfileHistory";
-import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
-import { MoveButton } from "./MoveDialog";
+import { panelIds, ProfileTabs, TabPanel, TabsPlaceholder, useChangedTabs, useSeenTabs } from "./ProfileTabs";
+import { moveLabel, moveNote, useMoveDialog } from "./MoveDialog";
 import { ClubLogo, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { FEET, GOALKEEPING, HIDDEN, isGoalkeeper, MENTAL, PHYSICAL, TECHNICAL } from "./playerAttributes";
 import { PositionFreeze, PositionPitch, PositionRatings } from "./PositionPitch";
@@ -35,8 +36,8 @@ import { RecommendedAbility } from "./RecommendedAbility";
 import { AbilityTrend, changeTitle, ProgressTab } from "./PlayerProgress";
 import { attributeChanges, DEFAULT_RANGE, referenceOf, type Change } from "./progress";
 import { RecallDialog } from "./RecallDialog";
-import { RenameButton } from "./NamesDialog";
-import { ReleaseButton } from "./ReleaseDialog";
+import { renameLabel, renameNote, useRenameDialog } from "./NamesDialog";
+import { releaseLabel, releaseNote, useReleaseDialog } from "./ReleaseDialog";
 import { roleFit } from "./scoutApi";
 import { roleName } from "./ScoutParts";
 import { TiesGroup } from "./TiesGroup";
@@ -168,6 +169,13 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
   const progress = useProfileDetails<PlayerProgress>("player_progress", player.uid, version);
   const editing = useProfileEditing("player", player.uid);
   const favourite = useKeptProfile("player", player.uid);
+  // His club's colours, for the dynamic club theme.
+  const colours = useClubColours((loaded?.details ?? player).clubUid);
+  // Transfer, Rename and Release are in the menu of the head: its button takes focus back when their dialogs close.
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const move = useMoveDialog("player", menuButton);
+  const rename = useRenameDialog("player", menuButton);
+  const release = useReleaseDialog("player", menuButton);
   const base = useId();
   const where = modal ? "dialog" : "list";
   const [tab, setTab] = useState<PlayerTab>(lastTab[where]);
@@ -191,7 +199,17 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
 
   return (
     <ProfileFrame
-      picture={<PersonFace uid={info.uid} name={info.name} size={PICTURE_SIZE.face} />}
+      picture={
+        <PersonFace
+          uid={info.uid}
+          name={info.name}
+          size={PICTURE_SIZE.face}
+          shirt
+          club={info.clubUid}
+          number={details?.contract?.squadNumber ?? null}
+        />
+      }
+      colours={colours}
       name={info.name}
       fullName={info.fullName}
       meta={
@@ -224,7 +242,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
       abilityNote={progress?.details && <AbilityTrend progress={progress.details} onOpen={() => select("progress")} />}
       abilityEditNote={<RecommendedAbility />}
       tabs={
-        details && (
+        details ? (
           <ProfileTabs
             tabs={TABS}
             tab={tab}
@@ -234,6 +252,8 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
             changed={changed}
             onSelect={select}
           />
+        ) : (
+          <TabsPlaceholder />
         )
       }
       shownTab={tab}
@@ -244,24 +264,58 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
       favourite={favourite}
       actions={
         <>
-          {/* Only while the profile is read, not edited. The Transfer dialog starts from his contract, so its button
-              waits for the details; for a free agent it signs him for a club. Release is for a player with a club. */}
-          {editing.editable && editing.stage === "view" && (
-            <div className="move-actions">
-              <MoveButton
-                player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }}
-                contract={details?.contract ?? null}
-                ready={details !== undefined}
-              />
-              {info.club !== null && (
-                <ReleaseButton player={{ uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid }} />
-              )}
-              <RenameButton person={{ uid: info.uid, name: info.name }} />
-            </div>
+          {comparison && (
+            <CompareButton
+              comparison={comparison}
+              player={{ uid: info.uid, name: info.name }}
+              position={player.positions?.[0] ?? null}
+            />
           )}
-          {comparison && <CompareToggle comparison={comparison} player={{ uid: info.uid, name: info.name }} />}
+          {move.dialog}
+          {rename.dialog}
+          {release.dialog}
         </>
       }
+      // Only while the profile is read, not edited. The Transfer dialog starts from his contract, so it waits for the
+      // details; for a free agent it signs him for a club. Release is for a player with a club, and is kept last.
+      menu={
+        editing.editable && editing.stage === "view"
+          ? [
+              {
+                action: "transfer",
+                label: moveLabel(),
+                title: moveNote("player", info.club),
+                waiting: details === undefined,
+                dialog: true,
+              },
+              { action: "rename", label: renameLabel(), title: renameNote(), waiting: false, dialog: true },
+              ...(info.club !== null
+                ? [
+                    {
+                      action: "release",
+                      label: releaseLabel(),
+                      title: releaseNote("player"),
+                      waiting: false,
+                      dialog: true,
+                      rule: true,
+                      danger: true,
+                    },
+                  ]
+                : []),
+            ]
+          : undefined
+      }
+      menuButton={menuButton}
+      onMenuPick={(action) => {
+        const who = { uid: info.uid, name: info.name, club: info.club, clubUid: info.clubUid };
+        if (action === "transfer") {
+          move.open(who, details?.contract ?? null);
+        } else if (action === "rename") {
+          rename.open({ uid: info.uid, name: info.name });
+        } else if (action === "release" && info.club !== null) {
+          release.open({ ...who, club: info.club });
+        }
+      }}
     >
       {details && (
         <PlayerPanels

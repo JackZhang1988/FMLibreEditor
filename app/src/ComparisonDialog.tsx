@@ -399,7 +399,14 @@ function ColumnHead({ column }: { column: Column }) {
   return (
     <th scope="col" className="compare-head">
       <div className="compare-head-box">
-        <PersonFace uid={player.uid} name={name} size={PICTURE_SIZE.columnFace} />
+        <PersonFace
+          uid={player.uid}
+          name={name}
+          size={PICTURE_SIZE.columnFace}
+          shirt
+          club={details?.clubUid ?? null}
+          number={details?.contract?.squadNumber ?? null}
+        />
         <div
           className="compare-name"
           title={details?.fullName && details.fullName !== name ? `${name}\n${details.fullName}` : undefined}

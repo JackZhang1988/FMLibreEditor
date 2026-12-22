@@ -1163,6 +1163,7 @@ mod tests {
                 league: Some("Eredivisie".to_owned()),
                 league_uid: Some(14),
                 league_nation: Some("Netherlands".to_owned()),
+                colours: None,
                 address: 0,
             },
             season_tickets: Some(42_000),

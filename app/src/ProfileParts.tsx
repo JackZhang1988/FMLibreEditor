@@ -7,13 +7,18 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from "react";
 import { Ability } from "./Ability";
 import { call } from "./api";
 import { bandLimits, useAppearance } from "./appearance";
-import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
+import { useClubTheme, type Colours } from "./clubColours";
+import { EditableValue, EditBar, EditButton, EditInput, LOWER_IS_BETTER } from "./EditControls";
+
+export { LOWER_IS_BETTER };
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
+import { InfoTip } from "./InfoTip";
 import { scalesWages } from "./wagePeriod";
 import { describeError, formatDate, formatNumber, formatWage } from "./format";
 import {
@@ -22,6 +27,7 @@ import {
   PERSONALITY_TYPE_LABELS,
   profileTabsText,
   profileText,
+  squadText,
   wageLabel,
   type PersonalityKey,
 } from "./labels";
@@ -29,11 +35,14 @@ import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import { FIRST_NEWGEN_UID, personalityType, type PersonalityValues } from "./personality";
 import { DialogCloser } from "./Picture";
 import { SkeletonProfile } from "./Skeleton";
+import { TeamActionMenu, type MenuAction } from "./TeamActionMenu";
 import type { Attribute, FmDate, PlayerDetails, Reputation } from "./types";
 import { useModal } from "./useModal";
 import {
   EditorContext,
+  NONE_SAVED,
   ProfileSlotContext,
+  SavedContext,
   SessionContext,
   useEditableField,
   useEditSession,
@@ -137,10 +146,23 @@ interface ProfileFrameProps {
   abilityEditNote?: ReactNode;
   /** Under the close button instead of the abilities, e.g. the reputation of a club. */
   side?: ReactNode;
-  /** Buttons before Edit in the header, e.g. the player's Compare button. */
+  /** Buttons before Edit in the header, e.g. the player's Compare button: the few that stay in sight. */
   actions?: ReactNode;
-  /** The star beside the close button: whether the profile is a favourite, and what a click on it does. */
+  /**
+   * What else can be done with the profile, in the menu behind the three dots after Edit: Transfer, Rename, and what
+   * is risky, such as Release, which is not left in sight. With none there is no menu.
+   */
+  menu?: readonly MenuAction<string>[];
+  onMenuPick?: (action: string) => void;
+  /** The menu's button, which takes focus back once a dialog one of its items opened is closed. */
+  menuButton?: Ref<HTMLButtonElement>;
+  /** The star that leads the bar: whether the profile is a favourite, and what a click on it does. */
   favourite?: { on: boolean; onToggle: () => void };
+  /**
+   * The colours of the club the profile is of, or of the club a person is at; of a nation for a national team. Under
+   * the dynamic club theme the profile shows them in its details (see `useClubTheme`).
+   */
+  colours?: Colours | null;
   /** Between the header and the body, so that it stays in view while the body scrolls: the tabs of a profile. */
   tabs?: ReactNode;
   /** The tab on show: another one starts the body at its top, with the whole head. */
@@ -168,14 +190,18 @@ interface ProfileFrameProps {
  * `side`) and a close button, and a scrolling body that shows the loading state or error. Mount it with `key={uid}` so
  * a new person starts at the top.
  *
- * While the body is scrolled away from its top the head is one line: a small picture, the name, the abilities and the
- * buttons Edit, the star and Close. A panel beside a list has a button that gives it the whole window, the list hidden,
- * until it is pressed again, Escape is pressed or the profile is closed. In a list's area of open profiles (see
- * `ProfileArea`) the button is the area's, and the strip of the open profiles stands over the head of the one on show.
+ * The head is a bar of what can be done (the star, Compare, Edit and a menu of the rest, then the window's buttons)
+ * over who it is: the picture, the names and the abilities. While the body is scrolled away from its top the head is
+ * one line: a small picture, the name, the abilities and the buttons Edit, the star and Close. A panel beside a list
+ * has a button that gives it the whole window, the list hidden, until it is pressed again, Escape is pressed or the
+ * profile is closed. In a list's area of open profiles (see `ProfileArea`) the button is the area's, and the strip of
+ * the open profiles stands over the head of the one on show.
  */
 export function ProfileFrame(props: ProfileFrameProps) {
   const { picture, name, fullName, badge, meta, vitals, currentAbility, potentialAbility } = props;
   const { side, actions, tabs, shownTab, wide, modal = false, loaded, onClose, editing, children } = props;
+  const { menu, onMenuPick, menuButton } = props;
+  const clubTheme = useClubTheme(props.colours);
   const { abilityNote, abilityEditNote, favourite } = props;
   // The list's area around the profile, if any (a dialog is over it, not in it), and whether the keys reach the
   // profile: not while its tab is hidden, or the other profile of two side by side has them.
@@ -246,56 +272,54 @@ export function ProfileFrame(props: ProfileFrameProps) {
   // The inputs reach the whole panel, so `side` can hold one too (a club's reputation is in the header).
   return (
     <SessionContext.Provider value={editing?.session ?? null}>
-      {/* A logo that opens its club closes a profile shown as a dialog first (see `ClubLogo`). */}
-      <DialogCloser.Provider value={modal ? onClose : null}>
-        <section
-          ref={section}
-          className={[
-            "profile",
-            editing?.stage === "edit" && "editing",
-            wide && "wide",
-            modal && "popup",
-            full && "full",
-            small && "small-head",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          role="dialog"
-          aria-modal={modal || undefined}
-          aria-label={name}
-          aria-busy={!loaded}
-          tabIndex={modal ? -1 : undefined}
-          style={modal || full || pair ? undefined : panelWidth.style}
-        >
-          {!modal && !full && !pair && <PanelResizer panelWidth={panelWidth} />}
-          {area?.strip}
-          <header ref={head} className="profile-head">
-            {picture}
-            <div className="profile-id">
-              <h2>
-                {name}
-                {badge}
-              </h2>
-              {fullName && fullName !== name && <p className="profile-fullname">{fullName}</p>}
-              {meta !== undefined && <p className="profile-meta">{meta}</p>}
-              <p className="profile-vitals">
-                {/* The dot stays at the end of a line, with the part before it. */}
-                {vitals.filter(Boolean).map((part, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && " · "}
-                    <span className="vital">{part}</span>
-                  </Fragment>
-                ))}
-              </p>
-            </div>
-            <div className="profile-side">
-              <div className="profile-actions">
-                {/* What the one-line head leaves out (see `.small-head`). */}
-                {actions !== undefined && <div className="profile-more-actions">{actions}</div>}
-                <div className="profile-buttons">
-                  {area?.nav}
-                  {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
+      <SavedContext.Provider value={editing?.saved ?? NONE_SAVED}>
+        {/* A logo that opens its club closes a profile shown as a dialog first (see `ClubLogo`). */}
+        <DialogCloser.Provider value={modal ? onClose : null}>
+          <section
+            ref={section}
+            className={[
+              "profile",
+              editing?.stage === "edit" && "editing",
+              wide && "wide",
+              modal && "popup",
+              full && "full",
+              small && "small-head",
+              clubTheme && "club-themed",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            role="dialog"
+            aria-modal={modal || undefined}
+            aria-label={name}
+            aria-busy={!loaded}
+            tabIndex={modal ? -1 : undefined}
+            style={{ ...clubTheme, ...(modal || full || pair ? undefined : panelWidth.style) }}
+          >
+            {!modal && !full && !pair && <PanelResizer panelWidth={panelWidth} />}
+            {area?.strip}
+            <header ref={head} className="profile-head">
+              <div className="profile-bar">
+                {area?.nav}
+                <div className="profile-actions">
                   {favourite && <FavouriteStar {...favourite} />}
+                  {/* What the one-line head leaves out (see `.small-head`). */}
+                  {actions !== undefined && <div className="profile-more-actions">{actions}</div>}
+                  {editing && <EditButton editing={editing} ready={loaded?.details !== undefined} />}
+                  {menu !== undefined && menu.length > 0 && onMenuPick && (
+                    <TeamActionMenu
+                      icon
+                      actions={menu}
+                      editable
+                      busy={false}
+                      onPick={onMenuPick}
+                      buttonRef={menuButton}
+                      label={squadText.moreActions}
+                      title=""
+                      className="icon-button profile-more"
+                    />
+                  )}
+                </div>
+                <div className="profile-buttons">
                   {!modal && (
                     <button
                       type="button"
@@ -321,45 +345,67 @@ export function ProfileFrame(props: ProfileFrameProps) {
                   </button>
                 </div>
               </div>
-              {side ??
-                (currentAbility !== undefined && potentialAbility !== undefined && (
-                  <div className="profile-abilities">
-                    <abbr title={profileText.currentAbility}>{profileText.currentAbilityShort}</abbr>
-                    <EditableValue field="current_ability">
-                      <Ability value={currentAbility} />
-                    </EditableValue>
-                    <abbr title={profileText.potentialAbility}>{profileText.potentialAbilityShort}</abbr>
-                    <EditableValue field="potential_ability">
-                      <Ability value={potentialAbility} />
-                    </EditableValue>
-                  </div>
-                ))}
-              {editing?.stage === "edit" ? abilityEditNote : abilityNote}
-            </div>
-          </header>
-
-          {tabs}
-
-          <div ref={body} className="profile-body" onScroll={onScroll}>
-            {!loaded && (
-              <>
-                <SkeletonProfile />
-                <p className="profile-status sr-only" role="status">
-                  {profileText.loading}
-                </p>
-              </>
-            )}
-            {loaded?.error !== undefined && (
-              <div className="banner" role="alert">
-                {loaded.error}
+              <div className="profile-ident">
+                {picture}
+                <div className="profile-id">
+                  <h2>
+                    {name}
+                    {badge}
+                  </h2>
+                  {fullName && fullName !== name && <p className="profile-fullname">{fullName}</p>}
+                  {meta !== undefined && <p className="profile-meta">{meta}</p>}
+                  <p className="profile-vitals">
+                    {/* The dot stays at the end of a line, with the part before it. */}
+                    {vitals.filter(Boolean).map((part, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && " · "}
+                        <span className="vital">{part}</span>
+                      </Fragment>
+                    ))}
+                  </p>
+                </div>
+                <div className="profile-side">
+                  {side ??
+                    (currentAbility !== undefined && potentialAbility !== undefined && (
+                      <div className="profile-abilities">
+                        <abbr title={profileText.currentAbility}>{profileText.currentAbilityShort}</abbr>
+                        <EditableValue field="current_ability">
+                          <Ability value={currentAbility} />
+                        </EditableValue>
+                        <abbr title={profileText.potentialAbility}>{profileText.potentialAbilityShort}</abbr>
+                        <EditableValue field="potential_ability">
+                          <Ability value={potentialAbility} />
+                        </EditableValue>
+                      </div>
+                    ))}
+                  {editing?.stage === "edit" ? abilityEditNote : abilityNote}
+                </div>
               </div>
-            )}
-            {children}
-          </div>
+            </header>
 
-          {editing && <EditBar editing={editing} />}
-        </section>
-      </DialogCloser.Provider>
+            {tabs}
+
+            <div ref={body} className="profile-body" onScroll={onScroll}>
+              {!loaded && (
+                <>
+                  <SkeletonProfile />
+                  <p className="profile-status sr-only" role="status">
+                    {profileText.loading}
+                  </p>
+                </>
+              )}
+              {loaded?.error !== undefined && (
+                <div className="banner" role="alert">
+                  {loaded.error}
+                </div>
+              )}
+              {children}
+            </div>
+
+            {editing && <EditBar editing={editing} />}
+          </section>
+        </DialogCloser.Provider>
+      </SavedContext.Provider>
     </SessionContext.Provider>
   );
 }
@@ -454,8 +500,6 @@ export interface RatingRow {
   trend?: { up: boolean; good: boolean; title: string };
 }
 
-/** Ratings where a low value is the good one. */
-export const LOWER_IS_BETTER = new Set<string>(["injury_proneness", "dirtiness", "controversy"]);
 
 const PERSONALITY: PersonalityKey[] = [
   "adaptability", "ambition", "loyalty", "pressure", "professionalism", "sportsmanship", "temperament", "controversy",
@@ -592,6 +636,9 @@ export function RatingList({ rows }: { rows: RatingRow[] }) {
 
 function RatingItem({ row }: { row: RatingRow }) {
   const editing = useEditableField(row.field);
+  // A rating just written is lit for a moment, as any value written is (see `EditableValue`).
+  const saved = useContext(SavedContext).has(row.field ?? "");
+  const band = row.value === undefined ? "value" : `value ${tierClass(row.value, row.lowerIsBetter)}`;
   return (
     <div className="stat" title={row.title}>
       <dt>{row.label}</dt>
@@ -600,7 +647,7 @@ function RatingItem({ row }: { row: RatingRow }) {
           <EditInput field={row.field} />
         </dd>
       ) : (
-        <dd className={row.value === undefined ? "value" : `value ${tierClass(row.value, row.lowerIsBetter)}`}>
+        <dd className={saved ? `${band} just-saved` : band}>
           {row.trend && (
             <span className={`trend ${row.trend.good ? "good" : "bad"}`} title={row.trend.title} aria-label={row.trend.title}>
               {row.trend.up ? "▲" : "▼"}
@@ -635,17 +682,30 @@ export function Fact({ label, title, children }: { label: ReactNode; title?: str
   );
 }
 
-/** The wage in the chosen period, with the note that the game keeps weekly pounds; an input while editable. */
+/**
+ * The heading of a group of a profile, with what most people need not read about the group behind an (i) at its end
+ * rather than in lines under it: where the values come from, or what the game does with them.
+ */
+export function GroupTitle({ children, note }: { children: ReactNode; note?: string | null }) {
+  if (!note) {
+    return <h3>{children}</h3>;
+  }
+  return (
+    <h3 className="with-info">
+      <span>{children}</span>
+      <InfoTip label={appText.moreInfo} note={note} />
+    </h3>
+  );
+}
+
+/** The wage in the chosen period, with the note that the game keeps weekly pounds on hover; an input while editable. */
 export function WageFact({ wage }: { wage: number }) {
   return (
-    <>
-      <dl className="stats">
-        <Fact label={wageLabel}>
-          <EditableValue field="contract.wage">{formatWage(wage)}</EditableValue>
-        </Fact>
-      </dl>
-      <p className="note">{profileText.wageNote(converts, scalesWages)}</p>
-    </>
+    <dl className="stats">
+      <Fact label={wageLabel} title={profileText.wageNote(converts, scalesWages)}>
+        <EditableValue field="contract.wage">{formatWage(wage)}</EditableValue>
+      </Fact>
+    </dl>
   );
 }
 

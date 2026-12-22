@@ -2008,6 +2008,7 @@ export const en = {
         "works only while the app is open and connected; close it, and the game changes them again. The app remembers " +
         "what is frozen in this save, and freezes it again the next time it connects to it.",
     },
+    moreInfo: "More information",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2660,6 +2661,9 @@ export const en = {
     hint: "The best value in each row is highlighted: the highest, or the lowest where lower is better.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Add at least two players to compare them.",
+    /** The hover text of the Compare button, and the line under the title of the dialog it opens; `max` is the comparison's size. */
+    pick: "Choose who to compare with",
+    pickHint: (max: number) => `Search for a player and pick them. Up to ${max} players are compared side by side.`,
     loading: "Loading the players…",
     tableLabel: "Values of the compared players",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -4792,6 +4796,8 @@ export const en = {
     /** The check box that takes the accent colour from the logo of the user's club, and its note. */
     clubAccent: "Accent from my club",
     clubAccentNote: "Takes its colour from your club's logo.",
+    clubTheme: "Dynamic club theme",
+    clubThemeNote: "Shows a club's own colours in its profile and its players'.",
     close: "Close",
   },
 

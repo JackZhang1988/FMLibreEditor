@@ -10,7 +10,7 @@ import { toPounds, toShown } from "./currency";
 import { describeError, formatMoney, formatNumber } from "./format";
 import { InfoTip } from "./InfoTip";
 import { leaguePrizesText as text } from "./labels";
-import { Fact } from "./ProfileParts";
+import { GroupTitle, Fact } from "./ProfileParts";
 import type { CompetitionPrizes, LeaguePrizes, LeaguePrizesSet, PrizeInput, StagePrizes } from "./types";
 import { EditorContext } from "./useProfileEditing";
 
@@ -48,7 +48,7 @@ export function LeaguePrizesGroup({ club, version }: { club: number; version: nu
 
   return (
     <section className="profile-group league-prizes" aria-busy={reading}>
-      <h3>{text.title}</h3>
+      <GroupTitle note={view?.league ? text.note : null}>{text.title}</GroupTitle>
       {read === null || (reading && view === null) ? (
         <p className="note">{text.reading}</p>
       ) : "error" in read ? (
@@ -71,7 +71,6 @@ export function LeaguePrizesGroup({ club, version }: { club: number; version: nu
               onSaved={setLeague}
             />
           ))}
-          <p className="note">{text.note}</p>
         </>
       ) : (
         <p className="note">{text.paysNothing}</p>

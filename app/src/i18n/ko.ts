@@ -1786,6 +1786,7 @@ export const ko: Strings = {
         "앱이 열려 있고 연결된 동안에만 작동하며, 앱을 닫으면 게임이 값을 다시 바꿉니다. 앱은 이 세이브에서 고정한 " +
         "항목을 기억하고, 다음에 연결하면 다시 고정합니다.",
     },
+    moreInfo: "자세한 정보",
 
     connect: {
       title: "풋볼 매니저 27에 연결",
@@ -2266,6 +2267,8 @@ export const ko: Strings = {
     title: "비교",
     hint: "각 줄에서 가장 좋은 값을 강조합니다. 가장 높은 값이며, 낮을수록 좋은 항목은 가장 낮은 값입니다.",
     tooFew: "비교하려면 선수를 두 명 이상 추가하세요.",
+    pick: "비교할 선수 선택",
+    pickHint: (max) => `선수를 검색해 선택하세요. 최대 ${max}명까지 나란히 비교합니다.`,
     loading: "선수를 불러오는 중…",
     tableLabel: "비교하는 선수들의 값",
     highest: "최고",
@@ -4026,6 +4029,8 @@ export const ko: Strings = {
     reset: "초기화",
     clubAccent: "내 구단 강조 색상",
     clubAccentNote: "내 구단 엠블럼에서 색을 가져옵니다.",
+    clubTheme: "동적 클럽 테마",
+    clubThemeNote: "구단과 소속 선수의 프로필에 구단 색상을 표시합니다.",
     close: "닫기",
   },
 

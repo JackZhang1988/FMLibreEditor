@@ -1237,6 +1237,13 @@ pub struct ClubLayout {
     pub min_attendance: Option<u64>,
     #[serde(default)]
     pub max_attendance: Option<u64>,
+    /// In that record: the club's two colours, the ones the game writes its name in and on. Each is a `u32` of blue,
+    /// green, red and 0xFF, in that order of bytes. Unset where the layout has not placed them: a club then has no
+    /// colours, and the window draws it in its own.
+    #[serde(default)]
+    pub foreground_colour: Option<u64>,
+    #[serde(default)]
+    pub background_colour: Option<u64>,
 }
 
 impl ClubLayout {
@@ -1255,6 +1262,7 @@ impl ClubLayout {
             self.director_of_football.map_or(0, |at| at + 8),
             self.nation.map_or(0, |at| at + 8),
             self.linked_teams.map_or(0, |at| at + 24),
+            self.attendance_record.map_or(0, |at| at + 8),
         ]
         .into_iter()
         .max()

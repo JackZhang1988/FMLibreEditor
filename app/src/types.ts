@@ -352,6 +352,8 @@ export interface ClubSummary {
   league: string | null;
   leagueUid: number | null;
   leagueNation: string | null;
+  /** Its two colours, each 0xRRGGBB (see clubColours.ts); null where the game's layout does not place them. */
+  colours: { foreground: number; background: number } | null;
 }
 
 /** A nation's men's or women's national team, as the National teams list shows it (see `search_national_teams`). */
@@ -368,6 +370,8 @@ export interface NationalTeamSummary {
   reputation: number | null;
   /** How many players the senior team lists. */
   players: number;
+  /** Its two colours, kept as a club's are; null where the game's layout does not place them. */
+  colours: { foreground: number; background: number } | null;
 }
 
 /**

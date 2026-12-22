@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { flushSync } from "react-dom";
 import { call, inTauri } from "./api";
 import { updateClubAccent } from "./appearance";
+import { updateClubColours } from "./clubColours";
 import { BridgeSetup } from "./BridgeSetup";
 import { useCareer } from "./career";
 import { CareerNotice } from "./CareerNotice";
@@ -235,6 +236,8 @@ function App() {
   // The accent from the club's logo, where the Appearance dialog asks for it: the user's club may have changed when the
   // game is read again.
   useEffect(() => updateClubAccent(connected), [connected, readings]);
+  // The colours of the clubs, for the shirts, the badges and the dynamic club theme: read with the game.
+  useEffect(() => updateClubColours(connected), [connected, readings]);
   // What a lazily loaded list shows while its code is loaded: the skeleton of a list if its tab is on show.
   const loadingList = (id: Pane) =>
     pane === id ? (
@@ -510,6 +513,8 @@ function App() {
   const statusNote = [
     ...(connection
       ? [
+          // Which game and which build of it: said here, and in the bar itself only while the career has no name.
+          describeGame(connection.game),
           [
             playerListText.count(connection.players),
             staffListText.count(connection.staff),
@@ -1016,8 +1021,9 @@ function App() {
           <span className="status-word">{connection ? appText.connected : appText.notConnected}</span>
           {connection && (
             <span className="status-text">
-              {/* The career's name first, where it is known, with the tag of a test save after it. */}
-              {career?.name && (
+              {/* The career's name, where it is known, with the tag of a test save after it: the game and its build
+                  are in the note of the status. A career without a name is told by them instead. */}
+              {career?.name ? (
                 <>
                   {career.name}
                   {career.test && (
@@ -1026,10 +1032,10 @@ function App() {
                       <span className="tag">{careerText.test}</span>
                     </>
                   )}
-                  {" · "}
                 </>
+              ) : (
+                describeGame(connection.game)
               )}
-              {describeGame(connection.game)}
             </span>
           )}
         </span>

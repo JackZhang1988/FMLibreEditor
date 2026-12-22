@@ -15,6 +15,31 @@ pub const SUPPORTER_MIX: [&str; 6] = ["hardcore", "core", "family", "fair_weathe
 /// Supporter traits (1–20) in the order FM stores them.
 pub const SUPPORTER_TRAITS: [&str; 6] = ["loyalty", "passion", "patience", "affluence", "temperament", "expectations"];
 
+/// A club's two colours as the game has them: the one it writes the club's name in, and the one it writes it on.
+/// Galatasaray's are yellow on red, Beşiktaş's black on white. Each is 0xRRGGBB.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ClubColours {
+    pub foreground: u32,
+    pub background: u32,
+}
+
+/// One colour from the four bytes the game keeps it in: blue, green, red and 0xFF. None for anything else, so that a
+/// place that holds no colour gives none.
+fn colour_of(bytes: [u8; 4]) -> Option<u32> {
+    let [blue, green, red, alpha] = bytes;
+    (alpha == 0xFF).then(|| u32::from_be_bytes([0, red, green, blue]))
+}
+
+/// The colours in the record at `record`, where the layout places them and both are colours.
+pub(crate) fn read_colours(process: &Process, layout: &Layout, record: u64) -> Option<ClubColours> {
+    let (foreground, background) = layout.club.foreground_colour.zip(layout.club.background_colour)?;
+    if !is_user_pointer(record) {
+        return None;
+    }
+    let colour = |at: u64| colour_of(process.read_u32(record + at).ok()?.to_le_bytes());
+    Some(ClubColours { foreground: colour(foreground)?, background: colour(background)? })
+}
+
 /// The fields shown in club lists.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +62,8 @@ pub struct ClubSummary {
     pub league: Option<String>,
     pub league_uid: Option<u32>,
     pub league_nation: Option<String>,
+    /// Its colours, where the layout places them.
+    pub colours: Option<ClubColours>,
     #[serde(skip)]
     pub address: u64,
 }
@@ -118,6 +145,7 @@ pub fn read_clubs(
             league,
             league_uid,
             league_nation,
+            colours: c.attendance_record.and_then(|at| read_colours(process, layout, u64_at(at))),
             address: object,
         });
     }
@@ -729,6 +757,17 @@ pub(crate) fn full_finance_class(process: &Process, module: &Module, array: &Arr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_is_blue_green_red_and_a_full_byte() {
+        // Galatasaray's yellow and red, as the game keeps them.
+        assert_eq!(colour_of([0x42, 0xD6, 0xFF, 0xFF]), Some(0xFFD642));
+        assert_eq!(colour_of([0x26, 0x26, 0x97, 0xFF]), Some(0x972626));
+        // Black is a colour; a pointer's bytes, or nothing at all, are not.
+        assert_eq!(colour_of([0, 0, 0, 0xFF]), Some(0));
+        assert_eq!(colour_of([0xA4, 0x01, 0x00, 0x00]), None);
+        assert_eq!(colour_of([0; 4]), None);
+    }
 
     /// The finance record as Windows builds since 17 November 2026 lay it out.
     fn layout() -> ClubFinanceLayout {

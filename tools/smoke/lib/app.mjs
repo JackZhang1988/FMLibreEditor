@@ -362,6 +362,46 @@ export class App {
     await this.waitFor(`${tab}.getAttribute("aria-selected") === "true"`, `the ${name} tab of the profile`);
   }
 
+  /**
+   * The items of the menu behind the three dots in the head of the profile `profile` finds, by what they say
+   * ("Transfer", "Rename", "Release"), read with the menu open and closed again; none for a profile without the menu.
+   */
+  async profileMenuItems(profile) {
+    const more = `${profile}.querySelector(".profile-more")`;
+    if (await this.js(`!${more} || ${more}.disabled`)) {
+      return [];
+    }
+    await this.click(more, "the menu of the profile's head");
+    const items = `[...(document.querySelector(".squad-actions-menu")?.querySelectorAll("[role=menuitem]") ?? [])]`;
+    const names = await this.waitFor(`${items}.length > 0 && ${items}.map((item) => item.textContent.trim())`, "the profile's menu");
+    // Escape is the menu's own: the profile behind it stays.
+    await this.press("Escape");
+    await this.waitFor(`!document.querySelector(".squad-actions-menu")`, "the profile's menu to close");
+    return names;
+  }
+
+  /**
+   * Picks `action` ("transfer", "rename" or "release") in the menu behind the three dots in the head of the profile
+   * `profile` finds, once the item no longer waits for the profile to be read.
+   */
+  async profileMenu(profile, action, what) {
+    const more = `${profile}.querySelector(".profile-more")`;
+    await this.waitFor(`${more} && !${more}.disabled`, "the menu of the profile's head", 30000);
+    const item = `document.querySelector('.squad-actions-menu [data-action="${action}"]')`;
+    if (await this.js(`!document.querySelector(".squad-actions-menu")`)) {
+      await this.click(more, "the menu of the profile's head");
+    }
+    await this.waitFor(item, `${what} in the profile's menu`);
+    if (await this.js(`${item}.hasAttribute("aria-disabled")`)) {
+      // It waits for the profile's details: close the menu, and open it again once they are read.
+      await this.press("Escape");
+      await this.waitFor(`${profile}.getAttribute("aria-busy") === "false"`, "the profile", 30000);
+      await this.click(more, "the menu of the profile's head");
+      await this.waitFor(`${item} && !${item}.hasAttribute("aria-disabled")`, `${what} in the profile's menu`);
+    }
+    await this.click(item, what);
+  }
+
   close() {
     try {
       this.ws?.close();

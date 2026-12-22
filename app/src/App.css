@@ -71,7 +71,6 @@
   --badge-saturation: 28%;
   --badge-lightness: 32%;
 
-  --radius: 3px;
   --scroll: #b8bcc4;
   --display: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -209,12 +208,53 @@
 }
 
 /*
+ * The measures every part is cut to, so that the parts read as one system. Room comes in steps of 4, 8, 12, 16, 24 and
+ * 32px. A button is 32px tall and a search box 36px; a row of a list of facts 26px. Corners: 6px for a control, 4px for
+ * a small mark, 10px for what floats over the page (a dialog, a menu, a notice). An icon is drawn 16px. Every rule is
+ * one pixel.
+ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --control-height: 32px;
+  --search-height: 36px;
+  --stat-height: 26px;
+  --icon: 16px;
+
+  --radius: 6px;
+  --radius-small: 4px;
+  --radius-panel: 10px;
+
+  /* What floats over the page casts a shadow, and nothing else does. */
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.1);
+  --shadow-dialog: 0 18px 48px rgb(0 0 0 / 0.28);
+
+  /*
+   * How long a change of state takes: the pointer over a control and a row picked, a tab changed, a profile opened, a
+   * dialog and a notice shown. Nothing here makes the next press wait: what moves can be pressed while it moves.
+   */
+  --motion-hover: 100ms;
+  --motion-tab: 150ms;
+  --motion-panel: 180ms;
+  --motion-dialog: 200ms;
+  --motion-toast: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* How long a value just changed, or just written, stays lit. */
+  --motion-flash: 1100ms;
+}
+
+/*
  * How tall the rows of every table are, and how much room their cells keep above and below the text: the table
  * density of the Appearance dialog (`data-density`, see appearance.ts). The lists that draw only the rows in view read
  * the same height.
  */
 :root {
-  --row-height: 34px;
+  --row-height: 36px;
   --row-padding: 3px;
   --row-font-size: 1em;
 }
@@ -283,9 +323,15 @@ body {
   background: transparent;
 }
 
-/* One button: an outline on the page by default, filled with ink for the main action, red for what removes. */
+/*
+ * Buttons come in four kinds, by what they do, and a surface shows as few as it can:
+ *   primary    the one main action of a surface (Edit, Apply, Save, Connect): filled with ink;
+ *   secondary  what stands beside it (Compare, Transfer, Preview): an outline, and what a button is by default;
+ *   ghost      what only helps (Copy, the star, Back, Close, Cancel): no frame until the pointer is on it;
+ *   danger     what removes or makes worse (Release, Delete, Destroy): red, and kept in a menu where it can be.
+ */
 button {
-  min-height: 30px;
+  min-height: var(--control-height);
   padding: 5px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -293,23 +339,32 @@ button {
   color: var(--text);
   font: inherit;
   font-size: 13px;
-  font-stretch: 94%;
-  font-weight: 650;
+  font-stretch: 98%;
+  font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    color 120ms ease-out;
+    background-color var(--motion-hover) ease-out,
+    border-color var(--motion-hover) ease-out,
+    color var(--motion-hover) ease-out,
+    box-shadow var(--motion-hover) ease-out;
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--text);
   background: var(--hover);
 }
 
 button:active:not(:disabled) {
   background: var(--raised);
+}
+
+button.ghost {
+  border-color: transparent;
+}
+
+button.ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--hover);
 }
 
 :focus-visible {
@@ -331,6 +386,18 @@ button.primary {
 button.primary:hover:not(:disabled) {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
+}
+
+button.primary:active:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* At the foot of a dialog, what stands beside its main action only takes the dialog away (Cancel): a ghost. A dialog
+   with nothing to do but be closed keeps its Close as it is. */
+.modal-foot button:not(.primary, .danger, .destroy):has(~ button:is(.primary, .danger, .destroy)),
+.modal-foot button:is(.primary, .danger, .destroy) ~ button:not(.primary, .danger, .destroy) {
+  border-color: transparent;
 }
 
 .muted {
@@ -450,8 +517,8 @@ dd,
   background: transparent;
   color: rgb(246 247 249 / 0.66);
   font-size: 14.5px;
-  font-stretch: 88%;
-  font-weight: 750;
+  font-stretch: 96%;
+  font-weight: 680;
 }
 
 .tab:hover:not(:disabled, .active) {
@@ -474,11 +541,11 @@ dd,
 .tab small {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   background: rgb(246 247 249 / 0.16);
   font-size: 11.5px;
-  font-stretch: 90%;
-  font-weight: 800;
+  font-stretch: 97%;
+  font-weight: 700;
   line-height: 18px;
   text-align: center;
 }
@@ -513,8 +580,8 @@ dd,
 .game-date {
   flex: none;
   font-size: 15px;
-  font-stretch: 85%;
-  font-weight: 800;
+  font-stretch: 94%;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -617,7 +684,7 @@ dd,
   background: transparent;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 680;
   letter-spacing: 0.3px;
 }
 
@@ -673,7 +740,7 @@ dd,
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
-  line-height: 27px;
+  line-height: 28px;
   white-space: nowrap;
 }
 
@@ -697,9 +764,9 @@ dd,
 
 .colophon-name {
   flex: none;
-  color: var(--text);
-  font-stretch: 88%;
-  font-weight: 750;
+  color: var(--muted);
+  font-stretch: 96%;
+  font-weight: 500;
 }
 
 .status {
@@ -739,15 +806,19 @@ dd,
 }
 
 /* A label beside a value: small capitals in a hairline frame. */
+/* It has no frame: a wash of its own colour (--tag) holds it, so that a row of tags is not a row of boxes. */
 .tag {
+  --tag: var(--muted);
+
   display: inline-block;
   padding: 0 5px;
-  border: 1px solid var(--border-strong);
-  border-radius: 2px;
-  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--tag) 13%, transparent);
+  color: var(--tag);
   font-size: 10.5px;
-  font-stretch: 90%;
-  font-weight: 750;
+  font-stretch: 97%;
+  font-weight: 680;
   letter-spacing: 0.3px;
   line-height: 16px;
   text-transform: uppercase;
@@ -860,11 +931,10 @@ dd,
   width: min(340px, calc(100vw - 36px));
   padding: 12px 14px;
   border: 1px solid var(--border-strong);
-  border-top: 3px solid var(--text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
-  animation: palette-open 160ms ease-out;
+  box-shadow: var(--shadow-menu);
+  animation: palette-open var(--motion-toast) var(--ease-out);
 }
 
 .star-request-title {
@@ -909,22 +979,23 @@ dd,
   gap: 8px;
 }
 
+/* The links of the foot are quiet: small print like the rest of it, lit and underlined under the pointer. */
 .colophon button.update-link {
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-text);
+  color: var(--muted);
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .colophon button.update-link:hover:not(:disabled) {
   background: none;
   color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* Copy diagnostics, in the colophon and in the compatibility notice: why the report could not be copied, beside it. */
@@ -958,11 +1029,12 @@ dd,
   align-items: center;
   gap: 12px;
   padding: 7px 8px 7px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
   background: var(--panel);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-menu);
   font-size: 13px;
+  animation: toast-in var(--motion-toast) var(--ease-out);
 }
 
 .written-notice button {
@@ -984,15 +1056,14 @@ dd,
 /* A panel on the app's ground: the connect card, with a heading, the facts it found and its one action. */
 .card {
   width: min(540px, 100%);
-  padding: 14px 0 0;
-  border-top: 3px solid var(--text);
+  padding: 0;
 }
 
 .card h2 {
   margin: 0 0 6px;
   font-size: 26px;
-  font-stretch: 78%;
-  font-weight: 850;
+  font-stretch: 92%;
+  font-weight: 750;
   line-height: 1.1;
 }
 
@@ -1049,7 +1120,7 @@ dd,
 .bridge {
   margin: 0 0 20px;
   padding: 12px 0 0;
-  border-top: 2px solid var(--text);
+  border-top: 1px solid var(--border);
 }
 
 .card > button + .bridge {
@@ -1265,11 +1336,11 @@ input::placeholder {
 .filter-count {
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   background: var(--accent);
   color: var(--on-accent);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 18px;
   text-align: center;
 }
@@ -1306,7 +1377,7 @@ input::placeholder {
   max-width: 100%;
   padding: 1px 2px 1px 8px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   background: var(--panel);
   font-size: 12.5px;
 }
@@ -1323,7 +1394,7 @@ input::placeholder {
   width: 22px;
   height: 22px;
   min-height: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
 }
 
 .filter-chip .icon-button svg {
@@ -1560,7 +1631,7 @@ input::placeholder {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-menu);
   list-style: none;
   font-size: 13px;
 }
@@ -1873,12 +1944,12 @@ input::placeholder {
   z-index: 1;
   height: 32px;
   padding: 0 12px;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--bg);
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1892,7 +1963,7 @@ input::placeholder {
   gap: 5px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
   letter-spacing: inherit;
@@ -2038,11 +2109,11 @@ input::placeholder {
 
 /* A row picked, of several that can be (see `ListBrowser`): a bar at its start, quieter than the open profile's row. */
 .list-grid tbody tr.picked td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent-text);
+  box-shadow: inset 2px 0 0 var(--accent-text);
 }
 
 .list-grid tbody tr.picked.selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--on-accent);
+  box-shadow: inset 2px 0 0 var(--on-accent);
 }
 
 /* A value kept in its cell and not applied yet (see `useCellEditing`): marked with the highlighter, inside an ink frame,
@@ -2517,8 +2588,8 @@ input::placeholder {
 
 .grid .name {
   font-size: 14.5px;
-  font-stretch: 86%;
-  font-weight: 750;
+  font-stretch: 95%;
+  font-weight: 680;
 }
 
 .grid .sub {
@@ -2542,9 +2613,9 @@ input::placeholder {
   display: inline-block;
   min-width: 46px;
   font-size: 15px;
-  font-stretch: 82%;
+  font-stretch: 94%;
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
+  font-weight: 750;
   text-align: right;
 }
 
@@ -2591,9 +2662,11 @@ input::placeholder {
   user-select: none;
 }
 
+/* A face stands in a frame with soft corners, on a quiet ground: under the dynamic club theme, a breath of the club's
+   colour (see `.club-themed`). */
 .picture.face {
-  border-radius: 2px;
-  background: var(--raised);
+  border-radius: var(--radius);
+  background: var(--picture-ground, var(--raised));
 }
 
 .picture.face img {
@@ -2601,7 +2674,9 @@ input::placeholder {
   object-position: center top;
 }
 
-/* Where a club has no logo: a rounded badge with its initials; --hue comes from the club's name. */
+/* Where a club has no logo: a rounded badge with its initials, in the club's own colours (--club-a under --club-ink,
+   which the component sets) or, where the game gives it none, on a hue that comes from the club's name (--hue). A
+   hairline holds the edge of a white or a black one. */
 .picture-badge {
   display: grid;
   place-items: center;
@@ -2611,28 +2686,118 @@ input::placeholder {
   background: hsl(var(--hue) var(--badge-saturation) var(--badge-lightness));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
   color: #fff;
-  font-size: max(8px, calc(var(--picture-h) * 0.48));
+  font-size: max(8px, calc(var(--picture-h) * 0.44));
   font-weight: 700;
   line-height: 1;
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* Where a person has no face: their initials in a neutral circle. */
+.picture-badge.club-coloured {
+  background: var(--club-a);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+  color: var(--club-ink);
+}
+
+/* Where a person has no face: their initials in a neutral frame. */
 .picture-initials {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: 2px;
+  border-radius: inherit;
   background: var(--raised);
   color: var(--muted);
-  font-size: calc(var(--picture-h) * 0.36);
+  font-size: calc(var(--picture-h) * 0.34);
   font-weight: 600;
   line-height: 1;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Where a player has no face: a shirt in his club's colours with his number on it (see `Shirt`), grey for a player
+   with no club. Its edge is drawn, so that a white shirt shows on a white page and a black one on a black. */
+.picture-shirt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 9%;
+  overflow: visible;
+}
+
+.shirt-body {
+  fill: var(--border);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.shirt-trim {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.shirt-number {
+  fill: var(--muted);
+  font-size: 15px;
+  font-stretch: 90%;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.picture-shirt.club-coloured .shirt-body {
+  fill: var(--club-a);
+  stroke: rgb(128 128 128 / 0.55);
+}
+
+.picture-shirt.club-coloured .shirt-trim {
+  stroke: var(--club-b);
+}
+
+.picture-shirt.club-coloured .shirt-number {
+  fill: var(--club-ink);
+}
+
+/* A flag is shown whole, with soft corners and a hairline that holds a white edge on a light page. */
+.picture.flag img {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.3);
+}
+
+/*
+ * The dynamic club theme (see `useClubTheme`): a profile shows the colours of its club in its details, and nowhere
+ * else. A band over its head in the club's two colours, the main one for most of it; the line under the open tab in
+ * the one that shows on the page; and a breath of the main colour behind the picture. The Appearance dialog turns it
+ * off, and a club without colours has none of it.
+ */
+.profile.club-themed .profile-head {
+  position: relative;
+  padding-top: calc(var(--space-2) + 3px);
+}
+
+.profile.club-themed .profile-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--club-a) 0 78%, var(--club-b) 78% 100%);
+  /* Holds the edge of a white or a black band on a page of the same. */
+  box-shadow: inset 0 -1px 0 rgb(128 128 128 / 0.28);
+}
+
+.profile.club-themed .profile-ident > .picture {
+  --picture-ground: color-mix(in srgb, var(--club-a) 16%, var(--raised));
+}
+
+.profile.club-themed .profile-tab[aria-selected="true"] {
+  border-bottom-color: var(--club-accent, var(--text));
+}
+
+/* The one-line head keeps the band, and its room. */
+.profile.club-themed.small-head .profile-head {
+  padding-top: 9px;
 }
 
 /* Where a nation has no flag: an empty frame, not a flag that is not its own. */
@@ -2709,7 +2874,7 @@ input::placeholder {
   min-height: 0;
   border-left: 1px solid var(--border-strong);
   background: var(--panel);
-  animation: entry-open 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: entry-open var(--motion-panel) var(--ease-out);
 }
 
 /* A profile with a table in it, a club's squad, takes more of the window than the others: the list beside it keeps no
@@ -2725,9 +2890,8 @@ input::placeholder {
   width: min(1160px, 100%);
   min-width: 0;
   height: 100%;
-  border-top: 3px solid var(--text);
   border-left: none;
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-dialog);
   animation: none;
 }
 
@@ -2757,8 +2921,9 @@ input::placeholder {
   display: none;
 }
 
-/* A profile shown again from its tab comes back as it was left, with no entry. */
-.profile-area.tabbed .profile {
+/* A profile shown again from its tab comes back as it was left, with no entry; and the panel comes in once, when the
+   first profile opens: the profile of the next row picked stands where the last one stood (see `ListBrowser`). */
+.profile-area:is(.tabbed, .entered) .profile {
   animation: none;
 }
 
@@ -2845,7 +3010,7 @@ input::placeholder {
   background: transparent;
   color: var(--muted);
   font-size: 12px;
-  font-stretch: 88%;
+  font-stretch: 96%;
   font-weight: 700;
 }
 
@@ -3019,13 +3184,39 @@ input::placeholder {
   user-select: none;
 }
 
-/* The head of a profile, as FM's: the name large, what he is under it, his abilities and the actions at the right. */
+/*
+ * The head of a profile: a bar of what can be done with it, then who it is. The bar keeps few buttons in sight: the
+ * star, Compare, Edit and a menu of the rest (Transfer, Rename, and Release, which is risky and so never in sight),
+ * and at its end the window's own, full window and Close. Under it the picture, the names and what he is, and his
+ * abilities at the right.
+ */
 .profile-head {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+/* Back and forward, where the list keeps its profiles open, lead the bar. */
+.profile-bar > .profile-nav {
+  margin-right: auto;
+}
+
+.profile-ident {
+  display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 14px 16px 12px;
-  border-bottom: 2px solid var(--text);
+  gap: var(--space-4);
+  min-width: 0;
+  padding-right: var(--space-1);
 }
 
 .profile-id {
@@ -3033,13 +3224,15 @@ input::placeholder {
   min-width: 0;
 }
 
+/* A name breaks between its words, and inside one only when the word alone is wider than the head. */
 .profile-id h2 {
   margin: 0;
-  font-size: 28px;
-  font-stretch: 75%;
-  font-weight: 850;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
+  font-size: 24px;
+  font-stretch: 94%;
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: -0.1px;
+  overflow-wrap: break-word;
 }
 
 .profile-id p {
@@ -3047,7 +3240,7 @@ input::placeholder {
 }
 
 .profile-id .profile-meta {
-  margin-top: 6px;
+  margin-top: var(--space-1);
 }
 
 .profile-fullname,
@@ -3083,7 +3276,7 @@ input::placeholder {
 
 /* A profile with no line of its own under the names (a club) still wants air above its small print. */
 .profile-id :is(h2, .profile-fullname) + .profile-vitals {
-  margin-top: 6px;
+  margin-top: var(--space-1);
 }
 
 .profile-side {
@@ -3091,15 +3284,16 @@ input::placeholder {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
+/* A button that is an icon alone: a ghost, as square as a button is tall. */
 .icon-button {
   display: grid;
   place-items: center;
-  width: 30px;
-  min-height: 30px;
-  height: 30px;
+  width: var(--control-height);
+  min-height: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   border-color: transparent;
   background: transparent;
@@ -3113,12 +3307,23 @@ input::placeholder {
 }
 
 .icon-button svg {
-  width: 14px;
-  height: 14px;
+  width: var(--icon);
+  height: var(--icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
+}
+
+/* The menu of a profile's head: three dots, filled; lit while its menu is open. */
+.profile-more svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.profile-more[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--text);
 }
 
 /* The star of a profile, beside its close button: outlined while it is not a favourite, filled while it is. */
@@ -3159,27 +3364,38 @@ input::placeholder {
 .profile-abilities .ability {
   display: block;
   min-width: 0;
-  font-size: 30px;
-  font-stretch: 76%;
-  font-weight: 850;
-  line-height: 1;
+  font-size: 26px;
+  font-stretch: 94%;
+  font-weight: 720;
+  line-height: 1.1;
   text-align: left;
 }
 
 .profile-abilities .ability.range {
-  font-size: 24px;
+  font-size: 21px;
 }
 
 /* While the body is scrolled away from its top the head is one line: a small picture, the name, the abilities on one
    line, and Edit, the star and Close. The rest comes back when the body is at its top again. */
 .profile.small-head .profile-head {
+  flex-direction: row-reverse;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   padding-top: 6px;
   padding-bottom: 6px;
 }
 
-.profile.small-head .profile-head > .picture {
+.profile.small-head .profile-ident {
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile.small-head .profile-bar {
+  flex: none;
+}
+
+.profile.small-head .profile-ident > .picture {
   --picture-w: 28px !important;
   --picture-h: 28px !important;
 }
@@ -3191,13 +3407,14 @@ input::placeholder {
   white-space: nowrap;
 }
 
-.profile.small-head :is(.profile-fullname, .profile-meta, .profile-vitals, .profile-more-actions, .full-toggle),
-.profile.small-head .profile-side > :not(.profile-actions, .profile-abilities) {
+.profile.small-head
+  :is(.profile-fullname, .profile-meta, .profile-vitals, .profile-more-actions, .profile-more, .profile-nav, .full-toggle),
+.profile.small-head .profile-side > :not(.profile-abilities) {
   display: none;
 }
 
 .profile.small-head .profile-side {
-  flex-direction: row-reverse;
+  flex-direction: row;
   align-items: center;
   gap: 12px;
 }
@@ -3226,7 +3443,7 @@ input::placeholder {
 }
 
 .profile-body > * + * {
-  margin-top: 22px;
+  margin-top: var(--space-5);
 }
 
 .profile-body .banner {
@@ -3293,18 +3510,61 @@ input::placeholder {
   }
 }
 
-/* A group's name heads it as FM heads a panel: a ruled strip of small capitals over the rows. */
+/* A group's name heads it: small capitals over a hairline, then the rows. */
 .profile-group h3,
 .profile-group h4 {
-  margin: 0 0 2px;
-  padding: 5px 0 4px;
-  border-top: 3px solid var(--text);
+  margin: 0;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border-strong);
   color: var(--text);
-  font-size: 12.5px;
-  font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-stretch: 98%;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
+}
+
+/*
+ * A group with nothing in it is one line: its title, and what it has none of at the end of the line, rather than a
+ * heading over an empty block. (A group whose only content is a note that there is nothing.)
+ */
+.profile-group:has(> :is(h3, h4):first-child + :is(p.note, p.empty):last-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-group:has(> :is(h3, h4):first-child + :is(p.note, p.empty):last-child) > :is(h3, h4) {
+  border-bottom: 0;
+}
+
+.profile-group:has(> :is(h3, h4):first-child + :is(p.note, p.empty):last-child) > p {
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+/* A group's title with an (i) at its end, for what most people need not read about the group (see `GroupTitle`): its
+   note opens under the title, as wide as the group. */
+.profile-group h3.with-info {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-group h3.with-info .info-tip-button {
+  margin-block: -4px;
+  vertical-align: 0;
+}
+
+.profile-group h3.with-info .info-tip-note {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* A note at the right end of a group's title: the personality type beside "Personality". */
@@ -3339,7 +3599,7 @@ input::placeholder {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 27px;
+  min-height: var(--stat-height);
   padding: 2px 2px;
   border-bottom: 1px solid var(--border);
 }
@@ -3377,10 +3637,10 @@ input::placeholder {
 /* A group of a profile while the profile is read: the head's strip of a group's name and the rows of `.stat`, in grey,
    with the same heights. */
 .skeleton-group-head {
-  margin: 0 0 2px;
-  padding: 5px 0 4px;
-  border-top: 3px solid var(--border);
-  font-size: 12.5px;
+  margin: 0;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
 }
 
 .skeleton-line {
@@ -3388,7 +3648,7 @@ input::placeholder {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 27px;
+  min-height: var(--stat-height);
   padding: 2px;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
@@ -3409,8 +3669,8 @@ input::placeholder {
   min-width: 24px;
   color: var(--muted);
   font-size: 15px;
-  font-stretch: 85%;
-  font-weight: 800;
+  font-stretch: 94%;
+  font-weight: 700;
   text-align: right;
 }
 
@@ -3451,8 +3711,7 @@ input::placeholder {
 }
 
 .tag.listed {
-  border-color: var(--text);
-  color: var(--text);
+  --tag: var(--text);
 }
 
 /* Marks the manager the user controls, beside the name. */
@@ -3677,33 +3936,32 @@ input::placeholder {
 
 /* Editing */
 
-/* The Edit button and the close button, side by side at the top right of a profile. */
+/* The star, Compare, Edit and the menu, side by side in the bar of a profile's head. */
 .profile-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
-/* The buttons a profile adds before Edit (Compare, Transfer, Recipes...) are laid out as the head's own; Edit, the
-   star, the full-window button and Close stay side by side. */
+/* The buttons a profile adds before Edit (Compare, Recipes) are laid out as the bar's own. */
 .profile-more-actions {
   display: contents;
 }
 
+/* The window's own buttons, full window and Close, at the end of the bar: a hairline parts them from the actions. */
 .profile-buttons {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  margin-left: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
 }
 
-/* The Compare button sits before Edit and looks like it: pressed while the player is in the comparison. So does Move to
-   another club (see Moving a player), Heal in the Medical group, Max attributes above a player's attributes, and the
-   actions on a squad (see Club squad). */
+/* The Compare button sits before Edit: an outline, pressed while the player is in the comparison. Heal in the Medical
+   group, Max attributes above a player's attributes and the actions on a squad (see Club squad) are cut the same. */
 .edit-toggle,
 .compare-toggle,
-.move-toggle,
-.release-toggle,
-.rename-toggle,
 .heal-toggle,
 .max-toggle,
 .squad-action {
@@ -3755,7 +4013,7 @@ input::placeholder {
 
 /* The profile that is being edited has a highlighter rule under its head: what changes waits to be applied. */
 .profile.editing .profile-head {
-  border-bottom: 4px solid var(--pending-soft);
+  border-bottom: 2px solid var(--pending-soft);
 }
 
 /* An input where a value was, a number input unless it says otherwise below. Its width follows the digits of the
@@ -3977,8 +4235,8 @@ select.edit-input {
    the birth date and the height sit in their lines. */
 .profile-abilities .edit-input {
   font-size: 22px;
-  font-stretch: 82%;
-  font-weight: 850;
+  font-stretch: 94%;
+  font-weight: 750;
   line-height: 1.1;
 }
 
@@ -4078,7 +4336,7 @@ select.edit-input {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border-top: 2px solid var(--text);
+  border-top: 1px solid var(--border-strong);
   background: var(--panel);
 }
 
@@ -4143,12 +4401,13 @@ button.destroy[aria-disabled="true"]:hover {
 .view-title {
   margin: 0;
   font-size: 24px;
-  font-stretch: 78%;
-  font-weight: 850;
+  font-stretch: 92%;
+  font-weight: 750;
 }
 
 .changes .toolbar {
-  margin-bottom: 4px;
+  position: relative;
+  margin-bottom: 12px;
 }
 
 .view-note {
@@ -4435,7 +4694,7 @@ button.destroy[aria-disabled="true"]:hover {
 .whats-new-version h3 {
   margin: 0 0 8px;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .whats-new-version ul {
@@ -4552,6 +4811,7 @@ button.destroy[aria-disabled="true"]:hover {
   justify-content: center;
   padding: 24px;
   background: var(--scrim);
+  animation: scrim-in var(--motion-dialog) ease-out;
 }
 
 .modal {
@@ -4560,10 +4820,10 @@ button.destroy[aria-disabled="true"]:hover {
   width: min(960px, 100%);
   max-height: 100%;
   overflow: hidden;
-  border-top: 3px solid var(--text);
-  border-radius: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
   background: var(--panel);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-dialog);
 }
 
 /* Focus goes to the box itself when the dialog opens: no ring around the whole dialog. */
@@ -4587,8 +4847,8 @@ button.destroy[aria-disabled="true"]:hover {
 .modal-head h2 {
   margin: 0 0 4px;
   font-size: 22px;
-  font-stretch: 78%;
-  font-weight: 850;
+  font-stretch: 92%;
+  font-weight: 750;
 }
 
 .modal-body {
@@ -4841,7 +5101,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .mass-skipped summary:focus-visible {
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -5080,7 +5340,7 @@ button.destroy[aria-disabled="true"]:hover {
   max-width: 100%;
   padding: 1px 2px 1px 10px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   background: var(--panel);
   font-size: 13px;
 }
@@ -5096,7 +5356,7 @@ button.destroy[aria-disabled="true"]:hover {
 .compare-chip .icon-button {
   width: 22px;
   height: 22px;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
 }
 
 .compare-chip .icon-button svg {
@@ -5118,6 +5378,45 @@ button.destroy[aria-disabled="true"]:hover {
 
 .compare-clear:hover:not(:disabled) {
   color: var(--text);
+}
+
+/*
+ * Who to compare a player with (see `ComparePicker`), which the Compare button of a profile opens: narrower than the
+ * dialogs that hold tables. The players in the comparison stand as chips over a search of all the players, laid out as
+ * the Transfer dialog's search of clubs is.
+ */
+.compare-picker {
+  width: min(540px, 100%);
+}
+
+.compare-picker-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.compare-picker .compare-chips {
+  flex: none;
+  margin-bottom: var(--space-3);
+}
+
+.compare-picker .compare-chip {
+  background: var(--raised);
+}
+
+/* The list keeps the room of eight players, so that the dialog does not jump as results come and go. */
+.compare-picker-results {
+  min-height: 22rem;
+}
+
+/* A full comparison takes no one more: the players wait, dimmed. */
+.compare-picker-results .move-option[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.compare-picker-results .move-option[aria-disabled="true"]:hover {
+  background: transparent;
 }
 
 /* The dialog is wider than the others: it holds up to four columns. The table scrolls inside it. */
@@ -5174,7 +5473,7 @@ button.destroy[aria-disabled="true"]:hover {
   position: sticky;
   top: 0;
   z-index: 2;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--border-strong);
   background: var(--panel);
 }
 
@@ -5198,15 +5497,14 @@ button.destroy[aria-disabled="true"]:hover {
 
 /* The heading of a group of rows, as the headings of the profile are. */
 .compare-grid th.compare-group {
-  padding: 10px 12px 5px;
-  border-top: 3px solid var(--text);
-  border-bottom: 1px solid var(--border);
+  padding: 16px 12px 6px;
+  border-bottom: 1px solid var(--border-strong);
   background: var(--panel);
   color: var(--text);
-  font-size: 12.5px;
-  font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-stretch: 98%;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   text-align: left;
   text-transform: uppercase;
 }
@@ -5268,7 +5566,7 @@ button.destroy[aria-disabled="true"]:hover {
 .compare-figure {
   display: inline-block;
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   font-weight: 600;
 }
 
@@ -5302,7 +5600,7 @@ button.destroy[aria-disabled="true"]:hover {
 .compare-positions li {
   padding: 1px 7px;
   border: 1px solid var(--pos);
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   color: var(--pos);
   font-size: 12px;
   font-weight: 700;
@@ -5321,33 +5619,6 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 /* Transferring a player */
-
-/*
- * A player's header has Compare, Edit and Close, and Transfer and Release: in one row they would squeeze the name in a
- * narrow window. So they are a grid, with Transfer and Release across the top and the others under it (as wide as they
- * were); a member of staff has Transfer alone up there. Without them (the profile cannot be edited, or is being
- * edited) the row is as it was.
- */
-.profile-actions:has(.move-toggle) {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: end;
-}
-
-.move-toggle,
-.move-actions {
-  grid-column: 1 / -1;
-}
-
-/* Transfer takes the room Release leaves: leaving to a club is the usual way out. */
-.move-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.move-actions .move-toggle {
-  flex: 1;
-}
 
 /* Narrower than the dialogs that hold tables: a club, a few inputs and a short list. */
 .move-dialog {
@@ -5432,13 +5703,13 @@ button.destroy[aria-disabled="true"]:hover {
 /* The headings of the sections, as the profile's are. */
 .move-section h3 {
   margin: 0 0 8px;
-  padding: 5px 2px 0;
-  border-top: 3px solid var(--text);
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border-strong);
   color: var(--text);
-  font-size: 12.5px;
-  font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-stretch: 98%;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
@@ -5835,7 +6106,7 @@ button.destroy[aria-disabled="true"]:hover {
   padding: 8px 10px;
   border-radius: var(--radius);
   background: var(--text);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-menu);
   color: var(--panel);
   font-size: 12.5px;
   font-weight: 400;
@@ -6172,7 +6443,7 @@ button.destroy[aria-disabled="true"]:hover {
 .profile-tabs {
   display: flex;
   flex: none;
-  gap: 2px;
+  gap: 0;
   padding: 0 12px;
   /* The foot of the tabs is a shadow inside the strip, not a border: the strip scrolls sideways where the panel is too
      narrow for all the tabs (with no scroll bar), and would cut off an underline laid over a border. */
@@ -6186,6 +6457,14 @@ button.destroy[aria-disabled="true"]:hover {
   display: none;
 }
 
+/* The room of the tabs while the profile is read (see `TabsPlaceholder`): as tall as a tab, a line of its text with
+   its padding and its underline, so that the body stays where it is when the tabs come. */
+.profile-tabs-waiting {
+  flex: none;
+  height: calc(13px * 1.3 + 18px);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
 /* Where the panel is narrow for all the tabs, each gives up the room at its sides first (by the width of the strip),
    and then its name is cut short, so that none is out of sight. */
 .profile-tab {
@@ -6195,15 +6474,15 @@ button.destroy[aria-disabled="true"]:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 8px 14px;
-  padding: 8px clamp(5px, 1.6cqw, 14px);
+  padding: 8px clamp(3px, 0.9cqw, 14px);
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
-  font-stretch: 88%;
-  font-weight: 750;
+  font-size: 13px;
+  font-stretch: 90%;
+  font-weight: 650;
 }
 
 .profile-tab:hover:not(:disabled, [aria-selected="true"]) {
@@ -6227,7 +6506,7 @@ button.destroy[aria-disabled="true"]:hover {
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-left: 6px;
+  margin-left: 4px;
   border-radius: 50%;
   background: var(--pending);
   vertical-align: middle;
@@ -6267,6 +6546,7 @@ button.destroy[aria-disabled="true"]:hover {
   align-items: center;
   justify-content: space-between;
   gap: 6px 16px;
+  position: relative;
 }
 
 .squad-summary p {
@@ -6303,6 +6583,7 @@ button.destroy[aria-disabled="true"]:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
+  position: relative;
 }
 
 .squad-buttons {
@@ -6396,7 +6677,7 @@ button.destroy[aria-disabled="true"]:hover {
   padding: 8px 10px;
   border-radius: var(--radius);
   background: var(--text);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-menu);
   color: var(--panel);
   font-size: 12.5px;
   font-weight: 400;
@@ -6423,7 +6704,7 @@ button.destroy[aria-disabled="true"]:hover {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-menu);
   color: var(--text);
   font-size: 13px;
   line-height: 1.45;
@@ -6486,12 +6767,7 @@ button.destroy[aria-disabled="true"]:hover {
   margin: 0;
 }
 
-.squad-hint {
-  flex: 1 1 16rem;
-  margin: 0;
-}
-
-/* The boxes that freeze the whole team, in a row under its actions; beside them what freezing covers. */
+/* The boxes that freeze the whole team, in a row under its actions; what freezing covers is behind their (i). */
 .squad-freezes {
   position: relative;
   display: flex;
@@ -6755,34 +7031,30 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .tag.injured {
-  border-color: var(--danger);
-  color: var(--danger);
+  --tag: var(--danger);
 }
 
 .tag.loan {
-  border-color: var(--tier-2);
-  color: var(--tier-2);
+  --tag: var(--tier-2);
 }
 
 .tag.frozen {
-  border-color: var(--accent-text);
-  color: var(--accent-text);
+  --tag: var(--accent-text);
 }
 
 /* Boosted for the match of the day: in the colour of what is pending, as it goes back by itself. */
 .tag.boosted {
-  border-color: var(--pending);
-  color: var(--pending);
+  --tag: var(--pending);
 }
 
 /* C and VC after a name: the captain's is filled in the accent colour, the vice-captain's outlined. */
 .role-badge {
   padding: 0 5px;
   border: 1px solid var(--text);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   color: var(--text);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.6;
   text-decoration: none;
   cursor: help;
@@ -6818,20 +7090,39 @@ button.destroy[aria-disabled="true"]:hover {
   display: flex;
   flex-direction: column;
   min-width: 12rem;
-  padding: 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-menu);
+  animation: menu-open var(--motion-tab) var(--ease-out);
+}
+
+/* A menu comes in from its button: a few pixels down, and out of nothing. It can be pressed while it does. */
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .squad-menu button,
 .settings-menu button {
   padding: 6px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: transparent;
+  font-weight: 500;
   text-align: left;
+}
+
+/* What removes or makes worse, such as Release in the menu of a profile and Destroy in a squad's: red words. */
+.squad-menu button.danger {
+  color: var(--danger);
+}
+
+.squad-menu button.danger:is(:hover, :focus-visible) {
+  background: var(--danger-soft);
 }
 
 .squad-menu button:hover,
@@ -6977,7 +7268,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-club {
   display: inline-flex;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .scout-figures {
@@ -6992,8 +7283,8 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-figures dt {
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -7001,7 +7292,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-figures dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 /* The three sections: tabs on a hairline, the open one underlined in ink. */
@@ -7047,7 +7338,7 @@ button.destroy[aria-disabled="true"]:hover {
   color: var(--text);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 18px;
   text-align: center;
 }
@@ -7088,7 +7379,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-heading {
   margin: 0 0 12px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .scout-block {
@@ -7125,8 +7416,8 @@ button.destroy[aria-disabled="true"]:hover {
   border: 1px solid var(--border-strong);
   background: var(--field);
   color: var(--text);
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.3px;
 }
 
@@ -7328,8 +7619,8 @@ button.destroy[aria-disabled="true"]:hover {
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
 }
 
 .scout-own {
@@ -7344,8 +7635,8 @@ button.destroy[aria-disabled="true"]:hover {
   margin: 0 0 4px;
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -7379,8 +7670,8 @@ button.destroy[aria-disabled="true"]:hover {
   padding: 2px 0 1px;
   color: var(--muted);
   font-size: 10.5px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
@@ -7477,7 +7768,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .scout-grid .scout-ca {
-  font-weight: 750;
+  font-weight: 680;
 }
 
 .scout-grid td {
@@ -7492,7 +7783,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-grid .scout-fit-roles {
   margin-top: 1px;
   font-size: 11.5px;
-  font-stretch: 90%;
+  font-stretch: 97%;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -7569,7 +7860,7 @@ button.destroy[aria-disabled="true"]:hover {
 
 .scout-fit .num {
   min-width: 22px;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 .scout-bar {
@@ -7596,13 +7887,13 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .scout-roles-pair {
-  font-stretch: 90%;
-  font-weight: 750;
+  font-stretch: 97%;
+  font-weight: 680;
   letter-spacing: 0.2px;
 }
 
 .scout-probability {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .scout-probability.good {
@@ -7684,12 +7975,12 @@ button.destroy[aria-disabled="true"]:hover {
   display: inline-block;
   padding: 0 7px;
   border: 1px solid var(--status);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--status) 12%, transparent);
   color: var(--status);
   font-size: 11px;
-  font-stretch: 90%;
-  font-weight: 800;
+  font-stretch: 97%;
+  font-weight: 700;
   letter-spacing: 0.3px;
   line-height: 16px;
   text-transform: uppercase;
@@ -7770,7 +8061,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-depth-table td.scout-depth-line {
   border-left: 3px solid transparent;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
   /* A long name ("Mediocentros defensivos") takes two lines rather than run into the status. */
   white-space: normal;
@@ -7826,7 +8117,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-depth-ability {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   opacity: 0.75;
 }
 
@@ -7900,9 +8191,9 @@ button.destroy[aria-disabled="true"]:hover {
   display: inline-block;
   padding: 1px 8px;
   border: 1px solid currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 680;
   white-space: nowrap;
 }
 
@@ -8298,14 +8589,14 @@ button.destroy[aria-disabled="true"]:hover {
 
 .scout-kind-name {
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .scout-kind-count {
   font-size: 18px;
-  font-stretch: 85%;
+  font-stretch: 94%;
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .scout-kind-hint {
@@ -8345,8 +8636,8 @@ button.destroy[aria-disabled="true"]:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.3px;
 }
 
@@ -8411,7 +8702,7 @@ button.destroy[aria-disabled="true"]:hover {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-menu);
   list-style: none;
 }
 
@@ -8492,15 +8783,15 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-reference-label {
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .scout-main .scout-reference-name {
   font-size: 19px;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .scout-reference-club {
@@ -8516,15 +8807,15 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-reference-figures dt {
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .scout-reference-figures dd {
   margin: 2px 0 0;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 /* Beside the player: another player, and where and how to compare. */
@@ -8587,7 +8878,7 @@ button.destroy[aria-disabled="true"]:hover {
   width: min(640px, 100%);
   padding: 16px 14px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background:
     repeating-linear-gradient(
       180deg,
@@ -8622,7 +8913,7 @@ button.destroy[aria-disabled="true"]:hover {
   padding: 7px 9px 8px;
   border: 1px solid var(--border-strong);
   border-top: 3px solid var(--status);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--panel) 94%, transparent);
   color: var(--text);
   text-align: left;
@@ -8669,8 +8960,8 @@ button.destroy[aria-disabled="true"]:hover {
   min-width: 0;
   overflow: hidden;
   font-size: 12px;
-  font-stretch: 85%;
-  font-weight: 850;
+  font-stretch: 94%;
+  font-weight: 750;
   letter-spacing: 0.4px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -8680,7 +8971,7 @@ button.destroy[aria-disabled="true"]:hover {
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 .scout-spot-players {
@@ -8740,7 +9031,7 @@ button.destroy[aria-disabled="true"]:hover {
   max-width: 190px;
   padding: 6px 8px 7px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--panel) 94%, transparent);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   font-size: 12.5px;
@@ -8769,7 +9060,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .scout-eleven-first .value {
-  font-weight: 750;
+  font-weight: 680;
 }
 
 .scout-eleven-second {
@@ -8798,7 +9089,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .scout-eleven-total {
-  font-weight: 750;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
 }
 
@@ -8808,7 +9099,6 @@ button.destroy[aria-disabled="true"]:hover {
   max-width: 520px;
   padding: 12px 16px 16px;
   border: 1px solid var(--border);
-  border-top: 3px solid var(--text);
   border-radius: var(--radius);
   background: var(--panel);
 }
@@ -8823,7 +9113,7 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-line-detail-head h3 {
   margin: 0 6px 0 0;
   font-size: 17px;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .scout-line-detail-head .scout-flag {
@@ -8839,8 +9129,8 @@ button.destroy[aria-disabled="true"]:hover {
   margin: 12px 0 4px;
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -8871,7 +9161,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 .scout-detail-ability {
-  font-weight: 750;
+  font-weight: 680;
 }
 
 .scout-detail-rating {
@@ -8907,11 +9197,11 @@ button.destroy[aria-disabled="true"]:hover {
 .scout-compare-tag {
   padding: 0 7px;
   border: 1px solid var(--accent-text);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   color: var(--accent-text);
   font-size: 10.5px;
-  font-stretch: 88%;
-  font-weight: 800;
+  font-stretch: 96%;
+  font-weight: 700;
   letter-spacing: 0.4px;
   line-height: 16px;
   text-transform: uppercase;
@@ -8952,7 +9242,7 @@ button.destroy[aria-disabled="true"]:hover {
   margin-left: 6px;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .scout-delta.up {
@@ -9015,7 +9305,7 @@ button.destroy[aria-disabled="true"]:hover {
   height: auto;
   margin: 0 auto;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .scout-report-status {
@@ -9081,12 +9371,12 @@ kbd {
   padding: 0 5px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   background: var(--field);
   color: var(--muted);
   font: inherit;
   font-size: 11px;
-  font-stretch: 94%;
+  font-stretch: 98%;
   font-weight: 700;
   line-height: 17px;
   text-align: center;
@@ -9255,10 +9545,9 @@ kbd {
   height: min(520px, 100%);
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-top: 3px solid var(--text);
   background: var(--panel);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
-  animation: palette-open 120ms ease-out;
+  box-shadow: var(--shadow-dialog);
+  animation: palette-open var(--motion-dialog) var(--ease-out);
 }
 
 @keyframes palette-open {
@@ -9303,7 +9592,7 @@ kbd {
   color: var(--text);
   font: inherit;
   font-size: 17px;
-  font-stretch: 94%;
+  font-stretch: 98%;
   text-overflow: ellipsis;
 }
 
@@ -9323,8 +9612,8 @@ kbd {
   padding: 8px 10px 4px;
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 90%;
-  font-weight: 750;
+  font-stretch: 97%;
+  font-weight: 680;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -9343,7 +9632,7 @@ kbd {
    at its start, and an outline where colours are forced. */
 .palette-option.active {
   background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--text);
+  box-shadow: inset 2px 0 0 var(--text);
 }
 
 @media (forced-colors: active) {
@@ -9479,7 +9768,7 @@ kbd {
   align-items: center;
   gap: 12px 18px;
   padding-bottom: 14px;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--border);
 }
 
 .home-id {
@@ -9490,8 +9779,8 @@ kbd {
 .home-id h2 {
   margin: 0;
   font-size: 30px;
-  font-stretch: 76%;
-  font-weight: 850;
+  font-stretch: 90%;
+  font-weight: 750;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -9528,8 +9817,8 @@ kbd {
 .home-facts dt {
   color: var(--muted);
   font-size: 11px;
-  font-stretch: 90%;
-  font-weight: 750;
+  font-stretch: 97%;
+  font-weight: 680;
   letter-spacing: 0.4px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -9538,8 +9827,8 @@ kbd {
 .home-facts dd {
   margin: 2px 0 0;
   font-size: 17px;
-  font-stretch: 88%;
-  font-weight: 750;
+  font-stretch: 96%;
+  font-weight: 680;
   white-space: nowrap;
 }
 
@@ -9604,11 +9893,9 @@ kbd {
 
   container-type: inline-size;
   min-width: 0;
-  padding: 9px 12px 10px;
+  padding: var(--space-3) var(--space-3) 10px;
   border: 1px solid var(--border);
-  border-top: 3px solid var(--tone);
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--raised);
+  border-radius: var(--radius-panel);
 }
 
 .home-card.alert {
@@ -9629,8 +9916,8 @@ kbd {
 .home-card h3 {
   margin: 0;
   font-size: 12px;
-  font-stretch: 90%;
-  font-weight: 750;
+  font-stretch: 97%;
+  font-weight: 680;
   letter-spacing: 0.4px;
   text-transform: uppercase;
   cursor: help;
@@ -9666,8 +9953,8 @@ kbd {
 .home-card-count {
   color: var(--tone);
   font-size: 26px;
-  font-stretch: 80%;
-  font-weight: 850;
+  font-stretch: 92%;
+  font-weight: 750;
   line-height: 1;
 }
 
@@ -9828,10 +10115,9 @@ kbd {
    as the count in it, and its lines of names. */
 .skeleton-block {
   min-width: 0;
-  padding: 9px 12px 10px;
+  padding: var(--space-3) var(--space-3) 10px;
   border: 1px solid var(--border);
-  border-top: 3px solid var(--border);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: var(--radius-panel);
 }
 
 .skeleton-block-head {
@@ -9880,10 +10166,13 @@ kbd {
 
 /* Changes: the history of earlier sessions */
 
-/* Marks a change written before the app last connected: a quiet outline, apart from the mass edit's ink one. */
+/* Marks a change written before the app last connected: a quiet dashed outline with no wash, apart from the mass
+   edit's ink one. */
 .changes-grid .tag.earlier {
   margin-left: 6px;
+  border-color: var(--border-strong);
   border-style: dashed;
+  background: none;
   font-weight: 500;
   vertical-align: middle;
 }
@@ -10132,7 +10421,7 @@ kbd {
 /* The tab panels of a profile set their groups apart as the body of a profile does. */
 .profile-panel > * + *,
 .progress-tab > * + * {
-  margin-top: 22px;
+  margin-top: var(--space-5);
 }
 
 /* Under the abilities in the header: how far the current ability moved, and since when. It reads as a note, and is the
@@ -10158,7 +10447,7 @@ kbd {
 
 .ability-trend-figure {
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Under the abilities while a player is edited, where the trend is while he is read: the current ability his
@@ -10190,7 +10479,7 @@ kbd {
 .ability-fit-figure {
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .ability-fit-note {
@@ -10359,7 +10648,7 @@ kbd {
 .progress-key-values {
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 /* The attributes that changed: two columns where the panel is wide enough for them. */
@@ -10387,14 +10676,14 @@ kbd {
 .progress-to {
   min-width: 18px;
   font-size: 15px;
-  font-stretch: 85%;
-  font-weight: 800;
+  font-stretch: 94%;
+  font-weight: 700;
 }
 
 .progress-delta {
   min-width: 30px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 680;
 }
 
 /* With nothing to compare with yet: how the records come about, in the middle of the tab. */
@@ -10422,7 +10711,7 @@ kbd {
   margin-right: 6px;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
+  font-weight: 680;
   cursor: help;
 }
 
@@ -10507,14 +10796,14 @@ kbd {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 0 0 2px;
-  padding: 5px 0 4px;
-  border-top: 3px solid var(--text);
+  margin: 0;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border-strong);
   color: var(--text);
-  font-size: 12.5px;
-  font-stretch: 85%;
-  font-weight: 850;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-stretch: 98%;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
   cursor: pointer;
   list-style: none;
@@ -10537,7 +10826,7 @@ kbd {
 }
 
 .sell-on > summary:focus-visible {
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -10591,4 +10880,160 @@ kbd {
 .tag.rival-fierce {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Motion */
+
+/*
+ * The small moves that say what happened. Each is short and none makes the next press wait: what comes in can be
+ * pressed while it does. The pointer over a control and a row picked take 100ms, a tab changed 150ms, a profile opened
+ * 180ms, a dialog and a notice shown 200ms (see `--motion-*`). A value changed is lit in the highlighter for a moment
+ * and a value written in green; a number raised or lowered has a small arrow before it.
+ */
+
+/* A row answers the pointer, and is picked, without a flick. */
+.grid tbody td {
+  transition:
+    background-color var(--motion-hover) ease-out,
+    color var(--motion-hover) ease-out;
+}
+
+/* A tab of the masthead and a tab of a profile change over a little longer, and what a profile's tab holds comes in. */
+.tab,
+.profile-tab,
+.open-profile-tab,
+.scout-subtabs button {
+  transition:
+    background-color var(--motion-tab) ease-out,
+    border-color var(--motion-tab) ease-out,
+    color var(--motion-tab) ease-out;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.profile-body > [role="tabpanel"]:not([hidden]) {
+  animation: panel-in var(--motion-tab) ease-out;
+}
+
+/* A dialog comes up out of its scrim: a little smaller, and out of nothing. */
+@keyframes scrim-in {
+  from {
+    background: transparent;
+  }
+}
+
+@keyframes dialog-open {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+.modal,
+.profile.popup {
+  animation: dialog-open var(--motion-dialog) var(--ease-out);
+}
+
+/* A notice comes up from the foot of the views. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/*
+ * A value changed while a profile is edited is marked with the highlighter until it is applied; the moment it becomes
+ * one, a ring of the highlighter spreads from it and is gone.
+ */
+@keyframes changed-flash {
+  from {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--pending-soft) 75%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.edit-input.changed,
+.edit-flag.changed {
+  animation: changed-flash 600ms ease-out;
+}
+
+/* A value just written is lit in green where it is shown, and fades to what it was: the change landed. */
+@keyframes saved-flash {
+  from {
+    background: color-mix(in srgb, var(--ok) 32%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 32%, transparent);
+  }
+
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.just-saved {
+  border-radius: var(--radius-small);
+  animation: saved-flash var(--motion-flash) ease-out;
+}
+
+/* A number raised or lowered while it is edited: a small arrow before its input, outside it, so that nothing moves
+   when the arrow comes. In a cell of a list the input fills the cell, and there is no room for one. */
+.edit-number {
+  position: relative;
+  display: inline-flex;
+}
+
+.edit-number[data-moved]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 3px);
+  border: 4px solid transparent;
+  pointer-events: none;
+}
+
+.edit-number[data-moved="up"]::before {
+  margin-top: -7px;
+  border-bottom-color: var(--moved);
+}
+
+.edit-number[data-moved="down"]::before {
+  margin-top: -1px;
+  border-top-color: var(--moved);
+}
+
+/* Green where the move is for the better, red where it is not: a lower injury proneness is the better one. */
+.edit-number[data-better="true"] {
+  --moved: var(--ok);
+}
+
+.edit-number[data-better="false"] {
+  --moved: var(--danger);
+}
+
+.list-grid td.cell-edit .edit-number {
+  display: flex;
+  width: 100%;
+}
+
+.list-grid td.cell-edit .edit-number::before {
+  content: none;
+}
+
+/* Whoever asks for less motion gets none of the moves: the colours still change, at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }

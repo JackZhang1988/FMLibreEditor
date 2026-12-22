@@ -1872,6 +1872,7 @@ export const de: Strings = {
         "das Spiel die Werte wieder. Die App merkt sich, was in diesem Spielstand eingefroren ist, und friert es beim " +
         "nächsten Verbinden erneut ein.",
     },
+    moreInfo: "Mehr Informationen",
 
     connect: {
       title: "Mit Football Manager 27 verbinden",
@@ -2391,6 +2392,8 @@ export const de: Strings = {
     title: "Vergleich",
     hint: "In jeder Zeile ist der beste Wert hervorgehoben: der höchste oder, wo niedriger besser ist, der niedrigste.",
     tooFew: "Fügen Sie mindestens zwei Spieler hinzu, um sie zu vergleichen.",
+    pick: "Wählen, mit wem verglichen wird",
+    pickHint: (max) => `Suchen Sie einen Spieler und wählen Sie ihn aus. Bis zu ${max} Spieler werden nebeneinander verglichen.`,
     loading: "Spieler werden geladen…",
     tableLabel: "Werte der verglichenen Spieler",
     highest: "höchster Wert",
@@ -4215,6 +4218,8 @@ export const de: Strings = {
     reset: "Zurücksetzen",
     clubAccent: "Akzentfarbe des eigenen Vereins",
     clubAccentNote: "Nimmt die Farbe aus dem Wappen Ihres Vereins.",
+    clubTheme: "Dynamisches Vereinsdesign",
+    clubThemeNote: "Zeigt die Farben eines Vereins in seinem Profil und in denen seiner Spieler.",
     close: "Schließen",
   },
 

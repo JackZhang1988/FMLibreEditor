@@ -1944,6 +1944,7 @@ export const ptBR: Strings = {
         "só funciona enquanto o app está aberto e conectado; feche-o e o jogo volta a alterar esses valores. O app lembra " +
         "o que está congelado neste save e congela de novo na próxima vez que se conectar a ele.",
     },
+    moreInfo: "Mais informações",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2580,6 +2581,8 @@ export const ptBR: Strings = {
     hint: "O melhor valor de cada linha fica destacado: o mais alto, ou o mais baixo onde menor é melhor.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Adicione pelo menos dois jogadores para compará-los.",
+    pick: "Escolha com quem comparar",
+    pickHint: (max) => `Procure um jogador e escolha. Até ${max} jogadores são comparados lado a lado.`,
     loading: "Carregando os jogadores…",
     tableLabel: "Valores dos jogadores comparados",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -4391,6 +4394,8 @@ export const ptBR: Strings = {
     reset: "Redefinir",
     clubAccent: "Destaque do meu clube",
     clubAccentNote: "Usa a cor do escudo do seu clube.",
+    clubTheme: "Tema dinâmico do clube",
+    clubThemeNote: "Mostra as cores do clube no perfil dele e no de seus jogadores.",
     close: "Fechar",
   },
 

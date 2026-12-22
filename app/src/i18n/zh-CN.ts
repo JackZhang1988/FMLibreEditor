@@ -2285,6 +2285,17 @@ export const zhCN: Strings = {
     showTitle: "在所在文件夹中显示该文件",
     close: "关闭",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "将俱乐部的球员导出为 CSV 或 JSON 文件。",
+      choiceLabel: "球队",
+      allTeams: "俱乐部的所有球队",
+      teamScope: (count: number) =>
+        count === 0 ? "这支球队没有球员。" : `${entityCount.player(count)}：当前球队的全部球员（按能力从高到低）。`,
+      allScope: (count: number) =>
+        count === 0 ? "俱乐部的球队没有球员。" : `${entityCount.player(count)}：俱乐部所有球队的球员，每人一次（按能力从高到低）。`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "将列表中显示的改动写入 CSV 文件",

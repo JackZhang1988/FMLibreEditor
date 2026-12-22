@@ -1,15 +1,16 @@
 // Exporting players, staff, clubs or changes: the button in the toolbar of the player, staff and club lists and of the
-// Changes view, and the dialog it opens. The dialog writes what the list's search and filters select, in its order, to a
-// CSV or JSON file in the exports folder (the Changes view: to a CSV file). It only reads the game.
+// Changes view, and in "My club", and the dialog it opens. The dialog writes what the list's search and filters select,
+// in its order, to a CSV or JSON file in the exports folder (the Changes view: to a CSV file); from "My club", the
+// players of the shown team or of all of the club's teams. It only reads the game.
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call } from "./api";
 import { describeError } from "./format";
 import { locale } from "./i18n";
-import { exportText as text } from "./labels";
+import { exportText as text, squadText, teamLabel } from "./labels";
 import type { ListState } from "./ListBrowser";
-import type { ExportEntity, ExportFormat, ExportReport } from "./types";
+import type { ClubTeam, ExportEntity, ExportFormat, ExportReport } from "./types";
 import { useModal } from "./useModal";
 
 const FORMATS: readonly ExportFormat[] = ["csv", "csvSemicolon", "json"];
@@ -63,6 +64,17 @@ export interface ExportJob {
   /** What the report says once the file is written, and what was left out of it where that can happen. */
   done: (report: ExportReport) => string;
   skipped?: (count: number) => string;
+  /**
+   * What the user can choose between covering, the first of them at first; each brings its own scope, total and write,
+   * in the place of the job's.
+   */
+  choices?: { label: string; options: readonly ExportChoice[] };
+}
+
+/** One of what a dialog can cover, where the user chooses: its name and a line under it, and what goes with it. */
+export interface ExportChoice extends Pick<ExportJob, "scope" | "total" | "write"> {
+  name: string;
+  hint: string;
 }
 
 /** What an export of a player, staff or club list writes: the list as it was when the button was pressed. */
@@ -117,6 +129,46 @@ export function ExportButton({ entity, list, args }: ExportButtonProps) {
   );
 }
 
+interface SquadExportProps {
+  /** The club's teams with their players, its own and then those it links to. */
+  teams: readonly ClubTeam[];
+  /** The one that is shown. */
+  team: ClubTeam;
+}
+
+/**
+ * The Export button of "My club": the players of the shown team, or of all of the club's teams, with the columns of the
+ * players' export. They are picked by UID, never by the club's name, which B and youth teams can share.
+ */
+export function SquadExport({ teams, team }: SquadExportProps) {
+  const job = (): ExportJob => {
+    const cover = (covered: readonly ClubTeam[], scope: (count: number) => string) => {
+      // A player more than one team lists is written once.
+      const uids = [...new Set(covered.flatMap((one) => one.players.map((player) => player.uid)))];
+      return {
+        ...listJob({ entity: "player", query: "", args: { filter: { uids } }, total: uids.length }),
+        scope: scope(uids.length),
+      };
+    };
+    const shown = cover([team], text.squad.teamScope);
+    if (teams.length < 2) {
+      return shown;
+    }
+    const all = cover(teams, text.squad.allScope);
+    return {
+      ...shown,
+      choices: {
+        label: text.squad.choiceLabel,
+        options: [
+          { ...shown, name: teamLabel(team), hint: squadText.players(shown.total) },
+          { ...all, name: text.squad.allTeams, hint: squadText.players(all.total) },
+        ],
+      },
+    };
+  };
+  return <ExportToggle title={text.squad.buttonTitle} disabled={false} job={job} />;
+}
+
 interface ExportToggleProps {
   /** Hover text of the button. */
   title: string;
@@ -159,8 +211,8 @@ export function ExportToggle({ title, disabled, job }: ExportToggleProps) {
 }
 
 /**
- * The format, what a file holds, and Export; once written, the file and its folder, with Open and Show in folder. Each
- * Export writes a new file, so another format can follow.
+ * What to cover where there is a choice, the format, what a file holds, and Export; once written, the file and its
+ * folder, with Open and Show in folder. Each Export writes a new file, so another format can follow.
  */
 function ExportDialog({ job, onClose }: { job: ExportJob; onClose: () => void }) {
   const titleId = useId();
@@ -172,6 +224,8 @@ function ExportDialog({ job, onClose }: { job: ExportJob; onClose: () => void })
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<ExportReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [choice, setChoice] = useState(0);
+  const covered = job.choices?.options[choice] ?? job;
 
   useModal(dialog, !busy, onClose);
 
@@ -200,14 +254,14 @@ function ExportDialog({ job, onClose }: { job: ExportJob; onClose: () => void })
   };
 
   const run = async () => {
-    if (busy || job.total === 0) {
+    if (busy || covered.total === 0) {
       return;
     }
     setBusy(true);
     setError(null);
     setReport(null);
     try {
-      const done = await job.write(format);
+      const done = await covered.write(format);
       if (alive.current) {
         setReport(done);
       }
@@ -257,11 +311,25 @@ function ExportDialog({ job, onClose }: { job: ExportJob; onClose: () => void })
         <header className="modal-head">
           <h2 id={titleId}>{job.title}</h2>
           <p id={scopeId} className="mass-scope">
-            {job.scope}
+            {covered.scope}
           </p>
         </header>
 
         <div className="modal-body">
+          {job.choices && (
+            <fieldset className="export-formats" disabled={busy}>
+              <legend>{job.choices.label}</legend>
+              {job.choices.options.map((option, at) => (
+                <label key={at} className="export-format">
+                  <input type="radio" name="export-scope" checked={choice === at} onChange={() => setChoice(at)} />
+                  <span>
+                    <span className="export-format-name">{option.name}</span>
+                    <span className="export-format-hint">{option.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <fieldset className="export-formats" disabled={busy}>
             <legend>{text.formatLabel}</legend>
             {job.formats.map((option) => (
@@ -314,7 +382,7 @@ function ExportDialog({ job, onClose }: { job: ExportJob; onClose: () => void })
           <button
             type="button"
             className={report === null ? "primary" : undefined}
-            disabled={busy || job.total === 0}
+            disabled={busy || covered.total === 0}
             onClick={() => void run()}
           >
             {busy ? text.exporting : text.export}

@@ -33,7 +33,8 @@ The game shows a change once you press **Continue** in FM.
   on the whole team one click away; you choose which of them are buttons. A card's title lists
   its players alone in the table. You choose the cards too: hide any, change their order, or add
   low match sharpness, low cohesion, low tactical familiarity, unrest, room to grow and the
-  players out or in on loan. With no club of your own, pick one to follow.
+  players out or in on loan. **Export** writes the players of the team shown, or of all the
+  club's teams, to CSV or JSON. With no club of your own, pick one to follow.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
 - A name in a club's squad or staff opens that person's profile over it, Edit and all. Resting
@@ -205,6 +206,9 @@ game gave apart from what the app added. The app remembers it for the save.
 - Export the player, staff or club list, with its search and filters, to CSV or JSON for a
   spreadsheet or your own tools: attributes, positions, personality, contracts, club finances
   and more, with the in-game date.
+- Export your own players from **My club**: the team shown or all the club's teams, its linked B
+  team included, with the columns of the player list's export. They are picked by player, so a
+  namesake club's players never slip in.
 
 ## Care with your save
 

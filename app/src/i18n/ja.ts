@@ -2068,6 +2068,17 @@ export const ja: Strings = {
     showTitle: "ファイルをフォルダで表示します",
     close: "閉じる",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "クラブの選手を CSV または JSON ファイルに書き出します",
+      choiceLabel: "チーム",
+      allTeams: "クラブの全チーム",
+      teamScope: (count: number) =>
+        count === 0 ? "このチームには選手がいません。" : `${entityCount("player", count)}：表示中のチームの全選手（能力の高い順）。`,
+      allScope: (count: number) =>
+        count === 0 ? "クラブのチームには選手がいません。" : `${entityCount("player", count)}：クラブの全チームの選手（重複なし、能力の高い順）。`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "一覧に表示されている変更をCSVファイルに書き出します",

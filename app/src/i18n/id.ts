@@ -2056,6 +2056,21 @@ export const id: Strings = {
     showTitle: "Tampilkan berkas di foldernya",
     close: "Tutup",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Tulis pemain klub ke berkas CSV atau JSON",
+      choiceLabel: "Tim",
+      allTeams: "Semua tim klub",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Tim ini tidak punya pemain."
+          : `${entityCount("player", count)}: semua yang ada di tim yang ditampilkan, yang terbaik dulu.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Tim-tim klub ini tidak punya pemain."
+          : `${entityCount("player", count)}: semua yang ada di tim-tim klub, masing-masing sekali, yang terbaik dulu.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Tulis perubahan yang ditampilkan daftar ke file CSV",

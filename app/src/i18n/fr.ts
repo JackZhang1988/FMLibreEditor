@@ -2229,6 +2229,22 @@ export const fr: Strings = {
     showTitle: "Afficher le fichier dans son dossier",
     close: "Fermer",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Écrire les joueurs du club dans un fichier CSV ou JSON",
+      choiceLabel: "Équipes",
+      allTeams: "Toutes les équipes du club",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Cette équipe n'a aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux de l'équipe affichée, les meilleurs d'abord.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Les équipes du club n'ont aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux des équipes du club, chacun une fois, les ` +
+            "meilleurs d'abord.",
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Écrire les modifications affichées par la liste dans un fichier CSV",

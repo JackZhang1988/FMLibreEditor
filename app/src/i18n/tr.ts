@@ -2097,6 +2097,21 @@ export const tr: Strings = {
     showTitle: "Dosyayı klasöründe göster",
     close: "Kapat",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Kulübün oyuncularını CSV veya JSON dosyasına yaz",
+      choiceLabel: "Takımlar",
+      allTeams: "Kulübün tüm takımları",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Bu takımda oyuncu yok."
+          : `${entityCount("player", count)}: gösterilen takımdaki herkes, en iyiler önce.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Kulübün takımlarında oyuncu yok."
+          : `${entityCount("player", count)}: kulübün takımlarındaki herkes, her biri bir kez, en iyiler önce.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Listenin gösterdiği değişiklikleri CSV dosyasına yaz",

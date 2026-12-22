@@ -1387,7 +1387,7 @@ mod tests {
     fn csv_tells_the_club_by_uid_and_who_a_player_on_loan_belongs_to() {
         let mut unknown = saka();
         (unknown.summary.woman, unknown.summary.made_by_game, unknown.summary.club_uid) = (None, None, None);
-        for separator in [b',', b';'] {
+        for separator in *b",;" {
             let mut out = Vec::new();
             write_csv(&mut out, &header(), [lent(), saka(), unknown.clone()].into_iter(), separator).unwrap();
             let text = String::from_utf8(out).unwrap();

@@ -66,6 +66,8 @@ The game shows a change once you press **Continue** in FM.
   from the game, and a player a shirt in his club's colours with his squad number.
 - See and sort player transfer values in the **Value** column, and filter by minimum or maximum
   value in your chosen currency.
+- See wages per week, per month or per year, as in the game's own preferences: pick one under
+  **Wages** in the settings. The lists, the filters, the profiles and every edit follow it.
 
 ![The player list and a player's profile](images/players.png)
 

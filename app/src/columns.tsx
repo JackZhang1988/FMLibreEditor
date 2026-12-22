@@ -1314,7 +1314,8 @@ export const PLAYER_COLUMNS: readonly ListColumn<PlayerSummary>[] = [
       label: players.filters.wage,
       name: wageLabel,
       group: general,
-      width: 96,
+      // Room for a year's wage in won, the longest there is.
+      width: 136,
       numeric: true,
       extra: true,
       sort: "wage",

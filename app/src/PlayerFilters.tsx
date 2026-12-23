@@ -25,7 +25,7 @@ import { currencySymbol, formatAmount, formatMoney } from "./format";
 import { playerListText, POSITION_LABELS, profileText, wagePerPeriodShort, type PositionKey } from "./labels";
 import { Picker, SuggestInput, type Suggestion } from "./Suggest";
 import type { KeptLists, PlayerFilter } from "./types";
-import { wageMaxToPounds, wageMinToPounds, wageToShown } from "./wagePeriod";
+import { wageMaxToPounds, wageMinToPounds, wagePeriod, wageToShown, type WagePeriod } from "./wagePeriod";
 
 const text = playerListText.filters;
 
@@ -102,16 +102,25 @@ function valueBound(typed: string): number | undefined {
   return amount === undefined ? undefined : toPounds(amount);
 }
 
-function wageTyped(typed: string): number | undefined {
-  return whole(typed, { min: 0, max: wageToShown(MOST_POUNDS) });
+function wageTyped(typed: string, period?: WagePeriod): number | undefined {
+  return whole(typed, { min: 0, max: wageToShown(MOST_POUNDS, period) });
 }
 
-function wageBound(typed: string, edge: "min" | "max"): number | undefined {
-  const amount = wageTyped(typed);
+function wageBound(typed: string, edge: "min" | "max", period?: WagePeriod): number | undefined {
+  const amount = wageTyped(typed, period);
   if (amount === undefined) {
     return undefined;
   }
-  return edge === "min" ? wageMinToPounds(amount) : wageMaxToPounds(amount);
+  return edge === "min" ? wageMinToPounds(amount, period) : wageMaxToPounds(amount, period);
+}
+
+/**
+ * A wage bound typed when wages were shown over the period `from`, for the period they are shown over now: the weekly
+ * pounds it stood for as shown now, so that the filter keeps to the same players.
+ */
+export function convertWageBound(typed: string, edge: "min" | "max", from: WagePeriod): string {
+  const pounds = from === wagePeriod ? undefined : wageBound(typed, edge, from);
+  return pounds === undefined ? typed : String(wageToShown(pounds));
 }
 
 /** A height bound in centimetres; 0 is none, as it is where the layout does not place the height. */

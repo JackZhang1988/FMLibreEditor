@@ -8,12 +8,12 @@ import { PLAYER_ATTRIBUTES, STAFF_ATTRIBUTES } from "./AttributeFilters";
 import { isNumberText, readPersonFields, textOr, type PersonFilterFields } from "./FilterBar";
 import { intlLocale } from "./i18n";
 import { playerListText } from "./labels";
-import { NO_PLAYER_FILTERS, POSITION_ORDER, type PlayerFilterFields } from "./PlayerFilters";
+import { convertWageBound, NO_PLAYER_FILTERS, POSITION_ORDER, type PlayerFilterFields } from "./PlayerFilters";
 import { isRecord } from "./restore";
 import type { ColumnOrder } from "./SortHeader";
 import { NO_STAFF_FILTERS, readStaffFields, type StaffFilterFields } from "./StaffFilters";
 import type { PlayerColumnSort, PlayerOrder, PlayerSort, StaffColumnSort, StaffOrder, StaffSort } from "./types";
-import { convertWageAmount, isWagePeriod, wagePeriod, type WagePeriod } from "./wagePeriod";
+import { isWagePeriod, wagePeriod, type WagePeriod } from "./wagePeriod";
 
 /** The most filters a list keeps, and the longest name one has. */
 export const MAX_SAVED = 20;
@@ -112,15 +112,6 @@ function healthState(value: unknown): "only" | "excluded" | "" {
   return value === "only" || value === "excluded" ? value : "";
 }
 
-/** Converts a stored wage filter text from the period it was saved in to the active wage period. */
-function convertWageText(text: string, from: WagePeriod): string {
-  if (text === "" || from === wagePeriod) {
-    return text;
-  }
-  const amount = Number(text.trim());
-  return Number.isFinite(amount) && amount >= 0 ? String(convertWageAmount(amount, from)) : text;
-}
-
 /**
  * The fields of the player filter bar from a stored value; a field that is missing or is not what the bar holds is
  * empty. Wage bounds saved under another wage period (or before wage periods existed, taken as weekly) are converted to
@@ -138,8 +129,8 @@ export function readFields(value: unknown): PlayerFilterFields {
     maxValue: textOr(given.maxValue, none.maxValue, isNumberText),
     minHeight: textOr(given.minHeight, none.minHeight, isNumberText),
     maxHeight: textOr(given.maxHeight, none.maxHeight, isNumberText),
-    minWage: convertWageText(textOr(given.minWage, none.minWage, isNumberText), savedPeriod),
-    maxWage: convertWageText(textOr(given.maxWage, none.maxWage, isNumberText), savedPeriod),
+    minWage: convertWageBound(textOr(given.minWage, none.minWage, isNumberText), "min", savedPeriod),
+    maxWage: convertWageBound(textOr(given.maxWage, none.maxWage, isNumberText), "max", savedPeriod),
     homegrownNation: textOr(given.homegrownNation, none.homegrownNation),
     homegrownClub: textOr(given.homegrownClub, none.homegrownClub),
     hideOwnClub: typeof given.hideOwnClub === "boolean" ? given.hideOwnClub : none.hideOwnClub,

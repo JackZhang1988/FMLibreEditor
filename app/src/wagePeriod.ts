@@ -57,8 +57,9 @@ export const isWageField = (key: string): boolean => WAGE_FIELDS.has(key);
 /** A weekly wage the game keeps, in pounds, in the chosen currency and period, unrounded: for compact figures. */
 export const inWagePeriod = (poundsPerWeek: number): number => inCurrency(poundsPerWeek) * weeks;
 
-/** A weekly wage the game keeps, in pounds, as shown: in the chosen currency and period, to the whole unit. */
-export const wageToShown = (poundsPerWeek: number): number => Math.round(inCurrency(poundsPerWeek) * weeks);
+/** A weekly wage the game keeps, in pounds, as shown: in the chosen currency and in `period`, to the whole unit. */
+export const wageToShown = (poundsPerWeek: number, period: WagePeriod = wagePeriod): number =>
+  Math.round(inCurrency(poundsPerWeek) * WEEKS[period]);
 
 /**
  * The weekly pounds to write for a wage typed in the chosen currency and period: the nearest whole pound, as the game
@@ -68,47 +69,39 @@ export const wageToShown = (poundsPerWeek: number): number => Math.round(inCurre
 export const wageToPounds = (shown: number): number => toPounds(shown / weeks);
 
 /**
- * The smallest whole weekly pound whose shown wage is at least `shown`: for an inclusive minimum wage filter,
- * so no player shown below the bound matches.
+ * The smallest whole weekly pound whose wage shown over `period` is at least `shown`: for an inclusive minimum wage
+ * filter, so no player shown below the bound matches.
  */
-export function wageMinToPounds(shown: number): number {
+export function wageMinToPounds(shown: number, period: WagePeriod = wagePeriod): number {
   if (shown <= 0) {
     return 0;
   }
-  let pounds = Math.max(0, Math.floor(toPounds(shown / weeks)));
-  while (wageToShown(pounds) < shown) {
+  let pounds = Math.max(0, Math.floor(toPounds(shown / WEEKS[period])));
+  while (wageToShown(pounds, period) < shown) {
     pounds += 1;
   }
-  while (pounds > 0 && wageToShown(pounds - 1) >= shown) {
+  while (pounds > 0 && wageToShown(pounds - 1, period) >= shown) {
     pounds -= 1;
   }
   return pounds;
 }
 
 /**
- * The largest whole weekly pound whose shown wage is at most `shown`: for an inclusive maximum wage filter,
- * so no player shown above the bound matches.
+ * The largest whole weekly pound whose wage shown over `period` is at most `shown`: for an inclusive maximum wage
+ * filter, so no player shown above the bound matches.
  */
-export function wageMaxToPounds(shown: number): number {
+export function wageMaxToPounds(shown: number, period: WagePeriod = wagePeriod): number {
   if (shown <= 0) {
     return 0;
   }
-  let pounds = Math.max(0, Math.floor(toPounds(shown / weeks)));
-  while (wageToShown(pounds + 1) <= shown) {
+  let pounds = Math.max(0, Math.floor(toPounds(shown / WEEKS[period])));
+  while (wageToShown(pounds + 1, period) <= shown) {
     pounds += 1;
   }
-  while (pounds > 0 && wageToShown(pounds) > shown) {
+  while (pounds > 0 && wageToShown(pounds, period) > shown) {
     pounds -= 1;
   }
   return pounds;
-}
-
-/**
- * Converts a wage amount typed in `from` to the current wage period (in the same currency), rounded to the nearest
- * whole unit. Keeps wage filter bounds pointing at the same salary when the period changes.
- */
-export function convertWageAmount(amount: number, from: WagePeriod): number {
-  return from === wagePeriod ? amount : Math.round((amount * weeks) / WEEKS[from]);
 }
 
 /**

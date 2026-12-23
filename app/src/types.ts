@@ -87,8 +87,8 @@ export interface ConnectionInfo {
   writable: boolean;
   /** Whether the editor has a profile for this build of the game: one it was checked with. */
   knownBuild: boolean;
-  /** The Mac build exposes the UID of the open player or staff report. */
-  readsCurrentPerson?: boolean;
+  /** Whether the editor can tell whose profile is open in the game: Current profile is offered only then. */
+  readsCurrentPerson: boolean;
   /** Whether the game's layout tells women from men, players and staff alike: the lists offer that filter only then. */
   genderKnown: boolean;
   /**

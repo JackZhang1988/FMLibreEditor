@@ -5900,6 +5900,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         editable: !unknownBuild,
         writable: true,
         knownBuild: !unknownBuild,
+        readsCurrentPerson: true,
         // The fixtures know who is a woman, and whom the game made, as a layout that places those flags does.
         genderKnown: true,
         madeByGameKnown: true,
@@ -6027,6 +6028,8 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       list.splice(MOST_RECENT);
       return keptNow() as T;
     }
+    case "current_person":
+      return { kind: "player", row: players[0] } as T;
     case "players_by_uid": {
       const uids = (args?.uids ?? []) as number[];
       return uids.flatMap((uid) => players.filter((p) => p.uid === uid)) as T;

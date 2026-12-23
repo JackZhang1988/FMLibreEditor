@@ -672,16 +672,6 @@ impl Session {
         Ok(read_players(&self.process, &self.plugin, array, &self.layout, self.game_date())?)
     }
 
-    /// Looks up a player added since connecting, without rebuilding the search index.
-    /// Start at the end for recent intakes, but do not assume the array is sorted.
-    pub fn player_by_uid(&self, uid: u32) -> Result<Option<PlayerSummary>, SessionError> {
-        let array = self.arrays.players.as_ref().ok_or(SessionError::PlayersNotFound)?;
-        let (begin, count) = array.locate(&self.process, &self.plugin)?;
-        let pointers = self.process.read_bytes(begin, (count * 8) as usize)?;
-        let objects = pointers.as_chunks::<8>().0.iter().rev();
-        Ok(crate::players::player_rows(&self.process, &self.layout, self.game_date(), objects, Some(uid)).pop())
-    }
-
     /// Reads every club. Only reads memory.
     pub fn clubs(&self) -> Result<Vec<ClubSummary>, SessionError> {
         let Some(array) = self.arrays.clubs.as_ref() else {

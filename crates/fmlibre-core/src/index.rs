@@ -49,16 +49,6 @@ impl<T: Listed> SearchIndex<T> {
         self.by_uid.get(&uid).map(|&i| &self.items[i])
     }
 
-    pub fn insert_if_absent(&mut self, item: T) {
-        if let std::collections::hash_map::Entry::Vacant(entry) = self.by_uid.entry(item.uid()) {
-            entry.insert(self.items.len());
-            self.folded.push(fold(&item.names()));
-            self.sort_names.push(fold(item.display_name()));
-            self.items.push(item);
-            self.changes += 1;
-        }
-    }
-
     /// How many times an item was changed in place since the index was built: an order of its items kept from an
     /// earlier search may be wrong once this has moved on.
     pub fn changes(&self) -> u64 {

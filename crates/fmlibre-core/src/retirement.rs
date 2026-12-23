@@ -384,7 +384,7 @@ impl Session {
     }
 
     /// The id the game gives `player`, once his object is checked to still be his.
-    fn person_id(&self, player: &PlayerSummary) -> Result<u32, MoveError> {
+    pub(crate) fn person_id(&self, player: &PlayerSummary) -> Result<u32, MoveError> {
         let (p, r) = (&self.layout.player, self.layout.retirement.as_ref().ok_or(MoveError::NoRetirements)?);
         if self.process.read_u32(player.address + p.at(p.uid, player.shift))? != player.uid {
             return Err(MoveError::Moved { uid: player.uid });
@@ -394,7 +394,7 @@ impl Session {
 
     /// The id the game gives `member`, once his object is checked to still be his: kept where a player keeps his,
     /// counted from the block contracts point at.
-    fn staff_person_id(&self, member: &StaffSummary) -> Result<u32, MoveError> {
+    pub(crate) fn staff_person_id(&self, member: &StaffSummary) -> Result<u32, MoveError> {
         let (p, s) = (&self.layout.player, &self.layout.staff);
         let r = self.layout.retirement.as_ref().ok_or(MoveError::NoRetirements)?;
         if self.process.read_u32(member.address + s.at(s.uid, member.shift))? != member.uid {

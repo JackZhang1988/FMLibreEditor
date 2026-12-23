@@ -37,6 +37,7 @@ mod names;
 mod national;
 mod next_sale;
 mod object_pool;
+mod open_profile;
 mod own_memory;
 mod players;
 mod prize_money;
@@ -126,6 +127,7 @@ pub use national::{
 };
 pub use next_sale::{ClubSaleShares, NextSale, NextSaleError, OWED, OwedClubs, PAID, SaleShare};
 pub use object_pool::ObjectPool;
+pub use open_profile::{OpenProfile, open_profile, page_history};
 pub use players::{
     Nation, PLAYABLE_RATING, PlayerIndex, PlayerSummary, TieNames, fill_tie_names, is_woman, nations, read_players,
 };

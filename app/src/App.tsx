@@ -663,12 +663,7 @@ function App() {
     }
     askToLeave(() => {
       void run(appText.currentPerson + "…", async () => {
-        const person = await call<(CurrentPerson & { players?: number }) | null>("current_person");
-        if (person?.players !== undefined && person.players !== connection?.players) {
-          const players = person.players;
-          setConnection((c) => c && { ...c, players });
-          setDataVersion((v) => v + 1);
-        }
+        const person = await call<CurrentPerson | null>("current_person");
         if (!person) {
           setError(appText.noCurrentPerson);
         } else if (!modalOpen()) {

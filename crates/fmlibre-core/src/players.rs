@@ -171,20 +171,10 @@ pub fn read_players(
     layout: &Layout,
     today: Option<FmDate>,
 ) -> fmlibre_mem::Result<Vec<PlayerSummary>> {
-    let (begin, count) = array.locate(process, module)?;
-    let pointers = process.read_bytes(begin, (count * 8) as usize)?;
-    Ok(player_rows(process, layout, today, pointers.as_chunks::<8>().0.iter(), None))
-}
-
-pub(crate) fn player_rows<'a>(
-    process: &Process,
-    layout: &Layout,
-    today: Option<FmDate>,
-    objects: impl ExactSizeIterator<Item = &'a [u8; 8]>,
-    wanted: Option<u32>,
-) -> Vec<PlayerSummary> {
     let p = &layout.player;
     let c = &layout.contract;
+    let (begin, count) = array.locate(process, module)?;
+    let pointers = process.read_bytes(begin, (count * 8) as usize)?;
     let plain_len = p.end() as usize;
     let mut buf = Vec::with_capacity(plain_len + p.max_shift() as usize);
     let mut contract_buf = vec![0u8; c.end() as usize];
@@ -200,8 +190,8 @@ pub(crate) fn player_rows<'a>(
     let mut nations = Memo::default();
     let mut nation_uids: HashMap<u64, Option<u32>> = HashMap::new();
 
-    let mut players = Vec::with_capacity(if wanted.is_some() { 1 } else { objects.len() });
-    for chunk in objects {
+    let mut players = Vec::with_capacity(count as usize);
+    for chunk in pointers.as_chunks::<8>().0 {
         let object = u64::from_le_bytes(*chunk);
         if !is_user_pointer(object) {
             continue;
@@ -225,9 +215,6 @@ pub(crate) fn player_rows<'a>(
         let u64_at = |offset: u64| u64::from_le_bytes(buf[at(offset)..at(offset) + 8].try_into().expect("8 bytes"));
 
         let uid = u32_at(p.uid);
-        if wanted.is_some_and(|target| target != uid) {
-            continue;
-        }
         let full_name = read_fm_string(process, u64_at(p.full_name));
         let mut name_part = |offset| names.get(u64_at(offset), |entry| read_name_entry(process, entry));
         let (common, first, last) = (name_part(p.common_name), name_part(p.first_name), name_part(p.last_name));
@@ -291,11 +278,8 @@ pub(crate) fn player_rows<'a>(
             address: object,
             shift,
         });
-        if wanted.is_some() {
-            break;
-        }
     }
-    players
+    Ok(players)
 }
 
 /// A nation as the editor offers it for a person's nation field.
@@ -453,17 +437,6 @@ mod tests {
             address,
             ..PlayerSummary::test(uid, "A")
         }
-    }
-
-    #[test]
-    fn a_new_player_is_searchable_without_replacing_an_existing_row() {
-        let mut players = PlayerIndex::new(vec![PlayerSummary::test(7, "First")]);
-        players.insert_if_absent(PlayerSummary::test(8, "Kelechi"));
-        players.insert_if_absent(PlayerSummary::test(7, "Duplicate"));
-        assert_eq!(players.search("kelechi")[0].uid, 8);
-        assert_eq!(players.get(7).unwrap().name, "First");
-        assert_eq!(players.len(), 2);
-        assert_eq!(players.changes(), 1);
     }
 
     #[test]

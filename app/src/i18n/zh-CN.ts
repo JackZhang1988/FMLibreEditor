@@ -225,7 +225,6 @@ const errors: ErrorTexts = {
   "app.internal": () => "应用发生了意外错误。",
   "app.noChange": (p) => `改动 ${p.id} 不存在。`,
   "app.notConnected": () => "尚未连接到游戏。",
-  "app.reportHistory": () => "无法读取 FM27 的页面记录。请重新打开球员资料页后重试。",
   "app.notFound": (p) => `列表中没有 ID 为 ${p.uid} 的${recordNoun(p.entity)}；${reload}。`,
 
   // Connecting to the game, and its memory

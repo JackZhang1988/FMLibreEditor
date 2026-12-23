@@ -2360,6 +2360,21 @@ export const ptPT: Strings = {
     showTitle: "Mostra o ficheiro na pasta dele",
     close: "Fechar",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Grava os jogadores do clube num ficheiro CSV ou JSON",
+      choiceLabel: "Equipas",
+      allTeams: "Todas as equipas do clube",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Esta equipa não tem jogadores."
+          : `${entityCount.player(count)}: todos os da equipa mostrada, os melhores primeiro.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "As equipas do clube não têm jogadores."
+          : `${entityCount.player(count)}: todos os das equipas do clube, cada um uma vez, os melhores primeiro.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Grava as alterações mostradas na lista num ficheiro CSV",

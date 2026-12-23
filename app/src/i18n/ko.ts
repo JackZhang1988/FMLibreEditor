@@ -2096,6 +2096,17 @@ export const ko: Strings = {
     showTitle: "파일이 있는 폴더에서 파일을 표시합니다",
     close: "닫기",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "구단의 선수를 CSV 또는 JSON 파일로 저장합니다",
+      choiceLabel: "팀",
+      allTeams: "구단의 모든 팀",
+      teamScope: (count: number) =>
+        count === 0 ? "이 팀에는 선수가 없습니다." : `${entityCount("player", count)}: 표시 중인 팀의 모든 선수를 능력이 높은 순으로 내보냅니다.`,
+      allScope: (count: number) =>
+        count === 0 ? "구단의 팀에는 선수가 없습니다." : `${entityCount("player", count)}: 구단 모든 팀의 선수를 중복 없이 능력이 높은 순으로 내보냅니다.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "목록에 표시된 변경 사항을 CSV 파일로 저장합니다",

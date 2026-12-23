@@ -2118,6 +2118,21 @@ export const ru: Strings = {
     showTitle: "Показать файл в его папке",
     close: "Закрыть",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Записать игроков клуба в файл CSV или JSON",
+      choiceLabel: "Команды",
+      allTeams: "Все команды клуба",
+      teamScope: (count: number) =>
+        count === 0
+          ? "В этой команде нет игроков."
+          : `${entityCount("player", count)}: все из показанной команды, лучшие первыми.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "В командах клуба нет игроков."
+          : `${entityCount("player", count)}: все из команд клуба, каждый один раз, лучшие первыми.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Записать изменения, показанные в списке, в файл CSV",

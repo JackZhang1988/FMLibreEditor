@@ -2438,6 +2438,21 @@ export const en = {
     showTitle: "Show the file in its folder",
     close: "Close",
 
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Write the club's players to a CSV or JSON file",
+      choiceLabel: "Teams",
+      allTeams: "All of the club's teams",
+      teamScope: (count: number) =>
+        count === 0
+          ? "This team lists no players."
+          : `${entityCount.player(count)}: everyone the team shown lists, best first.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "The club's teams list no players."
+          : `${entityCount.player(count)}: everyone the club's teams list, each once, best first.`,
+    },
+
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
       buttonTitle: "Write the changes the list shows to a CSV file",

@@ -739,7 +739,8 @@ enum Command {
     },
     /// What a scout would tell the human manager's club: with --position, the players to sign there (for the roles
     /// given, or the best role of the position for each player); with --squad, the squad line by line and the players
-    /// to let go; with --tactics, the tactics the manager plays. Only reads memory.
+    /// to let go; with --tactics, the tactics the manager plays; with --eleven, the best eleven for the tactic the first
+    /// team plays, as read through the tactics manager. Only reads memory.
     Scout {
         /// The club (the human manager's when none).
         #[arg(long)]
@@ -771,6 +772,11 @@ enum Command {
         /// Show the tactics the manager plays (a pass over the game's memory).
         #[arg(long)]
         tactics: bool,
+        /// Show the best eleven for the tactic the first team plays, read through the game's tactics manager: its
+        /// places, the first and second choice of each, and who was left out as injured or banned. With --tactics,
+        /// say too whether its places equal those of the first tactic found the other way.
+        #[arg(long)]
+        eleven: bool,
     },
     /// Show a club's teams: their kind, captains and players with their live values.
     Teams {
@@ -1677,7 +1683,20 @@ fn run(cli: Cli) -> Result<()> {
         Command::Swap { uid, other, restore } => {
             swap_players(&connect(process, ArraySource::ProfileFirst)?, uid, other, restore)
         }
-        Command::Scout { club, position, ip, oop, purpose, max_age, min_probability, order, limit, squad, tactics } => {
+        Command::Scout {
+            club,
+            position,
+            ip,
+            oop,
+            purpose,
+            max_age,
+            min_probability,
+            order,
+            limit,
+            squad,
+            tactics,
+            eleven,
+        } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
             let order = match order.as_str() {
                 "fit" => ScoutOrder::Fit,
@@ -1702,7 +1721,7 @@ fn run(cli: Cli) -> Result<()> {
                 limit: Some(limit),
                 ..ScoutRequest::default()
             });
-            scout(&session, club, request, squad, tactics)
+            scout(&session, club, request, squad, tactics, eleven)
         }
         Command::Teams { club } => teams(&connect(process, ArraySource::ProfileFirst)?, club),
         Command::SaveFile => save_file(&connect(process, ArraySource::ProfileFirst)?),
@@ -7330,6 +7349,7 @@ fn scout(
     request: Option<ScoutRequest>,
     squad: bool,
     tactics: bool,
+    eleven: bool,
 ) -> Result<()> {
     let players = PlayerIndex::new(session.players()?);
     let clubs = ClubIndex::new(session.clubs()?);
@@ -7348,10 +7368,12 @@ fn scout(
         buyer.wage_room()
     );
 
+    let mut first_tactic = None;
     if tactics {
         let started = Instant::now();
         let tactics = session.club_tactics(club, &players)?;
         println!("\n{} tactic(s) in {:.1} s", tactics.len(), started.elapsed().as_secs_f64());
+        first_tactic = tactics.first().cloned();
         for (i, tactic) in tactics.iter().enumerate() {
             println!("tactic {i} (style {}, {} copies)", tactic.style.as_deref().unwrap_or("?"), tactic.copies);
             for s in &tactic.slots {
@@ -7366,6 +7388,10 @@ fn scout(
                 );
             }
         }
+    }
+
+    if eleven {
+        best_eleven(session, club, &players, first_tactic.as_ref())?;
     }
 
     if squad {
@@ -7424,7 +7450,7 @@ fn scout(
         return Ok(());
     };
     let started = Instant::now();
-    let scouted = session.scout(&request, &buyer, &players, &clubs, &human)?;
+    let scouted = session.scout(&request, &buyer, &players, &clubs, &human, None)?;
     println!(
         "\n{} ({} / {}, {:?}): {} of {} players can play there, in {:.2} s",
         request.position,
@@ -7467,6 +7493,83 @@ fn scout(
             reasons.join(" "),
             s.owner_club.as_deref().map_or_else(String::new, |owner| format!("  (contract with {owner})"))
         );
+    }
+    Ok(())
+}
+
+/// The best eleven of `club`'s first team for the tactic read through the game's tactics manager: the places (index,
+/// role keys or masks, positions), the first and second choice of each with their fits, the total and who was left
+/// out. With `tactic`, the first tactic `club_tactics` found, whether the two ways of reading the places agree.
+fn best_eleven(
+    session: &Session,
+    club: &fmlibre_core::ClubSummary,
+    players: &PlayerIndex,
+    tactic: Option<&fmlibre_core::ClubTactic>,
+) -> Result<()> {
+    let started = Instant::now();
+    let Some(slots) = session.team_slots(club, 0)? else {
+        println!("\nbest eleven: no tactic of the first team can be read through the tactics manager");
+        return Ok(());
+    };
+    let squad = session.eleven_squad(club, 0, players, false)?;
+    let eleven = fmlibre_core::best_eleven(&slots, &squad.squad);
+    println!(
+        "\nbest eleven (tactics manager): {} places, {} players, in {:.2} s",
+        slots.len(),
+        squad.squad.len(),
+        started.elapsed().as_secs_f64()
+    );
+    let pick = |pick: &Option<fmlibre_core::ElevenPick>| {
+        pick.as_ref().map_or_else(
+            || "nobody".to_owned(),
+            |p| {
+                let phase = |fit: Option<f32>| fit.map_or_else(|| "-".to_owned(), |fit| format!("{fit:.1}"));
+                format!("{} {:.1} ({} / {})", clip(&p.name, 22), p.fit, phase(p.fit_in), phase(p.fit_out))
+            },
+        )
+    };
+    for place in &eleven.places {
+        let s = &place.place;
+        println!(
+            "  place {:>2}  {:<5} {:<5} {:<4} {:<4}  1st {:<40}  2nd {}",
+            s.index,
+            s.in_possession.unwrap_or(&s.in_possession_mask),
+            s.out_of_possession.unwrap_or(&s.out_of_possession_mask),
+            s.position.unwrap_or("?"),
+            s.position_without.unwrap_or("-"),
+            pick(&place.first),
+            pick(&place.second)
+        );
+    }
+    println!("total fit {:.1}", eleven.total);
+    let left: Vec<String> = squad
+        .left_out
+        .iter()
+        .map(|p| {
+            let why = [p.injured.then_some("injured"), p.banned.then_some("banned")];
+            format!("{} ({})", p.name, why.into_iter().flatten().collect::<Vec<_>>().join(", "))
+        })
+        .collect();
+    println!("left out: {}", if left.is_empty() { "nobody".to_owned() } else { left.join(", ") });
+    if let Some(tactic) = tactic {
+        let differ: Vec<usize> = slots
+            .iter()
+            .zip(&tactic.slots)
+            .filter(|(a, b)| {
+                (&a.in_possession_mask, &a.out_of_possession_mask, a.position, a.position_without)
+                    != (&b.in_possession_mask, &b.out_of_possession_mask, b.position, b.position_without)
+            })
+            .map(|(a, _)| a.index)
+            .collect();
+        if differ.is_empty() && slots.len() == tactic.slots.len() {
+            println!("the places equal those of tactic 0: the two ways of reading agree");
+        } else {
+            println!(
+                "the places differ from those of tactic 0 at {differ:?} ({} / {} places)",
+                slots.len(),
+                tactic.slots.len()
+            );
+        }
     }
     Ok(())
 }
@@ -7807,17 +7910,19 @@ fn clubs(session: &Session, text: Option<&str>, limit: usize, export: Option<(&P
         hits.len().min(limit),
         hits.len()
     );
+    println!("Colours: {} of {} clubs have them.", index.iter().filter(|c| c.colours.is_some()).count(), index.len());
     println!();
-    println!("{:>10}  {:<32}  {:<20}  {:>5}  {:>7}", "UID", "Name", "Short name", "Rep", "Founded");
+    println!("{:>10}  {:<32}  {:<20}  {:>5}  {:>7}  Colours", "UID", "Name", "Short name", "Rep", "Founded");
     for c in hits.iter().take(limit) {
         let name = if c.women { format!("{} (women)", c.name) } else { c.name.clone() };
         println!(
-            "{:>10}  {:<32}  {:<20}  {:>5}  {:>7}",
+            "{:>10}  {:<32}  {:<20}  {:>5}  {:>7}  {}",
             c.uid,
             clip(&name, 32),
             clip(c.short_name.as_deref().unwrap_or("-"), 20),
             c.reputation.map_or_else(String::new, |r| r.to_string()),
-            c.founded.map_or_else(String::new, |y| y.to_string())
+            c.founded.map_or_else(String::new, |y| y.to_string()),
+            c.colours.map_or_else(String::new, |c| format!("#{:06x} on #{:06x}", c.foreground, c.background))
         );
     }
     Ok(())
@@ -7856,6 +7961,11 @@ fn national_details(
         println!("{name} ({}):", team.uid);
         println!("  founded     {}", details.founded.map_or_else(|| "none".to_owned(), |year| year.to_string()));
         println!("  continent   {}", details.continent.as_deref().unwrap_or("none"));
+        println!(
+            "  colours     {}",
+            team.colours
+                .map_or_else(|| "none".to_owned(), |c| format!("#{:06x} on #{:06x}", c.foreground, c.background))
+        );
         println!(
             "  ranking     {}",
             details.ranking.map_or_else(|| "none".to_owned(), |r| format!("{} with {:.2} points", r.rank, r.points))
@@ -7914,6 +8024,7 @@ fn national_teams(session: &Session, text: Option<&str>, limit: usize, report: N
         hits.len().min(limit),
         hits.len()
     );
+    println!("Colours: {} of {} have them.", index.iter().filter(|team| team.colours.is_some()).count(), index.len());
     println!();
     println!("{:>12}  {:<32}  {:<5}  {:>5}  {:>7}", "UID", "Nation", "Code", "Rep", "Players");
     for team in hits.iter().take(limit) {
@@ -8051,6 +8162,10 @@ fn club(session: &Session, uid: u32) -> Result<()> {
             s.expansion
         ),
         None => println!("  stadium        not found"),
+    }
+    match &d.summary.colours {
+        Some(c) => println!("  colours        #{:06x} on #{:06x}", c.foreground, c.background),
+        None => println!("  colours        -"),
     }
     match &d.attendance {
         Some(a) => println!("  attendance     {} (least {}, most {})", a.average, a.minimum, a.maximum),

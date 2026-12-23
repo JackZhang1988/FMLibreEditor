@@ -120,9 +120,9 @@ const errors: ErrorTexts = {
   "team.nobodyInjured": () => "Ninguém nesta equipa está lesionado.",
   "development.targetDate": () => "Escolha uma data depois da data do jogo.",
   "development.targetLow": (p) =>
-    p.ability ? `Já tem ${p.ability} de capacidade atual: escolha mais.` : "Já tem essa capacidade atual.",
+    p.ability ? `Já tem ${p.ability} de capacidade atual: escolha um valor mais alto.` : "Já tem essa capacidade atual.",
   "development.targetHigh": (p) =>
-    p.potential ? `Isso ultrapassa o potencial dele, ${p.potential}.` : "Isso ultrapassa o potencial dele.",
+    p.potential ? `Isso ultrapassa o potencial dele (${p.potential}).` : "Isso ultrapassa o potencial dele.",
   "development.targetFast": () => "Seria preciso mais de +20 por mês: escolha uma data mais distante ou um objetivo mais baixo.",
   "team.noCohesion": () =>
     "O editor não consegue ler o coesão desta equipa: esta versão do jogo ainda não foi verificada para isso, ou nenhum jogador tem registo no clube.",
@@ -136,9 +136,9 @@ const errors: ErrorTexts = {
   "boost.noFixtures": () =>
     "O editor não consegue ler o calendário nesta versão do jogo, por isso não sabe quando é dia de jogo.",
   "template.name": () => "Dê um nome ao modelo.",
-  "template.empty": () => "Nenhuma das alterações escolhidas é um valor que um modelo possa guardar.",
-  "template.mixed": () => "Um modelo guarda valores de um só tipo. Escolha só alterações de jogadores, de funcionários ou de clubes.",
-  "template.full": () => "Não há espaço para outro modelo. Elimine um primeiro.",
+  "template.empty": () => "Nenhuma das alterações selecionadas é um valor que um modelo possa guardar.",
+  "template.mixed": () => "Um modelo guarda valores de um só tipo. Selecione só alterações de jogadores, de funcionários ou de clubes.",
+  "template.full": () => "Não há espaço para outro modelo. Apague um primeiro.",
   "team.noTactics": () =>
     "O editor não consegue ler o grau de familiaridade desta equipa com a tática: esta versão do jogo ainda não foi verificada para isso, ou a equipa não joga com uma tática escolhida por si.",
   "edit.unknownField": (p) => `Não existe um campo editável “${p.field}” aqui.`,
@@ -203,6 +203,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "Não treina nenhum clube neste jogo gravado, por isso não há para quem observar jogadores.",
   "scout.noTactic": (p) => `Não foi possível ler a tática de ${p.club} no jogo.`,
   "scout.notPlaced": () => "O jogador não está numa posição da tática.",
+  "scouting.noTactic": () => "O jogo não tem tática para esta equipa.",
   "scout.unknownRole": (p) => `O editor não conhece a função ${p.role}.`,
   "setup.steamRunning": () =>
     "A Steam está aberta, por isso as opções de arranque do FM27 foram mantidas; a ponte em si está instalada. Feche a Steam e " +
@@ -1021,7 +1022,7 @@ export const ptPT: Strings = {
       minHeight: "Altura mínima",
       maxHeight: "Altura máxima",
       wage: "Salário",
-      homegrownNation: "Nação de formação",
+      homegrownNation: "País de formação",
       homegrownClub: "Clube de formação",
       hideOwnClub: "Ocultar o meu clube",
       strongFoot: "Pé forte",
@@ -1035,8 +1036,8 @@ export const ptPT: Strings = {
       notBannedOnly: "Apenas não suspensos",
       traits: "Traços",
       traitsTitle: "Movimentos preferidos: jogadores com pelo menos um dos selecionados",
-      traitsPick: "Movimento",
-      traitsAdd: "Adicionar movimento",
+      traitsPick: "Traço",
+      traitsAdd: "Adicionar traço",
       traitsRemove: (name: string) => (name ? `Remover ${name}` : "Remover esta linha"),
       /** The hint in an empty ability input: what it accepts. */
       nation: "País",
@@ -1918,6 +1919,7 @@ export const ptPT: Strings = {
         "só funciona enquanto a app está aberta e ligada; feche-a e o jogo volta a alterar esses valores. A app memoriza " +
         "o que está congelado neste jogo gravado e congela de novo na próxima vez que se ligar a ele.",
     },
+    moreInfo: "Mais informações",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2270,10 +2272,10 @@ export const ptPT: Strings = {
     },
     addNote: "Adicionar nota",
     editNote: "Editar a nota",
-    pickAll: "Escolher todas as alterações mostradas",
-    pickChange: "Escolher esta alteração",
-    picked: (count: number) => (count === 1 ? "1 escolhida" : `${format(count)} escolhidas`),
-    undoPicked: "Desfazer escolhidas",
+    pickAll: "Selecionar todas as alterações mostradas",
+    pickChange: "Selecionar esta alteração",
+    picked: (count: number) => (count === 1 ? "1 selecionada" : `${format(count)} selecionadas`),
+    undoPicked: "Desfazer selecionadas",
     clearPicked: "Limpar",
     redo: "Refazer",
     redoTitle: "Volta a escrever o valor, como uma nova alteração.",
@@ -2554,6 +2556,8 @@ export const ptPT: Strings = {
     hint: "O melhor valor de cada linha fica destacado: o mais alto, ou o mais baixo onde menor é melhor.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Adicione pelo menos dois jogadores para compará-los.",
+    pick: "Escolha com quem comparar",
+    pickHint: (max) => `Procure um jogador e escolha-o. Até ${max} jogadores são comparados lado a lado.`,
     loading: "A carregar os jogadores…",
     tableLabel: "Valores dos jogadores comparados",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -3375,6 +3379,7 @@ export const ptPT: Strings = {
       probability: "probabilidade",
       fee: "valor",
       similarity: "semelhança",
+      gain: "ganho",
     },
     backToScoutOrder: "Voltar à ordem do olheiro",
     showMore: (count: number) => `Mostrar mais ${format(count)}`,
@@ -3393,11 +3398,14 @@ export const ptPT: Strings = {
       wage: "Salário",
       note: "Nota do olheiro",
       money: "Valor",
+      gain: "Ganho",
       value: "Valor de mercado",
     },
     probabilityInfo:
       "Qual é a hipótese de o jogador chegar ao seu clube — uma estimativa a partir do valor, do contrato, do clube e da reputação dele.",
     probabilityInfoLabel: "O que é a probabilidade?",
+    /** The hover of the Gain column. */
+    gainTitle: "Quantos pontos o encaixe total do melhor onze subiria com ele",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `Com a bola: ${inPossession}`,
@@ -3436,7 +3444,14 @@ export const ptPT: Strings = {
       },
       attention: "Merece atenção:",
       allFine: "Todas as linhas parecem equilibradas.",
-      views: { label: "Mostrar o plantel como", pitch: "Campo", table: "Tabela" },
+      views: { label: "Mostrar o plantel como", pitch: "Campo", table: "Tabela", eleven: "Melhor onze" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "ninguém",
+        total: (n: string) => `Encaixe total ${n}`,
+        leftOut: (names: string) => `De fora: ${names}`,
+        withUnavailable: "Contar também lesionados e suspensos",
+      },
       pitchLabel: "O plantel no campo, linha por linha",
       coverCount: (count: number) => `${format(count)} podem cobrir`,
       adviceFor: (position: string) => `Conselho de contratação para ${position}`,
@@ -3832,17 +3847,26 @@ export const ptPT: Strings = {
       bannedHint: "Jogadores com uma suspensão",
       lowMoraleHint: (below: string) => `Jogadores com moral abaixo de ${below}`,
       tiredHint: (below: string) => `Jogadores com energia abaixo de ${below}`,
-      unrestHint: "Jogadores com quem alguns companheiros estão insatisfeitos",
       contractsHint: (months: number) => `Jogadores cujos contratos terminam nos próximos ${months} meses`,
       development: "Evolução",
-      weakest: "Posições mais fracas",
-      latest: "Últimas alterações",
       developmentHint: "Capacidade atual comparada com a de há um mês, pelos registos semanais da aplicação",
-      weakestHint: "As três linhas da equipa principal com menos capacidade",
-      latestHint: "O que o editor escreveu por último para esta equipa",
       more: (count: number) => `e mais ${format(count)}`,
       listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 jogador" : `${format(count)} jogadores`}`,
       showAll: "Mostrar todos",
+      lowSharpness: "Ritmo baixo",
+      lowCohesion: "Coesão baixa",
+      lowTactics: "Familiaridade baixa",
+      growth: "Margem de evolução",
+      lowSharpnessHint: (below: string) => `Jogadores com ritmo de jogo abaixo de ${below}`,
+      lowCohesionHint: (below: string) => `Jogadores com coesão com o clube abaixo de ${below}`,
+      lowTacticsHint: (below: string) => `Jogadores com familiaridade tática abaixo de ${below}`,
+      unrestHint: "Jogadores com quem alguns companheiros estão insatisfeitos",
+      growthHint: (points: number) => `Jogadores cujo potencial supera a capacidade atual em pelo menos ${points}`,
+      none: "Ninguém",
+      choose: "Escolher painéis",
+      chooseNote: "Um painel marcado é mostrado; as setas mudam a ordem.",
+      moveUp: (card: string) => `Mover ${card} para cima`,
+      moveDown: (card: string) => `Mover ${card} para baixo`,
     },
   },
 
@@ -3892,14 +3916,14 @@ export const ptPT: Strings = {
     undoTitle: "Grava de volta no jogo tudo o que esta receita alterou",
     templates: "Modelos",
     template: "Modelo",
-    templateValues: (count: number) => (count === 1 ? "1 valor" : `${count} valores`),
+    templateValues: (count: number) => (count === 1 ? "1 valor" : `${format(count)} valores`),
     templateNow: "Agora",
     templateAfter: "Depois",
-    templateTable: "Valores que o modelo gravaria",
-    templateNothing: "Nada a gravar: os valores já são os mesmos.",
-    deleteTemplate: "Eliminar modelo",
+    templateTable: "Valores que o modelo escreveria",
+    templateNothing: "Nada a escrever: os valores já são os mesmos.",
+    deleteTemplate: "Apagar modelo",
     cancel: "Cancelar",
-    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor gravado" : `${written} valores gravados`}, ${refused} recusado${refused === 1 ? "" : "s"}`,
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor escrito" : `${format(written)} valores escritos`}, ${format(refused)} recusado${refused === 1 ? "" : "s"}`,
   },
 
   /**
@@ -3941,10 +3965,10 @@ export const ptPT: Strings = {
     normal: "Normal",
     perMonth: (amount: string) => `+${amount} por mês`,
     mixed: "Misto",
-    title: "A CA que ganha no mínimo todos os meses, até à POT, com a app aberta",
+    title: "A CA mínima que ganha por mês, até à POT, com a app aberta",
     info: {
       label: "Como funciona a velocidade de evolução?",
-      note: "Ganha pelo menos esta capacidade atual por mês; o que o jogo dá conta para isso. Para no potencial dele.",
+      note: "Ganha pelo menos esta capacidade atual por mês; o que o jogo dá conta para isso. Não passa do potencial dele.",
     },
     set: (count: number, amount: string) => `Evolução +${amount} por mês para ${playerCount(count)}`,
     normalAgain: (count: number) => `Evolução normal para ${playerCount(count)}`,
@@ -3956,7 +3980,7 @@ export const ptPT: Strings = {
       ability: "Capacidade atual a atingir",
       date: "Data para a atingir",
       set: "Definir",
-      title: "Define a velocidade que o leva a esta capacidade atual nesta data",
+      title: "Define a velocidade que o leva a esta capacidade atual até esta data",
     },
   },
 
@@ -3992,7 +4016,7 @@ export const ptPT: Strings = {
       press: "Prima as novas teclas",
       reset: "Repor",
       resetAll: "Repor tudo",
-      taken: (keys, action) => `${keys} já é usado por ${action}`,
+      taken: (keys, action) => `${keys} já está atribuído a ${action}`,
       reserved: (keys) => `${keys} é um atalho do sistema`,
     },
   },
@@ -4012,6 +4036,50 @@ export const ptPT: Strings = {
     link: "Novidades",
     command: "Novidades desta versão",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "A atualização de 15 de dezembro é reconhecida no Game Pass, no Steam e no Mac, e tudo funciona nela como antes.",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "Mais rápido e sem bloqueios.",
+          text: "A janela já não para enquanto o editor lê o jogo: a paragem mais longa passou de 3,5 segundos para um cinquentésimo de segundo. Uma pesquisa responde em cerca de 60 ms em vez de 220, um perfil abre em 60 em vez de 170, e a aplicação carrega cerca de um sétimo do que carregava ao arrancar.",
+        },
+        {
+          title: "Tabelas.",
+          text: "As listas mostram todas as linhas, e não só as primeiras centenas. Mova, redimensione, oculte e adicione colunas, ordene por várias e guarde esquemas com um nome. Selecione várias linhas, clique com o botão direito numa linha para abrir o menu dela e faça duplo clique numa célula para editar o valor ali mesmo.",
+        },
+        {
+          title: "Perfis.",
+          text: "Um perfil fica em separadores sob um cabeçalho que se mantém no lugar e pode ocupar a janela inteira. Mantenha vários abertos como separadores, fixe-os, recue e avance ou ponha dois lado a lado. Pouse o ponteiro num nome para ver um perfil pequeno e marque os seus favoritos com uma estrela.",
+        },
+        {
+          title: "Carreiras separadas.",
+          text: "O que congela, as velocidades de evolução, o histórico de alterações e os registos semanais passam a acompanhar o ficheiro do jogo gravado, por isso uma cópia de uma carreira gravada com outro nome começa com os seus próprios.",
+        },
+        {
+          title: "Velocidade de evolução.",
+          text: "+1, +2, +3 ou +5 de capacidade atual por mês, ou uma capacidade-alvo até uma data, em vez de ×2 a ×10: o que o jogo dá conta para isso, por isso um mês traz o que a velocidade indica.",
+        },
+        {
+          title: "Alterações.",
+          text: "Logo depois de uma gravação, um aviso oferece Desfazer. No ecrã Alterações, dê uma nota a uma alteração, desfaça várias de uma vez, escreva de novo uma que foi desfeita, coloque marcas no histórico e guarde valores como modelo para os escrever noutra pessoa.",
+        },
+        {
+          title: "O meu clube e Observação.",
+          text: "O meu clube mostra o próximo jogo, as médias da equipa e quem evoluiu ultimamente, e é você quem escolhe que ações da equipa são botões. A Observação tem o Melhor onze para a tática que usa e o que uma contratação lhe acrescentaria; o separador Tática de um jogador lista o encaixe dele em cada função.",
+        },
+        {
+          title: "Mais novidades.",
+          text: "Definições de Aspeto (escala, altura das linhas, cores dos atributos, uma cor de destaque do seu clube, mais três temas), atalhos de teclado que pode alterar, mais filtros de jogadores e as ações da equipa e os congelamentos para uma seleção.",
+        },
+        {
+          title: "Correções.",
+          text: "Um jogador de uma equipa B já não é confundido com um jogador emprestado: a transferência dele pode ser agendada para o dia seguinte.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",
@@ -4230,17 +4298,17 @@ export const ptPT: Strings = {
     title: "Carreira",
     name: "Nome",
     save: "Guardar",
-    noFile: "A app não sabe o ficheiro deste jogo gravado, por isso não distingue a carreira de uma cópia dela.",
+    noFile: "A app não consegue identificar o ficheiro deste jogo gravado, por isso não distingue a carreira de uma cópia dela.",
     testSave: "Jogo gravado de teste",
     testNote: "Um jogo gravado para experimentar coisas. Marcado na linha de estado.",
     frozen: (count) => `Congelados: ${format(count)}`,
     development: (count) => `Velocidades de evolução: ${format(count)}`,
     unfreezeAll: "Descongelar tudo",
-    allToNormal: "Tudo no normal",
+    allToNormal: "Tudo ao normal",
     unfrozen: (count) => `${format(count)} descongelados`,
     normalAgain: (count) => `${format(count)} de volta ao ritmo do jogo`,
     close: "Fechar",
-    allSpeedsNormal: "Todas as velocidades no normal",
+    allSpeedsNormal: "Todas as velocidades ao normal",
   },
 
   tableColumns: {
@@ -4257,7 +4325,7 @@ export const ptPT: Strings = {
     layoutPlaceholder: "Nome do esquema",
     deleteLayout: "Apagar esquema",
     replaceLayout: (name: string) => `Já existe um esquema chamado “${name}”. Substituir?`,
-    layoutsFull: (max: number) => `É possível guardar até ${max} esquemas. Apague um antes, ou substitua um pelo nome.`,
+    layoutsFull: (max: number) => `É possível guardar até ${max} esquemas. Apague um primeiro, ou substitua um pelo nome.`,
     ready: {
       wonderkids: "Procura de prodígios",
       contracts: "Controlo de contratos",
@@ -4295,8 +4363,10 @@ export const ptPT: Strings = {
     bandColour: (from: number, to: number) => `Cor de ${from}–${to}`,
     limit: (band: number) => `Valor mais alto do escalão ${band}`,
     reset: "Repor",
-    clubAccent: "Destaque do meu clube",
+    clubAccent: "Cor de destaque do meu clube",
     clubAccentNote: "Usa a cor do emblema do seu clube.",
+    clubTheme: "Tema dinâmico do clube",
+    clubThemeNote: "Mostra as cores do clube no seu perfil e nos dos seus jogadores.",
     close: "Fechar",
   },
 

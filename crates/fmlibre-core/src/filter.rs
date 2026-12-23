@@ -706,6 +706,7 @@ mod tests {
             league: league.map(|uid| format!("League {uid}")),
             league_uid: league,
             league_nation: None,
+            colours: None,
             address: 0,
         }
     }

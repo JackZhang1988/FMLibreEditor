@@ -1,11 +1,12 @@
 // The Scouting tab's extras: the lists of opportunities (the cards count what the core counts, every player of a list
 // is on it for its reason), players like one (from "Find a replacement"), the comparison with the club's best player
 // at the position, the scout report saved as a picture in the exports folder, the squad on a pitch, and the youth
-// intakes of the club and of another one. Writes nothing to the game.
+// intakes of the club and of another one, and the best XI for the first team's tactic with what a signing would add to
+// it. Writes nothing to the game.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sleep, VIS } from "../lib/app.mjs";
-import { humanClubs } from "../lib/witness.mjs";
+import { clubPlayers, humanClubs } from "../lib/witness.mjs";
 
 export const name = "scouting";
 export const writes = false;
@@ -26,7 +27,7 @@ const SUBTAB = (id) => `document.querySelector('.scout-subtabs [data-tab="${id}"
 /** Days from one in-game date to another, by the calendar. */
 const days = (from, to) => (Date.UTC(to.year, to.month - 1, to.day) - Date.UTC(from.year, from.month - 1, from.day)) / 864e5;
 
-export async function run({ app, report, connection }) {
+export async function run({ app, report, connection, probe }) {
   if ((await humanClubs(app)).length === 0) {
     report.skip("the Scouting tab", "the user manages no club in this save");
     return;
@@ -191,10 +192,95 @@ export async function run({ app, report, connection }) {
   await app.click(`document.querySelector('.scout-depth-head [data-view="table"]')`, "Table");
   report.check("the table is a click away", await app.js(`!!document.querySelector(".scout-depth-table")`));
 
+  await bestEleven(app, report, probe);
+
   await youthIntakes(app, report);
 
   const log = await app.must("change_log");
   report.check("nothing was written", log.length === 0, `${log.length} changes`);
+}
+
+/** One decimal, as the core rounds a fit. */
+const tenth = (value) => Math.round(value * 10);
+
+/**
+ * The best XI for the first team's tactic, read through the tactics manager: eleven places, each first choice a player
+ * of the club and none twice, the total their sum, the roles those of the first tactic the probe finds by its pass over
+ * memory, the view showing the same players; and what a signing would add, never below nothing, in its own column.
+ * Skipped where the game has no tactic for the team.
+ */
+async function bestEleven(app, report, probe) {
+  const asked = await app.invoke("best_eleven", { withUnavailable: false });
+  if (!asked.ok && asked.error?.code === "scouting.noTactic") {
+    report.skip("the best XI", "the game has no tactic for the first team");
+    return;
+  }
+  if (!asked.ok) {
+    report.check("best_eleven answers", false, JSON.stringify(asked.error));
+    return;
+  }
+  const eleven = asked.value;
+  report.check("the best XI has eleven places", eleven.places.length === 11, `${eleven.places.length}`);
+  const firsts = eleven.places.map((p) => p.first).filter((pick) => pick !== null);
+  const own = new Set((await clubPlayers(app, eleven.club, 200)).map((p) => p.uid));
+  const uids = firsts.map((pick) => pick.uid);
+  report.check(
+    "every first choice is a player of the club, none picked twice",
+    uids.every((uid) => own.has(uid)) && new Set(uids).size === uids.length,
+    firsts.map((pick) => pick.name).join(", "),
+  );
+  const sum = firsts.reduce((total, pick) => total + tenth(pick.fit), 0);
+  report.check("the total is the sum of the first choices' fits", sum === tenth(eleven.total), `${eleven.total} (sum ${sum / 10})`);
+
+  // The roles of the places, as the probe reads the first tactic by its pass over memory.
+  const lines = probe.run(["scout", "--tactics"]).split(/\r?\n/);
+  const start = lines.findIndex((line) => /^tactic 0 /.test(line));
+  const theirs = [];
+  for (const line of start < 0 ? [] : lines.slice(start + 1)) {
+    const match = line.match(/^\s+(\d+)\s+(\S+)\s+(\S+)/);
+    if (!match) break;
+    theirs[Number(match[1])] = [match[2], match[3]];
+  }
+  const ours = eleven.places.map(({ place }) => [
+    place.inPossession ?? place.inPossessionMask,
+    place.outOfPossession ?? place.outOfPossessionMask,
+  ]);
+  report.check(
+    "the places' roles are those of the first tactic the probe finds",
+    theirs.length === 11 && ours.every((roles, i) => roles.join("/") === theirs[i]?.join("/")),
+    `${ours.map((r) => r.join("/")).join(" ")} | probe: ${theirs.map((r) => r?.join("/")).join(" ")}`,
+  );
+
+  // The view shows the same players.
+  await app.click(`document.querySelector('.scout-depth-head [data-view="eleven"]')`, "Best XI");
+  await app.waitFor(`document.querySelectorAll(".scout-eleven-place").length > 0`, "the best XI", 30000);
+  const shown = await app.js(
+    `[...document.querySelectorAll(".scout-eleven-place")].map((p) => [Number(p.dataset.index), p.querySelector(".scout-eleven-first .scout-eleven-name")?.textContent ?? null])`,
+  );
+  const named = Object.fromEntries(shown);
+  report.check(
+    "the Best XI view shows eleven places with the same first choices",
+    shown.length === 11 && eleven.places.every(({ place, first }) => named[place.index] === (first?.name ?? null)),
+    shown.map(([, name]) => name ?? "-").join(", "),
+  );
+  await app.shot("scouting-best-eleven");
+
+  // What a signing would add.
+  const suggested = await app.must("scouting_suggest", { request: { position: "st", purpose: "any", limit: 30 } });
+  const gains = suggested.suggestions.filter((s) => s.gain !== undefined);
+  if (gains.length === 0) {
+    report.skip("what a signing adds", "no suggestion carries a gain");
+    return;
+  }
+  report.check(
+    "no suggestion takes anything from the best XI",
+    gains.every((s) => s.gain >= 0),
+    gains.slice(0, 8).map((s) => `${s.player.name} +${s.gain}`).join(", "),
+  );
+  await app.click(SUBTAB("recommend"), "Transfer advice");
+  await app.waitFor(`${VIS}(".scout-recommend tbody tr") || ${VIS}(".scout-recommend .empty")`, "the advice", 30000);
+  const column = await app.js(`!!${VIS}(".scout-recommend th.scout-col-gain") || !!${VIS}(".scout-recommend .empty")`);
+  report.check("the advice shows the Gain column", column);
 }
 
 /** An intake's day as a number, 0 for none. */
@@ -292,7 +378,9 @@ async function youthIntakes(app, report) {
   );
   await app.waitFor(`document.querySelector(".scout-youth-search input")`, "the club search");
   await app.setInput(`document.querySelector(".scout-youth-search input")`, other.club);
-  const result = `[...document.querySelectorAll(".scout-youth-search li")].find((li) => li.textContent.includes(${JSON.stringify(other.club)}))`;
+  // The men's club of that name: a women's club can share it and stand first in the search, marked as one.
+  const result = `[...document.querySelectorAll(".scout-youth-search li")].find((li) =>
+    li.querySelector(".move-club-name")?.textContent === ${JSON.stringify(other.club)} && !li.querySelector(".tag.women"))`;
   await app.waitFor(result, "the club in the search");
   await app.click(result, other.club);
   // The name alone: without a graphics pack the club's logo is a badge with its initials.

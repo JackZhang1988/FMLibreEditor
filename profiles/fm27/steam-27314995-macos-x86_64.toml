@@ -1,0 +1,45 @@
+# FM27 on Steam for macOS (app 4530370, build 27314995), the update of 15 December 2026 (FM 27.2.1): the Intel half of
+# the universal game_plugin, which Intel Macs run, and Apple silicon Macs under Rosetta. Found in the file, not read in
+# a running game: only the UUID changed. __DATA starts where build 27154886's does (0x5D90000), and the code's
+# RIP-relative loads peak at that build's places with that build's counts: 7,660 at the date, 197 and 181 at the
+# players' begin and end, 19 and 19 at the staff's, 107 and 95 at the clubs', 66 at the retirement manager's static and
+# 545 at the game's own object's. The arm64 half, read in a running game, kept every place of build 27154886 too.
+name = "FM27 Steam build 27314995 (macOS, Intel)"
+edition = 27
+storefront = "steam"
+
+# The in-game date.
+current_date = 0x5D9D7C0
+
+# The static pointer to the retirement manager, 0x9840 before the date as in build 27154886, where the game's setup
+# was seen to store the RETIREMENT_MANAGER it makes. Its class is checked before it is used.
+retirement_manager = 0x5D93F80
+
+# A static pointer to the game's own object (game_plugin::GAME_UI), 0x1B10 after the players pair as in build
+# 27154886, where the constructor of GAME, the class GAME_UI is made from, was seen to store the object it makes. Its
+# class is checked before it is used.
+game_ui = 0x5DBEF98
+
+# game_plugin as mapped in memory: its LC_UUID identifies the build and the architecture.
+[plugin]
+uuid = "0C3C149C-84F0-3E0D-92F7-773921574D79"
+
+# RVAs in game_plugin of the (begin, end) pointer pairs of the entity arrays.
+[arrays]
+players = 0x5DBD488
+staff = 0x5DBD4D0
+clubs = 0x5DBD640
+
+# [national_teams] is not here: the places of the national teams were not read on this build, so the National teams
+# tab shows nothing on it (see docs/DEVELOPING.md, National teams).
+
+# What this build lays out otherwise than layout-macos.toml, as the arm64 half does: both halves are laid out alike.
+[layout.club_finance]
+corporate = 0x8AD
+
+[layout.tactics]
+tactics = 0x1008
+current = 0x1020
+
+[layout.familiarity]
+club = 0xC8

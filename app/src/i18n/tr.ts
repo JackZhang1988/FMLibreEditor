@@ -290,6 +290,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "Bu kayıtta bir kulüp çalıştırmıyorsun, bu yüzden gözlem yapılacak kimse yok.",
   "scout.noTactic": (p) => `${p.club} kulübünün taktiği oyundan okunamadı.`,
   "scout.notPlaced": () => "Oyuncu taktiğin hiçbir pozisyonunda değil.",
+  "scouting.noTactic": () => "Oyunda bu takım için taktik yok.",
   "scout.unknownRole": (p) => `Editör ${p.role} rolünü tanımıyor.`,
   "setup.steamRunning": () =>
     "Steam açık olduğu için FM27'nin başlatma seçeneklerine dokunulmadı; köprünün kendisi kuruldu. Steam'den çıkıp " +
@@ -1068,9 +1069,9 @@ export const tr: Strings = {
       bannedOnly: "Yalnızca cezalılar",
       notBannedOnly: "Yalnızca cezalı olmayanlar",
       traits: "Karakteristik Özellikler",
-      traitsTitle: "Seçilenlerden en az birine sahip oyuncular",
+      traitsTitle: "Oyun tercihleri: seçilenlerden en az birine sahip oyuncular",
       traitsPick: "Karakteristik özellik",
-      traitsAdd: "Ekle",
+      traitsAdd: "Karakteristik özellik ekle",
       traitsRemove: (name: string) => (name ? `${name} öğesini kaldır` : "Bu satırı kaldır"),
       nation: "Uyruk",
       club: "Kulüp",
@@ -1471,7 +1472,7 @@ export const tr: Strings = {
       staffNote: "Oyundan okunur; burada düzenlenmez. Görev, kulüpteki değil, milli takımdaki görevidir.",
     },
     actionsHint: "İşlemler bu takımın listelediği tüm oyunculara uygulanır. Geri alma Değişiklikler bölümünde de var.",
-    atItsBestTitle: "Tek tıklamayla iyileştirir, moral verir, dinlendirir; tek “Geri al” hepsini geri alır",
+    atItsBestTitle: "Hepsini iyileştir, Hepsine moral ver ve Hepsini dinlendir tek tıklamada; tek “Geri al” hepsini geri alır",
     noTeams: "Oyun bu milli takım için hiçbir takım tutmuyor, bu yüzden gösterilecek kadro veya itibar yok.",
     reading: "Kadro okunuyor…",
     noPlayers: "Oyun bu takım için oyuncu listelemiyor.",
@@ -1750,6 +1751,7 @@ export const tr: Strings = {
         "yüzden yalnızca uygulama açık ve oyuna bağlıyken çalışır; uygulamayı kapatırsan oyun değerleri yine " +
         "düşürür. Uygulama bu kayıtta neyin dondurulduğunu hatırlar ve kayda bir sonraki bağlanışında yine dondurur.",
     },
+    moreInfo: "Daha fazla bilgi",
 
     connect: {
       title: "Football Manager 27'ye bağlan",
@@ -2263,6 +2265,8 @@ export const tr: Strings = {
       "Her satırdaki en iyi değer vurgulanır: en yüksek olan ya da " +
       "düşük değerin daha iyi olduğu satırlarda en düşük olan.",
     tooFew: "Karşılaştırmak için en az iki oyuncu ekle.",
+    pick: "Kiminle karşılaştırılacağını seç",
+    pickHint: (max) => `Bir oyuncu arayıp seç. En çok ${max} oyuncu yan yana karşılaştırılır.`,
     loading: "Oyuncular yükleniyor…",
     tableLabel: "Karşılaştırılan oyuncuların değerleri",
     highest: "en yüksek",
@@ -3066,6 +3070,7 @@ export const tr: Strings = {
       probability: "olasılık",
       fee: "bonservis",
       similarity: "benzerlik",
+      gain: "kazanç",
     },
     backToScoutOrder: "Gözlemcinin sırasına dön",
     showMore: (count) => `${format(count)} öneri daha göster`,
@@ -3084,11 +3089,14 @@ export const tr: Strings = {
       wage: "Maaş",
       note: "Gözlemci notu",
       money: "Bonservis",
+      gain: "Kazanç",
       value: "Değer",
     },
     probabilityInfo:
       "Oyuncunun takımına transfer olma ihtimali — değeri, sözleşmesi, kulübü ve itibarından yapılan bir tahmin.",
     probabilityInfoLabel: "Olasılık nedir?",
+    /** The hover of the Gain column. */
+    gainTitle: "Onunla En İyi 11'in toplam uyumu kaç puan artar",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Top bizdeyken: ${inPossession}`,
@@ -3127,7 +3135,14 @@ export const tr: Strings = {
       },
       attention: "Dikkat:",
       allFine: "Tüm hatlar dengeli görünüyor.",
-      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo" },
+      views: { label: "Kadroyu göster", pitch: "Saha", table: "Tablo", eleven: "En İyi 11" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "kimse yok",
+        total: (n: string) => `Toplam uyum ${n}`,
+        leftOut: (names: string) => `Dışarıda: ${names}`,
+        withUnavailable: "Sakat ve cezalıları da say",
+      },
       pitchLabel: "Sahada kadro, hat hat",
       coverCount: (count) => `${format(count)} oyuncu burada da oynayabilir`,
       adviceFor: (position) => `${position} için transfer önerileri`,
@@ -3531,14 +3546,14 @@ export const tr: Strings = {
     undoTitle: "Bu hazır işlemin değiştirdiği her şeyi oyuna geri yaz",
     templates: "Şablonlar",
     template: "Şablon",
-    templateValues: (count: number) => `${count} değer`,
+    templateValues: (count: number) => `${format(count)} değer`,
     templateNow: "Şimdi",
     templateAfter: "Sonra",
     templateTable: "Şablonun yazacağı değerler",
     templateNothing: "Yazılacak bir şey yok: değerler zaten aynı.",
     deleteTemplate: "Şablonu sil",
     cancel: "İptal",
-    templateApplied: (written: number, refused: number) => `${written} değer yazıldı, ${refused} reddedildi`,
+    templateApplied: (written: number, refused: number) => `${format(written)} değer yazıldı, ${format(refused)} reddedildi`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3587,8 +3602,8 @@ export const tr: Strings = {
       label: "Hedef",
       ability: "Ulaşacağı mevcut yetenek",
       date: "Ulaşacağı tarih",
-      set: "Kur",
-      title: "Onu bu tarihe kadar bu mevcut yeteneğe götüren hızı kur",
+      set: "Ayarla",
+      title: "Onu bu tarihe kadar bu mevcut yeteneğe götüren hızı ayarla",
     },
   },
 
@@ -3619,7 +3634,7 @@ export const tr: Strings = {
     keys: { ctrl: "Ctrl", shift: "Shift", enter: "Enter", escape: "Esc" },
     shortcuts: {
       menu: "Klavye kısayolları…",
-      title: "Kısayollar",
+      title: "Klavye kısayolları",
       action: "İşlem",
       keys: "Tuşlar",
       press: "Yeni tuşlara bas",
@@ -3662,17 +3677,26 @@ export const tr: Strings = {
       bannedHint: "Cezası olan oyuncular",
       lowMoraleHint: (below: string) => `Morali ${below} değerinin altında olan oyuncular`,
       tiredHint: (below: string) => `Enerjisi ${below} değerinin altında olan oyuncular`,
-      unrestHint: "Bazı takım arkadaşlarının memnun olmadığı oyuncular",
       contractsHint: (months: number) => `Sözleşmesi ${months} ay içinde biten oyuncular`,
       development: "Gelişim",
-      weakest: "En zayıf mevkiler",
-      latest: "Son değişiklikler",
       developmentHint: "Mevcut yeteneğin bir ay öncesine göre değişimi; uygulamanın her hafta tuttuğu verilerden",
-      weakestHint: "İlk takımın, en az yeteneği barındıran üç hattı",
-      latestHint: "Editörün bu takım için en son yazdıkları",
       more: (count: number) => `ve ${format(count)} kişi daha`,
       listed: (title: string, count: number) => `${title}: ${format(count)} oyuncu`,
       showAll: "Tümünü göster",
+      lowSharpness: "Düşük maç kondisyonu",
+      lowCohesion: "Düşük uyum",
+      lowTactics: "Düşük taktik aşinalığı",
+      growth: "Gelişim payı",
+      lowSharpnessHint: (below: string) => `Maç kondisyonu ${below} değerinin altında olan oyuncular`,
+      lowCohesionHint: (below: string) => `Kulüple uyumu ${below} değerinin altında olan oyuncular`,
+      lowTacticsHint: (below: string) => `Taktik aşinalığı ${below} değerinin altında olan oyuncular`,
+      unrestHint: "Bazı takım arkadaşlarının memnun olmadığı oyuncular",
+      growthHint: (points: number) => `Potansiyel yeteneği mevcut yeteneğinden en az ${points} fazla olan oyuncular`,
+      none: "Yok",
+      choose: "Kartları seç",
+      chooseNote: "İşaretlediğin kart gösterilir; oklar sırayı değiştirir.",
+      moveUp: (card: string) => `${card} kartını yukarı taşı`,
+      moveDown: (card: string) => `${card} kartını aşağı taşı`,
     },
   },
 
@@ -3688,6 +3712,50 @@ export const tr: Strings = {
     link: "Yenilikler",
     command: "Bu sürümdeki yenilikler",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "15 Aralık güncellemesi Game Pass, Steam ve Mac'te tanınıyor; her şey onda da eskisi gibi çalışıyor.",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "Daha hızlı, takılma yok.",
+          text: "Editör oyunu okurken pencere artık durmuyor: en uzun bekleme 3,5 saniyeden saniyenin ellide birine indi. Bir arama 220 ms yerine yaklaşık 60 ms'de yanıt veriyor, bir profil 170 yerine 60 ms'de açılıyor; uygulama da açılırken eskisinin yaklaşık yedide biri kadarını yüklüyor.",
+        },
+        {
+          title: "Tablolar.",
+          text: "Listeler ilk birkaç yüz satırı değil, her satırı gösteriyor. Sütunları taşı, boyutlandır, gizle ve ekle, birkaç sütuna göre sırala, düzenleri bir adla sakla. Birkaç satır seç, menüsü için bir satıra sağ tıkla, bir hücrenin değerini orada düzenlemek için ona çift tıkla.",
+        },
+        {
+          title: "Profiller.",
+          text: "Profil, yerinde duran bir başlığın altında sekmelerde açılıyor ve tüm pencereyi kaplayabiliyor. Birkaç profili sekme olarak açık tut, sabitle, geri ve ileri git ya da ikisini yan yana koy. İmleci bir ismin üzerinde beklet, küçük bir profil görünsün; favorilerini de yıldızla.",
+        },
+        {
+          title: "Kariyerler birbirinden ayrı.",
+          text: "Dondurdukların, gelişim hızları, değişiklik geçmişi ve haftalık ölçümler artık kayıt dosyasına bağlı; böylece bir kariyerin başka bir adla kaydedilmiş kopyası bunların kendine ait olanlarıyla başlıyor.",
+        },
+        {
+          title: "Gelişim hızı.",
+          text: "×2 ile ×10 yerine ayda +1, +2, +3 veya +5 mevcut yetenek ya da bir tarihe kadar ulaşılacak bir hedef yetenek: oyunun verdiği de buna sayılıyor, böylece bir ay hızın söylediğini getiriyor.",
+        },
+        {
+          title: "Değişiklikler.",
+          text: "Bir değişiklik yazılır yazılmaz çıkan bir bildirim Geri al'ı sunuyor. Değişiklikler sekmesinde bir değişikliğe not ekle, birkaçını birden geri al, geri alınmış birini yeniden yaz, geçmişe işaretler koy ve değerleri başka birine yazmak üzere şablon olarak sakla.",
+        },
+        {
+          title: "Kulübüm ve Gözlem.",
+          text: "Kulübüm sıradaki maçı, takımın ortalamalarını ve son zamanlarda kimin geliştiğini gösteriyor; takım işlemlerinden hangilerinin düğme olacağını da sen seçiyorsun. Gözlem'de oynadığın taktiğe göre En İyi 11 ve bir transferin ona ne katacağı var; bir oyuncunun Taktik sekmesi de her roldeki uyumunu listeliyor.",
+        },
+        {
+          title: "Diğer yenilikler.",
+          text: "Görünüm ayarları (arayüz boyutu, tablo yoğunluğu, özellik renkleri, kulübünden bir vurgu rengi, üç tema daha), değiştirebileceğin klavye kısayolları, daha fazla oyuncu filtresi ve milli takım için takım işlemleri ile dondurmalar.",
+        },
+        {
+          title: "Düzeltmeler.",
+          text: "Bir B takımı oyuncusu artık kiralık oyuncu sanılmıyor: transferi ertesi güne ayarlanabiliyor.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",
@@ -3929,7 +3997,7 @@ export const tr: Strings = {
     replaceLayout: (name: string) => `“${name}” adında bir düzen zaten var. Değiştirilsin mi?`,
     layoutsFull: (max: number) => `En fazla ${max} düzen kaydedilebilir. Önce birini sil ya da birini adıyla değiştir.`,
     ready: {
-      wonderkids: "Wonderkid araştırması",
+      wonderkids: "Geleceğin yıldızları",
       contracts: "Sözleşme takibi",
       hidden: "Gizli özellikler",
       transfers: "Transfer listesi",
@@ -3967,6 +4035,8 @@ export const tr: Strings = {
     reset: "Sıfırla",
     clubAccent: "Vurgu rengi kulübümden",
     clubAccentNote: "Rengi kulübünün logosundan alır.",
+    clubTheme: "Dinamik kulüp teması",
+    clubThemeNote: "Kulübün kendi renklerini profilinde ve oyuncularında gösterir.",
     close: "Kapat",
   },
 
@@ -3988,7 +4058,7 @@ export const tr: Strings = {
     none: "Yok",
     frozen: "Dondurulan",
     frozenParts: { attributes: "Özellikler", fitness: "Enerji ve maç kondisyonu", positions: "Pozisyonlar" },
-    noHistory: "Burada editörle henüz bir şey değiştirmedin",
+    noHistory: "Burada editörle henüz hiçbir şey değiştirilmedi",
     roleFit: {
       title: "Rol uyumu",
       showAll: (n: number) => `Tümünü göster (${format(n)})`,

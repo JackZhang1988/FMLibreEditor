@@ -20,6 +20,7 @@ const GAP = 4;
 /** Where the open menu hangs: the window's coordinates of its button, and the element it is drawn in. */
 interface Anchor {
   left: number;
+  right: number;
   top: number;
   bottom: number;
   /**
@@ -46,6 +47,8 @@ export interface MenuAction<A extends string = MenuItemAction> {
   section?: string;
   /** Whether a rule without a heading stands above it, such as over Choose buttons at the end of More actions. */
   rule?: boolean;
+  /** Whether it removes something or makes it worse (Release, Destroy): its words are red. */
+  danger?: boolean;
 }
 
 interface TeamActionMenuProps<A extends string> {
@@ -63,11 +66,16 @@ interface TeamActionMenuProps<A extends string> {
   className?: string;
   /** Called each time the menu opens, to read again what it lists. */
   onOpen?: () => void;
+  /**
+   * Whether the button is three dots with no words, as the menu of a profile's header is: `label` is then its name
+   * for assistive technology and its note. The menu hangs from the button's right edge, where the header ends.
+   */
+  icon?: boolean;
 }
 
 /** The More actions button and, once it is pressed, its menu. */
 export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamActionMenuProps<A>) {
-  const { actions, editable, busy, onPick, buttonRef, onOpen } = props;
+  const { actions, editable, busy, onPick, buttonRef, onOpen, icon = false } = props;
   const { label = text.moreActions, title = text.moreActionsTitle, className = "squad-action squad-more" } = props;
   const { readOnlyNote } = useContext(EditorContext);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -92,7 +100,7 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
     const box = button.current?.getBoundingClientRect();
     if (box) {
       const host = button.current?.closest<HTMLElement>('[aria-modal="true"]') ?? document.body;
-      setAnchor({ left: box.left, top: box.top, bottom: box.bottom, host });
+      setAnchor({ left: box.left, right: box.right, top: box.top, bottom: box.bottom, host });
       onOpen?.();
     }
   };
@@ -116,11 +124,11 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
       list.style.top = `${Math.max(GAP, anchor.top - GAP - height)}px`;
     }
     const room = document.documentElement.clientWidth - GAP;
-    if (anchor.left + width > room) {
-      list.style.left = `${Math.max(GAP, room - width)}px`;
-    }
+    // An icon's menu ends where its button does; any menu stays inside the window.
+    const left = icon ? anchor.right - width : anchor.left;
+    list.style.left = `${Math.max(GAP, Math.min(left, room - width))}px`;
     list.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [anchor]);
+  }, [anchor, icon]);
 
   // A press elsewhere closes it, and so does a scroll or a resize: the button moves with the page, the menu does not.
   useEffect(() => {
@@ -204,8 +212,9 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
         aria-expanded={open}
         // While a write is under way the button is only dimmed (aria-disabled): a disabled button loses focus.
         aria-disabled={busy || undefined}
+        aria-label={icon ? label : undefined}
         disabled={!editable}
-        data-tip={editable ? title : readOnlyNote}
+        data-tip={editable ? (icon ? title || label : title) : readOnlyNote}
         onClick={() => {
           if (open) {
             setAnchor(null);
@@ -220,10 +229,20 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
           }
         }}
       >
-        <span>{label}</span>
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M5.5 8l4.5 4.5L14.5 8" />
-        </svg>
+        {icon ? (
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="4.5" cy="10" r="1.4" />
+            <circle cx="10" cy="10" r="1.4" />
+            <circle cx="15.5" cy="10" r="1.4" />
+          </svg>
+        ) : (
+          <>
+            <span>{label}</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5.5 8l4.5 4.5L14.5 8" />
+            </svg>
+          </>
+        )}
       </button>
       {anchor !== null &&
         createPortal(
@@ -254,6 +273,8 @@ export function TeamActionMenu<A extends string = MenuItemAction>(props: TeamAct
                   // Dimmed, not disabled: the keys still reach it, and its note says why it waits.
                   aria-disabled={item.waiting || undefined}
                   aria-haspopup={item.dialog ? "dialog" : undefined}
+                  className={item.danger ? "danger" : undefined}
+                  data-action={item.action}
                   data-tip={item.title || undefined}
                   onClick={() => pick(item)}
                 >

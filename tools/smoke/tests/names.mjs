@@ -107,7 +107,7 @@ export async function run({ app, report, probe }) {
   await app.click(`${rows}[0]`, "his row");
   const profile = `${VIS}(".profile:not(.popup)")`;
   await app.waitFor(`${profile} && ${profile}.getAttribute("aria-busy") === "false"`, "his profile", 30000);
-  await app.click(`${profile}.querySelector("button.rename-toggle")`, "Rename");
+  await app.profileMenu(profile, "rename", "Rename");
   const dialog = `document.querySelector('[role="dialog"].names-dialog')`;
   const lastInput = `${dialog}?.querySelector('input[name="last"]')`;
   await app.waitFor(`${lastInput} && !${lastInput}.disabled`, "the last name's input", 20000);

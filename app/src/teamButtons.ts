@@ -22,8 +22,11 @@ export const TEAM_BUTTONS = [
 
 export type TeamButton = (typeof TEAM_BUTTONS)[number];
 
-/** The app's own choice, while the user has made none: Team at its best and Destroy. */
-export const DEFAULT_TEAM_BUTTONS: readonly TeamButton[] = ["atItsBest", "destroy"];
+/**
+ * The app's own choice, while the user has made none: Team at its best. Destroy, the one action that makes a team
+ * worse, stays in the menu, last and in red, until the user makes it a button: what is risky is not kept in sight.
+ */
+export const DEFAULT_TEAM_BUTTONS: readonly TeamButton[] = ["atItsBest"];
 
 /** Where the choice is kept: a JSON array of the actions' keys. */
 const STORAGE_KEY = "fmlibre.teamButtons";

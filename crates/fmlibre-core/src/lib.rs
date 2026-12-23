@@ -5,6 +5,7 @@
 
 mod addressables;
 mod arranged;
+mod best_eleven;
 #[cfg(target_os = "macos")]
 pub mod bridge_setup;
 mod calibrate;
@@ -69,15 +70,18 @@ mod unity;
 mod youth_intake;
 
 pub use arranged::{Arranged, ArrangedPlan, LoanDeal, TransferShares, season_loan_end};
+pub use best_eleven::{
+    BestEleven, ElevenPick, ElevenPlace, ElevenSquad, PlaceFit, Unavailable, best_eleven, eleven_gain, place_fit,
+};
 pub use calibrate::{ArrayRef, EntityArrays, calibrate};
 pub use clauses::{
     ClausePlan, ClauseSet, MOST_CLAUSE_AMOUNT, MOST_CLAUSE_CONDITION, RELEASE_CLAUSE, RELEASE_CLAUSES,
     release_clause_expiry, release_clause_never_expires,
 };
 pub use clubs::{
-    Attendance, ClubDetails, ClubIndex, ClubSummary, FIERCE_RIVALRY, FINANCE_ITEMS, FINANCE_PERIODS, FinanceItem,
-    FinancePeriod, Finances, League, RIVAL, Rival, SHOWN_RIVALRY, SUPPORTER_MIX, SUPPORTER_TRAITS, finance_period,
-    leagues, read_club_details, read_clubs,
+    Attendance, ClubColours, ClubDetails, ClubIndex, ClubSummary, FIERCE_RIVALRY, FINANCE_ITEMS, FINANCE_PERIODS,
+    FinanceItem, FinancePeriod, Finances, League, RIVAL, Rival, SHOWN_RIVALRY, SUPPORTER_MIX, SUPPORTER_TRAITS,
+    finance_period, leagues, read_club_details, read_clubs,
 };
 pub use coded::Coded;
 pub use cohesion::{COHESION_RANGE, CohesionPlan, CohesionSet};
@@ -150,9 +154,9 @@ pub use scout_lists::{
     POOL_MOST, Similar, SimilarPlayer, SimilarRequest, Starter, Why,
 };
 pub use scouting::{
-    Buyer, ClubTactic, Fitting, LIKELY, Line, NOT_FOR_SALE, Phase, Purpose, ROLES, Reason, Role, RoleAttribute,
-    RoleFit, SCOUT_POSITIONS, ScoutError, ScoutOrder, ScoutPosition, ScoutRequest, Scouted, Side, Suggestion,
-    TacticSlot, role, role_fit, role_of_mask, scout_position,
+    Buyer, ClubTactic, ElevenOf, Fitting, LIKELY, Line, NOT_FOR_SALE, Phase, Purpose, ROLES, Reason, Role,
+    RoleAttribute, RoleFit, SCOUT_POSITIONS, ScoutError, ScoutOrder, ScoutPosition, ScoutRequest, Scouted, Side,
+    Suggestion, TacticSlot, role, role_fit, role_of_mask, scout_position,
 };
 pub use session::{
     ArraySource, FinanceClass, IGNORE_PROFILES, SaveVouched, Session, SessionError, find_game, profiles_ignored,
@@ -160,9 +164,7 @@ pub use session::{
 pub use signing::NewContract;
 pub use sponsorship::{Sponsorship, SponsorshipReadError, SponsorshipUnavailable, kind_name as sponsorship_kind_name};
 pub use squad::{CaptainPlan, CaptainRole, CaptainSet, ClubTeam, LinkedTeam, Loan, SquadMember};
-pub use squad_report::{
-    Departure, DepartureAction, DepartureReason, DepthLine, DepthPlayer, DepthStatus, SquadReport, WeakLine,
-};
+pub use squad_report::{Departure, DepartureAction, DepartureReason, DepthLine, DepthPlayer, DepthStatus, SquadReport};
 pub use stadium_name::{StadiumName, StadiumRename};
 pub use staff::{
     NO_SACKING_BIT, STAFF_ATTRIBUTE_GROUPS, StaffContract, StaffDetails, StaffIndex, StaffSummary, StaffTeam, job_name,

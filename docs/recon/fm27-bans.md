@@ -71,3 +71,27 @@ Not yet checked: a game day passing after a ban is lifted.
   and in its top two bytes what look like the yellow and the red cards.
 - `GAME_DISCIPLINE`, one object: a list of 281 records of 0xA0 bytes, one per set of
   discipline rules. Record 65's rules id sits at `+0x3C`.
+
+## On Windows, and why the editor gives no ban
+
+Read on the Windows Game Pass build (FM 27.2.0), on a test save.
+
+- A player's list of absences (`+0x18` in his record) holds pointers, 8 bytes each, not the entries themselves. An
+  entry is a 32-byte slot of one of the game's pools (1,264 slots, 1,154 in use). Its fields are where the table above
+  has them; the pointer at `+0x08` leads to a 40-byte record of a match (a fixture name, the two teams, its day) in
+  another pool: for a ban that began on 11 August, a match of that day with the player's team in it.
+- A player called up by his national team had no entry in the list on this build.
+
+I tried giving one. A healthy player of the club I manage got a copy, byte for byte, of the entry of a ban the game had
+just given a player of another club of the same league (one match, begun four days before), listed in his own list.
+The editor read it as one match to miss. Eighteen game days later his club had played in the league again: the other
+player's ban was gone, served, and the copy was still there with one match to miss. So, as with an injury (see
+[fm27-injuries.md](fm27-injuries.md)), the list in the player's record is not what the game works from when it counts
+a ban down; where it keeps that (the competition's discipline, `sicomps::DISCIPLINE`, is the likely place) I did not
+find. The copy pointed at the other club's match, which may matter; I did not try one that points at a match of his
+own club.
+
+The game's screens gave no second check either: the profile of a player the game itself had banned carries no mark of
+it.
+
+Until what the game counts down is found, the editor lifts bans and gives none.

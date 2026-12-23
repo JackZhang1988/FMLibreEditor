@@ -151,9 +151,7 @@ async function throughTheApp(app, report, probe, coach, club) {
   await app.click(`${rows}[0]`, "his row");
   const profile = `${VIS}(".profile:not(.popup)")`;
   await app.waitFor(`${profile} && ${profile}.getAttribute("aria-busy") === "false"`, "his profile", 30000);
-  const button = `${profile}.querySelector(".release-toggle:not(.rename-toggle)")`;
-  await app.waitFor(button, "the Release button of his profile");
-  await app.click(button, "Release");
+  await app.profileMenu(profile, "release", "Release");
   const dialog = `document.querySelector(".move-dialog")`;
   await app.waitFor(`${dialog}?.querySelector(".move-plan.ok")`, "the plan of the release", 20000);
   const planText = await app.js(`${dialog}.querySelector(".move-plan").textContent`);
@@ -162,7 +160,8 @@ async function throughTheApp(app, report, probe, coach, club) {
   await app.click(`${dialog}.querySelector(".modal-foot .primary")`, "Release");
   await app.waitFor(`!${dialog}`, "the dialog to close", 30000);
   report.check("Release releases him, as the probe reads it", probedTies(probe, coach.uid).club === "-", probedLine(probe, coach.uid));
-  await app.waitFor(`!${profile}.querySelector(".release-toggle:not(.rename-toggle)")`, "the Release button gone, as he has no club");
+  await app.waitFor(`${profile}.getAttribute("aria-busy") === "false"`, "his profile read again", 30000);
+  report.check("Release is gone from his profile's menu, as he has no club", !(await app.profileMenuItems(profile)).includes("Release"));
   const logged = (await app.must("change_log")).find((c) => c.uid === coach.uid && c.field === "club" && c.undoneAt == null);
   if (logged) await app.must("undo_change", { id: logged.id });
   report.check("undone from the log", JSON.stringify(probedTies(probe, coach.uid)) === JSON.stringify(before), probedLine(probe, coach.uid));

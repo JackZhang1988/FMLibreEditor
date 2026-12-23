@@ -208,6 +208,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "你在此存档中没有执教俱乐部，因此没有可供考察的对象。",
   "scout.noTactic": (p) => `无法从游戏中读取 ${p.club} 的战术。`,
   "scout.notPlaced": () => "该球员没有被安排在战术阵型中的任何位置。",
+  "scouting.noTactic": () => "游戏中没有该球队的战术。",
   "scout.unknownRole": (p) => `编辑器不认识“${p.role}”这个职责。`,
   "setup.steamRunning": () =>
     "Steam 正在运行，因此未更改 FM27 的启动选项；bridge 已安装。请退出 Steam 后重试，或自行在 Steam 中填写启动选项。",
@@ -1125,8 +1126,8 @@ export const zhCN: Strings = {
       minHeight: "最低身高",
       maxHeight: "最高身高",
       wage: "周薪",
-      homegrownNation: "青训国家",
-      homegrownClub: "青训俱乐部",
+      homegrownNation: "本土培养国家",
+      homegrownClub: "本土培养俱乐部",
       hideOwnClub: "隐藏我的俱乐部",
       strongFoot: "惯用脚",
       footLeft: "左脚",
@@ -1134,13 +1135,13 @@ export const zhCN: Strings = {
       injured: "受伤",
       injuredOnly: "仅受伤",
       notInjuredOnly: "仅未受伤",
-      banned: "停赛",
+      banned: "禁赛",
       bannedOnly: "仅禁赛",
-      notBannedOnly: "仅未停赛",
+      notBannedOnly: "仅未禁赛",
       traits: "习惯",
-      traitsTitle: "偏好动作：至少拥有一个已选动作的球员",
-      traitsPick: "偏好动作",
-      traitsAdd: "添加偏好动作",
+      traitsTitle: "习惯表现：匹配至少拥有一项所选习惯的球员",
+      traitsPick: "习惯",
+      traitsAdd: "添加习惯",
       traitsRemove: (name: string) => (name ? `移除 ${name}` : "移除此行"),
       /** The hint in an empty ability input: what it accepts. */
       nation: "国家/地区",
@@ -1881,6 +1882,7 @@ export const zhCN: Strings = {
       note:
         "锁定不会永久改变游戏数据：FMLibreEditor 每 2 秒写回一次被游戏扣减的数值。因此只有应用保持打开并连接时才有效；关闭应用后，游戏会继续修改这些数值。锁定项目会记录在当前存档中，下次连接时自动恢复。",
     },
+    moreInfo: "更多信息",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2200,7 +2202,7 @@ export const zhCN: Strings = {
     /** In the place of the list when the search and the filters leave no change. */
     noMatches: "没有符合搜索和筛选条件的改动。",
 
-    lasting: { save: "存档中", season: "本赛季", open: "打开时" },
+    lasting: { save: "存档中", season: "本赛季", open: "应用打开时" },
     lastingTitle: {
       save: "游戏保存后即保留。",
       season: "直到游戏准备下个赛季。",
@@ -2475,6 +2477,8 @@ export const zhCN: Strings = {
     hint: "每行会突出显示最佳值：通常为最高值；对于越低越好的属性，则显示最低值。",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "至少添加两名球员才能进行对比。",
+    pick: "选择要比较的球员",
+    pickHint: (max) => `搜索并选择球员。最多可并排比较 ${max} 名球员。`,
     loading: "正在读取球员…",
     tableLabel: "球员对比数据",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -3381,6 +3385,7 @@ export const zhCN: Strings = {
       probability: "可能性",
       fee: "转会费",
       similarity: "相似度",
+      gain: "提升",
     },
     backToScoutOrder: "恢复球探推荐顺序",
     showMore: (count: number) => `再显示 ${format(count)} 人`,
@@ -3400,11 +3405,14 @@ export const zhCN: Strings = {
       wage: "周薪",
       note: "球探意见",
       money: "费用",
+      gain: "提升",
       value: "数值",
     },
     probabilityInfo:
       "球员加盟你所在俱乐部的可能性估算，参考其身价、合同、所属俱乐部和声望。",
     probabilityInfoLabel: "什么是可能性？",
+    /** The hover of the Gain column. */
+    gainTitle: "他加入后最佳阵容的总适配度会提高多少分",
     /** The hover of a fit: his attributes for each role (1–20) and how well he plays the position. */
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
@@ -3445,7 +3453,14 @@ export const zhCN: Strings = {
       attention: "需要关注：",
       allFine: "各条线配置均衡。",
       /** The switch between the pitch and the table. */
-      views: { label: "阵容显示方式", pitch: "球场", table: "表格" },
+      views: { label: "阵容显示方式", pitch: "球场", table: "表格", eleven: "最佳阵容" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "无人",
+        total: (n: string) => `总适配度 ${n}`,
+        leftOut: (names: string) => `未入选：${names}`,
+        withUnavailable: "也计入伤病和禁赛球员",
+      },
       pitchLabel: "球场上的阵容，按条线排列",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)} 人可以客串`,
@@ -3863,14 +3878,14 @@ export const zhCN: Strings = {
     undoTitle: "将本次配方改动的内容全部写回游戏。",
     templates: "模板",
     template: "模板",
-    templateValues: (count: number) => `${count} 个值`,
+    templateValues: (count: number) => `${format(count)} 个值`,
     templateNow: "当前",
     templateAfter: "之后",
     templateTable: "模板将写入的值",
     templateNothing: "无需写入：这些值已经相同。",
     deleteTemplate: "删除模板",
     cancel: "取消",
-    templateApplied: (written: number, refused: number) => `已写入 ${written} 个值，${refused} 个被拒绝`,
+    templateApplied: (written: number, refused: number) => `已写入 ${format(written)} 个值，${format(refused)} 个被拒绝`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3912,13 +3927,13 @@ export const zhCN: Strings = {
     },
     set: (count: number, amount: string) => `已将${playerCount(count)}的成长设为每月 +${amount}`,
     normalAgain: (count: number) => `${playerCount(count)}已恢复正常成长`,
-    tagTitle: (amount: string) => `应用打开期间每月至少获得 ${amount} 当前能力`,
+    tagTitle: (amount: string) => `应用打开期间每月至少获得 ${amount} 点当前能力`,
     nationLabel: "其球员的成长速度",
     nationTitle: (count: number) => `涵盖游戏中该国的${playerCount(count)}，无论效力何处`,
     target: {
       label: "目标",
       ability: "要达到的当前能力",
-      date: "达到的日期",
+      date: "截止日期",
       set: "设定",
       title: "设定在此日期前让他达到此当前能力的速度",
     },
@@ -3992,17 +4007,26 @@ export const zhCN: Strings = {
       bannedHint: "被禁赛的球员",
       lowMoraleHint: (below: string) => `士气低于 ${below} 的球员`,
       tiredHint: (below: string) => `体能低于 ${below} 的球员`,
-      unrestHint: "部分队友对其不满的球员",
       contractsHint: (months: number) => `合同将在 ${months} 个月内到期的球员`,
       development: "成长",
-      weakest: "最薄弱的位置",
-      latest: "最近改动",
       developmentHint: "当前能力与一个月前相比，来自应用每周的记录",
-      weakestHint: "一线队中能力最低的三条线",
-      latestHint: "编辑器最近为这支球队写入的内容",
       more: (count: number) => `另有 ${format(count)} 人`,
       listed: (title: string, count: number) => `${title}：${format(count)} 名球员`,
       showAll: "显示全部",
+      lowSharpness: "比赛状态不佳",
+      lowCohesion: "凝聚力低",
+      lowTactics: "战术熟悉度低",
+      growth: "成长空间",
+      lowSharpnessHint: (below: string) => `比赛状态低于 ${below} 的球员`,
+      lowCohesionHint: (below: string) => `与俱乐部的凝聚力低于 ${below} 的球员`,
+      lowTacticsHint: (below: string) => `战术熟悉度低于 ${below} 的球员`,
+      unrestHint: "部分队友对其不满的球员",
+      growthHint: (points: number) => `潜力比当前能力至少高 ${points} 的球员`,
+      none: "无",
+      choose: "选择卡片",
+      chooseNote: "勾选的卡片会显示，箭头可调整顺序。",
+      moveUp: (card: string) => `上移“${card}”`,
+      moveDown: (card: string) => `下移“${card}”`,
     },
   },
 
@@ -4018,6 +4042,50 @@ export const zhCN: Strings = {
     link: "新功能",
     command: "此版本的新功能",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1：",
+          text: "已支持 Game Pass、Steam 和 Mac 上的 12 月 15 日更新，一切功能照常可用。",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "更快，不再卡顿：",
+          text: "编辑器读取游戏时，窗口不再停住：最长的停顿从 3.5 秒缩短到五十分之一秒。搜索约 60 毫秒即有结果（原来要 220 毫秒），资料打开只需 60 毫秒（原来要 170 毫秒），应用启动时加载的内容也只有原来的七分之一左右。",
+        },
+        {
+          title: "表格：",
+          text: "列表会显示所有行，而不只是前几百行。可以移动、调整宽度、隐藏和添加列，按多个列排序，并将布局以名称保存。可以选中多行，右键单击一行打开其菜单，双击单元格直接修改其中的值。",
+        },
+        {
+          title: "资料：",
+          text: "资料以标签页呈现，顶部的标题区固定不动，也可以占满窗口。可以同时打开多份资料作为标签页、固定它们、后退和前进，或让两份资料并排显示。将指针停在名字上会显示一份小资料，还可以把对象加入收藏。",
+        },
+        {
+          title: "生涯互不干扰：",
+          text: "锁定的内容、成长速度、改动记录和每周记录现在都按存档文件区分，因此以另一个名字保存的生涯副本会从它自己的数据开始。",
+        },
+        {
+          title: "成长速度：",
+          text: "取代原来的 ×2 到 ×10：改为每月 +1、+2、+3 或 +5 当前能力，或在某个日期前达到目标能力。游戏给予的成长也计算在内，因此每个月得到的正是成长速度所设定的。",
+        },
+        {
+          title: "改动：",
+          text: "每次写入后会立即弹出提示，提供“撤销”。在“改动记录”中，可以给改动添加备注、一次撤销多项、重做已撤销的改动、在历史中添加标记，并把数值存为模板，写入其他对象。",
+        },
+        {
+          title: "我的俱乐部与球探：",
+          text: "“我的俱乐部”会显示下一场比赛、球队的平均值和近期有成长的球员，并可选择将哪些全队操作显示为按钮。“球探”提供你所用战术的最佳阵容，以及一名新援能为它带来什么；球员的“战术”标签页会列出他对每个职责的适配度。",
+        },
+        {
+          title: "其他新功能：",
+          text: "外观设置（界面缩放、表格密度、属性颜色、取自你俱乐部的强调色、新增三种主题）、可自定义的键盘快捷键、更多球员筛选，以及适用于国家队的全队操作和锁定。",
+        },
+        {
+          title: "修正：",
+          text: "B 队的球员不再被误认为是租借中的球员：可以将他的转会安排在次日。",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0：",
@@ -4279,7 +4347,7 @@ export const zhCN: Strings = {
     copyUid: "复制 UID",
     copyName: "复制名称",
     massEdit: "批量编辑…",
-    cellChanges: "列表中的更改",
+    cellChanges: "列表中的改动",
     cellProblem: (name: string, problem: string) => `${name}：${problem}`,
   },
 
@@ -4295,8 +4363,10 @@ export const zhCN: Strings = {
     bandColour: (from: number, to: number) => `${from}–${to} 的颜色`,
     limit: (band: number) => `第 ${band} 档的最高值`,
     reset: "重置",
-    clubAccent: "使用我的球队的强调色",
-    clubAccentNote: "取自你球队队徽的颜色。",
+    clubAccent: "使用我的俱乐部的强调色",
+    clubAccentNote: "取自你俱乐部队徽的颜色。",
+    clubTheme: "动态俱乐部主题",
+    clubThemeNote: "在俱乐部及其球员的资料中显示俱乐部的颜色。",
     close: "关闭",
   },
 
@@ -4312,7 +4382,7 @@ export const zhCN: Strings = {
       history: "历史",
     },
     staffTabsLabel: "职员档案的分区",
-    hasChanges: "有更改",
+    hasChanges: "有改动",
     fullWindow: "占满窗口",
     besideList: "在列表旁",
     none: "无",
@@ -4329,7 +4399,7 @@ export const zhCN: Strings = {
 
   openProfiles: {
     label: "打开的资料",
-    notApplied: "有未应用的更改",
+    notApplied: "有未应用的改动",
     close: "关闭标签页",
     pin: "固定标签页",
     unpin: "取消固定标签页",

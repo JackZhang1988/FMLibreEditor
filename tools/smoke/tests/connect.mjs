@@ -87,7 +87,8 @@ export async function run({ app, report, connection: c }) {
   await app.waitFor(`${rows}.length > 0`, "the players' rows");
   const logo = `${rows}.map((tr) => tr.querySelector(".col-club .logo-open")).find(Boolean)`;
   await app.waitFor(logo, "a club's logo in the players' rows");
-  const clubName = await app.js(`${logo}.closest(".col-club").textContent.trim()`);
+  // The club's name as the button has it: a club with no logo has its initials in the cell's text, before the name.
+  const clubName = await app.js(`${logo}.getAttribute("aria-label")`);
   await app.click(logo, `the logo of ${clubName}`);
   const activeTab = `document.querySelector("nav.tabs .tab.active")?.firstChild?.textContent`;
   const clubHeading = `${VIS}(".profile:not(.popup) h2")?.textContent ?? ""`;
@@ -290,6 +291,8 @@ async function roleFit(app, report, profile, player) {
   const first = `${tables}[0].querySelector(".role-fit-role")`;
   const role = await app.js(`${first}.dataset.role`);
   const given = fits.find((fit) => fit.phase === "inPossession" && fit.key === role);
+  // In a low window the first role is under the end of the profile's body, where a click meets the foot of the window.
+  await app.js(`${first}.scrollIntoView({ block: "center" })`);
   await app.click(first, `the role ${role}`);
   const listed = `${tables}[0].querySelector(".role-fit-attributes")`;
   await app.waitFor(listed, `the attributes of ${role}`).catch(() => {});

@@ -21,7 +21,9 @@ import {
 } from "./editing";
 import { FilterBar } from "./FilterBar";
 import { describeError, formatNumber } from "./format";
+import { InfoTip } from "./InfoTip";
 import {
+  appText,
   choiceLabel,
   developmentText,
   fieldLabel,
@@ -40,7 +42,7 @@ import { undoFailureLines } from "./massDraft";
 import { percentText } from "./MedicalGroup";
 import { NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { PlayerDialog } from "./PlayerProfile";
-import { Fact, ProfileFrame, ReputationMeter, type Loaded } from "./ProfileParts";
+import { Fact, GroupTitle, ProfileFrame, ReputationMeter, type Loaded } from "./ProfileParts";
 import { restored, useSnapshot } from "./restore";
 import {
   ActionButton,
@@ -65,6 +67,7 @@ import type {
   NationalTeamSummary,
   SquadPlayer,
 } from "./types";
+import { useShownVersion } from "./shownVersion";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
 
 /** Which teams the list shows. */
@@ -88,7 +91,9 @@ function NationalBrowserView({ version, active, request = null, scope }: Nationa
   const [kind, setKind] = useState<Kind>(() => restored("nationalKind", readKind));
   useSnapshot("nationalKind", () => kind);
 
-  // Asked again whenever the game is read again: another save, or another build, may have them.
+  // Asked again whenever the game is read again: another save, or another build, may have them. Not while the list is
+  // not on show, but when it is shown again, as its rows are (see `useShownVersion`).
+  const shownVersion = useShownVersion(version, active);
   useEffect(() => {
     let current = true;
     nationalStatus().then(
@@ -98,7 +103,7 @@ function NationalBrowserView({ version, active, request = null, scope }: Nationa
     return () => {
       current = false;
     };
-  }, [version]);
+  }, [shownVersion]);
 
   if (status?.available === false) {
     return (
@@ -200,12 +205,24 @@ function NationalProfileView({ team, version, onClose }: NationalProfileViewProp
   const youthRating = loaded?.details?.youthRating ?? null;
   const settings = loaded?.details?.settings ?? null;
   const nationBlock = youthRating !== null || settings !== null;
+  const nation = loaded?.details?.nation ?? null;
 
   return (
     <ProfileFrame
-      picture={<NationFlag uid={info.nationUid} size={PICTURE_SIZE.clubLogo} label={info.name} />}
+      picture={<NationFlag uid={info.nationUid} size={PICTURE_SIZE.headFlag} label={info.name} />}
+      colours={info.colours}
       name={info.name}
       fullName={null}
+      // What the nation and its federation are, once read: the continent and the year the federation was founded.
+      meta={
+        nation && (nation.continent || nation.founded) ? (
+          <>
+            {nation.continent}
+            {nation.continent && nation.founded ? " · " : null}
+            {nation.founded && `${text.details.founded} ${nation.founded}`}
+          </>
+        ) : undefined
+      }
       badge={info.women ? <span className="tag women">{text.womensTeam}</span> : undefined}
       vitals={[info.code, `${profileText.uid} ${info.uid}`]}
       side={
@@ -363,7 +380,7 @@ function NationDetailsBlock({ nation, facts }: { nation: NationDetails; facts: b
         </section>
       )}
       <section className="profile-group">
-        <h3>{text.details.staff(nation.staff.length)}</h3>
+        <GroupTitle note={text.details.staffNote}>{text.details.staff(nation.staff.length)}</GroupTitle>
         {nation.staff.length === 0 ? (
           <p className="empty">{text.details.noStaff}</p>
         ) : (
@@ -388,7 +405,6 @@ function NationDetailsBlock({ nation, facts }: { nation: NationDetails; facts: b
             </table>
           </div>
         )}
-        <p className="note">{text.details.staffNote}</p>
       </section>
     </div>
   );
@@ -447,7 +463,7 @@ function NationSettingsBlock({
   );
   return (
     <section className="profile-group">
-      <h3>{text.settings.heading}</h3>
+      <GroupTitle note={text.settings.note}>{text.settings.heading}</GroupTitle>
       <div className="profile-split">
         <dl className="stats">
           {left.map(fact)}
@@ -461,7 +477,6 @@ function NationSettingsBlock({
         </dl>
         <dl className="stats">{right.map(fact)}</dl>
       </div>
-      <p className="note">{text.settings.note}</p>
     </section>
   );
 }
@@ -667,7 +682,7 @@ function NationalActions({ uid, team, version }: NationalActionsProps) {
           />
           <TeamActionMenu actions={menu} editable={editable} busy={busy} onPick={(action) => void act(action)} />
         </div>
-        <p className="note squad-hint">{text.actionsHint}</p>
+        <InfoTip label={appText.moreInfo} note={text.actionsHint} />
       </div>
       <div className="squad-actions">
         <TeamFreezes
@@ -677,7 +692,6 @@ function NationalActions({ uid, team, version }: NationalActionsProps) {
           onFreeze={(kind, on) => void freeze(kind, on)}
           version={version}
         />
-        <p className="note squad-hint">{squadText.freezeHint}</p>
       </div>
       <ResultLine ref={resultBox} result={result} busy={busy} onUndo={(take) => void undo(take)} />
     </>
@@ -717,7 +731,7 @@ function NationalSquad({ team, players, captain, viceCaptain, version, actions }
     <>
       <div className="squad-summary">
         <p className="squad-count">{text.squadHeading(nationalTeamLabel(team.kind), players.length)}</p>
-        <p className="note squad-hint">{text.squadNote}</p>
+        <InfoTip label={appText.moreInfo} note={text.squadNote} />
       </div>
       {actions}
       <div className="squad-table-wrap">

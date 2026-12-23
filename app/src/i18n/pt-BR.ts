@@ -136,8 +136,8 @@ const errors: ErrorTexts = {
   "boost.noFixtures": () =>
     "O editor não consegue ler as partidas nesta versão do jogo, então não sabe quando é dia de partida.",
   "template.name": () => "Dê um nome ao modelo.",
-  "template.empty": () => "Nenhuma das alterações escolhidas é um valor que um modelo possa guardar.",
-  "template.mixed": () => "Um modelo guarda valores de um só tipo. Escolha só alterações de jogadores, de funcionários ou de clubes.",
+  "template.empty": () => "Nenhuma das alterações selecionadas é um valor que um modelo possa guardar.",
+  "template.mixed": () => "Um modelo guarda valores de um só tipo. Selecione só alterações de jogadores, de funcionários ou de clubes.",
   "template.full": () => "Não há espaço para outro modelo. Exclua um antes.",
   "team.noTactics": () =>
     "O editor não consegue ler o quanto este time conhece a tática: esta versão do jogo ainda não foi verificada para isso, ou o time não joga com uma tática que você escolhe.",
@@ -203,6 +203,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "Você não treina nenhum clube neste save, então não há para quem observar jogadores.",
   "scout.noTactic": (p) => `Não foi possível ler a tática de ${p.club} no jogo.`,
   "scout.notPlaced": () => "O jogador não está em uma posição da tática.",
+  "scouting.noTactic": () => "O jogo não tem tática para este time.",
   "scout.unknownRole": (p) => `O editor não conhece a função ${p.role}.`,
   "setup.steamRunning": () =>
     "A Steam está aberta, então as opções de inicialização do FM27 foram mantidas; a ponte em si está instalada. Feche a Steam e " +
@@ -1013,7 +1014,7 @@ export const ptBR: Strings = {
       /** The hint in an empty age input. */
       minPlaceholder: "Mín",
       maxPlaceholder: "Máx",
-      currentAbility: "CA",
+      currentAbility: "HA",
       currentAbilityTitle: "Habilidade atual",
       potentialAbility: "POT",
       potentialAbilityTitle: "Habilidade potencial",
@@ -1021,10 +1022,10 @@ export const ptBR: Strings = {
       minHeight: "Altura mínima",
       maxHeight: "Altura máxima",
       wage: "Salário",
-      homegrownNation: "Nação de formação",
-      homegrownClub: "Clube de formação",
+      homegrownNation: "Formado no país",
+      homegrownClub: "Formado no clube",
       hideOwnClub: "Ocultar meu clube",
-      strongFoot: "Pé forte",
+      strongFoot: "Pé preferido",
       footLeft: "Esquerdo",
       footRight: "Direito",
       injured: "Lesionado",
@@ -1035,8 +1036,8 @@ export const ptBR: Strings = {
       notBannedOnly: "Somente não suspensos",
       traits: "Traços",
       traitsTitle: "Movimentos preferidos: jogadores com pelo menos um dos escolhidos",
-      traitsPick: "Movimento",
-      traitsAdd: "Adicionar movimento",
+      traitsPick: "Traço",
+      traitsAdd: "Adicionar traço",
       traitsRemove: (name: string) => (name ? `Remover ${name}` : "Remover esta linha"),
       /** The hint in an empty ability input: what it accepts. */
       nation: "País",
@@ -1923,6 +1924,7 @@ export const ptBR: Strings = {
         "só funciona enquanto o app está aberto e conectado; feche-o e o jogo volta a alterar esses valores. O app lembra " +
         "o que está congelado neste save e congela de novo na próxima vez que se conectar a ele.",
     },
+    moreInfo: "Mais informações",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2275,10 +2277,10 @@ export const ptBR: Strings = {
     },
     addNote: "Adicionar nota",
     editNote: "Editar a nota",
-    pickAll: "Escolher todas as alterações mostradas",
-    pickChange: "Escolher esta alteração",
-    picked: (count: number) => (count === 1 ? "1 escolhida" : `${format(count)} escolhidas`),
-    undoPicked: "Desfazer escolhidas",
+    pickAll: "Selecionar todas as alterações mostradas",
+    pickChange: "Selecionar esta alteração",
+    picked: (count: number) => (count === 1 ? "1 selecionada" : `${format(count)} selecionadas`),
+    undoPicked: "Desfazer selecionadas",
     clearPicked: "Limpar",
     redo: "Refazer",
     redoTitle: "Escreve o valor de novo, como uma nova alteração.",
@@ -2559,6 +2561,8 @@ export const ptBR: Strings = {
     hint: "O melhor valor de cada linha fica destacado: o mais alto, ou o mais baixo onde menor é melhor.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Adicione pelo menos dois jogadores para compará-los.",
+    pick: "Escolha com quem comparar",
+    pickHint: (max) => `Procure um jogador e escolha. Até ${max} jogadores são comparados lado a lado.`,
     loading: "Carregando os jogadores…",
     tableLabel: "Valores dos jogadores comparados",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -3380,6 +3384,7 @@ export const ptBR: Strings = {
       probability: "probabilidade",
       fee: "valor",
       similarity: "semelhança",
+      gain: "ganho",
     },
     backToScoutOrder: "Voltar à ordem do olheiro",
     showMore: (count: number) => `Mostrar mais ${format(count)}`,
@@ -3398,11 +3403,14 @@ export const ptBR: Strings = {
       wage: "Salário",
       note: "Nota do olheiro",
       money: "Valor",
+      gain: "Ganho",
       value: "Valor de mercado",
     },
     probabilityInfo:
       "Qual a chance de o jogador entrar no seu clube — uma estimativa a partir do valor, do contrato, do clube e da reputação dele.",
     probabilityInfoLabel: "O que é a probabilidade?",
+    /** The hover of the Gain column. */
+    gainTitle: "Quantos pontos o encaixe total do melhor XI subiria com ele",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `Com a bola: ${inPossession}`,
@@ -3441,7 +3449,14 @@ export const ptBR: Strings = {
       },
       attention: "Merece atenção:",
       allFine: "Todas as linhas parecem equilibradas.",
-      views: { label: "Mostrar o elenco como", pitch: "Campo", table: "Tabela" },
+      views: { label: "Mostrar o elenco como", pitch: "Campo", table: "Tabela", eleven: "Melhor XI" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "ninguém",
+        total: (n: string) => `Encaixe total ${n}`,
+        leftOut: (names: string) => `De fora: ${names}`,
+        withUnavailable: "Contar também lesionados e suspensos",
+      },
       pitchLabel: "O elenco no campo, linha por linha",
       coverCount: (count: number) => `${format(count)} podem cobrir`,
       adviceFor: (position: string) => `Conselho de contratação para ${position}`,
@@ -3837,17 +3852,26 @@ export const ptBR: Strings = {
       bannedHint: "Jogadores com uma suspensão",
       lowMoraleHint: (below: string) => `Jogadores com moral abaixo de ${below}`,
       tiredHint: (below: string) => `Jogadores com energia abaixo de ${below}`,
-      unrestHint: "Jogadores com quem alguns companheiros estão insatisfeitos",
       contractsHint: (months: number) => `Jogadores cujos contratos terminam em até ${months} meses`,
       development: "Evolução",
-      weakest: "Posições mais fracas",
-      latest: "Últimas alterações",
       developmentHint: "Habilidade atual comparada à de um mês atrás, pelos registros semanais do app",
-      weakestHint: "As três linhas do time principal com menos habilidade",
-      latestHint: "O que o editor escreveu por último para este time",
       more: (count: number) => `e mais ${format(count)}`,
       listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 jogador" : `${format(count)} jogadores`}`,
       showAll: "Mostrar todos",
+      lowSharpness: "Ritmo baixo",
+      lowCohesion: "Entrosamento baixo",
+      lowTactics: "Familiaridade baixa",
+      growth: "Margem de evolução",
+      lowSharpnessHint: (below: string) => `Jogadores com ritmo de jogo abaixo de ${below}`,
+      lowCohesionHint: (below: string) => `Jogadores com entrosamento com o clube abaixo de ${below}`,
+      lowTacticsHint: (below: string) => `Jogadores com familiaridade tática abaixo de ${below}`,
+      unrestHint: "Jogadores com quem alguns companheiros estão insatisfeitos",
+      growthHint: (points: number) => `Jogadores cuja habilidade potencial supera a atual em pelo menos ${points}`,
+      none: "Ninguém",
+      choose: "Escolher painéis",
+      chooseNote: "Um painel marcado é mostrado; as setas mudam a ordem.",
+      moveUp: (card: string) => `Mover ${card} para cima`,
+      moveDown: (card: string) => `Mover ${card} para baixo`,
     },
   },
 
@@ -3897,14 +3921,14 @@ export const ptBR: Strings = {
     undoTitle: "Grava de volta no jogo tudo o que esta receita alterou",
     templates: "Modelos",
     template: "Modelo",
-    templateValues: (count: number) => (count === 1 ? "1 valor" : `${count} valores`),
+    templateValues: (count: number) => (count === 1 ? "1 valor" : `${format(count)} valores`),
     templateNow: "Agora",
     templateAfter: "Depois",
     templateTable: "Valores que o modelo gravaria",
     templateNothing: "Nada a gravar: os valores já são os mesmos.",
     deleteTemplate: "Excluir modelo",
     cancel: "Cancelar",
-    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor gravado" : `${written} valores gravados`}, ${refused} recusado${refused === 1 ? "" : "s"}`,
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor gravado" : `${format(written)} valores gravados`}, ${format(refused)} recusado${refused === 1 ? "" : "s"}`,
   },
 
   /**
@@ -4017,6 +4041,50 @@ export const ptBR: Strings = {
     link: "Novidades",
     command: "Novidades desta versão",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "A atualização de 15 de dezembro é reconhecida no Game Pass, na Steam e no Mac, e tudo funciona nela como antes.",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "Mais rápido e sem travamentos.",
+          text: "A janela não para mais enquanto o editor lê o jogo: a espera mais longa caiu de 3,5 segundos para um quinquagésimo de segundo. Uma busca responde em cerca de 60 ms, onde levava 220, um perfil abre em 60, onde levava 170, e o app carrega cerca de um sétimo do que carregava ao iniciar.",
+        },
+        {
+          title: "Tabelas.",
+          text: "As listas mostram todas as linhas, não só as primeiras centenas. Mova, redimensione, oculte e adicione colunas, ordene por várias e salve layouts com um nome. Selecione várias linhas, clique com o botão direito em uma linha para abrir o menu dela e dê um clique duplo em uma célula para editar o valor ali mesmo.",
+        },
+        {
+          title: "Perfis.",
+          text: "Um perfil aparece em abas sob um cabeçalho que não sai do lugar e pode ocupar a janela inteira. Mantenha vários abertos como abas, fixe-os, volte e avance ou coloque dois lado a lado. Pare o ponteiro sobre um nome para ver um perfil pequeno e marque seus favoritos com uma estrela.",
+        },
+        {
+          title: "Carreiras separadas.",
+          text: "O que você congela, as velocidades de evolução, o histórico de alterações e os registros semanais agora seguem o arquivo de save, então a cópia de uma carreira salva com outro nome começa com os seus próprios.",
+        },
+        {
+          title: "Velocidade de evolução.",
+          text: "+1, +2, +3 ou +5 de habilidade atual por mês, ou uma meta de habilidade até uma data, no lugar de ×2 a ×10: o que o jogo dá conta para isso, então um mês traz o que a velocidade diz.",
+        },
+        {
+          title: "Alterações.",
+          text: "Um aviso oferece Desfazer logo depois de uma gravação. Na tela Alterações, dê uma nota a uma alteração, desfaça várias de uma vez, grave de novo uma desfeita, coloque marcas no histórico e salve valores como modelo para gravar em outro.",
+        },
+        {
+          title: "Meu clube e Observação.",
+          text: "Meu clube mostra o próximo jogo, as médias do time e quem evoluiu recentemente, e você escolhe quais ações de time viram botões. A Observação tem o Melhor XI para a tática que você usa e o que uma contratação acrescentaria a ele; a aba Tática de um jogador lista o encaixe dele em cada função.",
+        },
+        {
+          title: "Mais novidades.",
+          text: "Configurações de Aparência (escala, altura das linhas, cores dos atributos, um destaque do seu clube, mais três temas), atalhos de teclado que você pode mudar, mais filtros de jogadores e as ações de time e os congelamentos para uma seleção.",
+        },
+        {
+          title: "Correções.",
+          text: "O jogador de um time B não é mais tomado por um jogador emprestado: a transferência dele pode ser agendada para o dia seguinte.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",
@@ -4212,7 +4280,7 @@ export const ptBR: Strings = {
         return "Da última vez, algo ficou em espera.";
       }
       const one = parts.length === 1 && frozen + development === 1;
-      return `Da última vez, ${parts.join(" e ")} ${one ? "estava ativo" : "estavam ativos"}.`;
+      return `Da última vez, ${parts.join(" e ")} ${one ? (frozen === 1 ? "estava ativo" : "estava ativa") : "estavam ativos"}.`;
     },
     turnOn: "Ativar",
     notNow: "Agora não",
@@ -4243,7 +4311,7 @@ export const ptBR: Strings = {
     unfreezeAll: "Descongelar tudo",
     allToNormal: "Tudo no normal",
     unfrozen: (count) => `${format(count)} descongelados`,
-    normalAgain: (count) => `${format(count)} de volta ao ritmo do jogo`,
+    normalAgain: (count) => `${format(count)} de volta à velocidade do jogo`,
     close: "Fechar",
     allSpeedsNormal: "Todas as velocidades no normal",
   },
@@ -4302,6 +4370,8 @@ export const ptBR: Strings = {
     reset: "Redefinir",
     clubAccent: "Destaque do meu clube",
     clubAccentNote: "Usa a cor do escudo do seu clube.",
+    clubTheme: "Tema dinâmico do clube",
+    clubThemeNote: "Mostra as cores do clube no perfil dele e no de seus jogadores.",
     close: "Fechar",
   },
 
@@ -4343,8 +4413,8 @@ export const ptBR: Strings = {
     closeOthers: "Fechar as outras",
     back: "Voltar",
     forward: "Avançar",
-    noBack: "Nenhum perfil antes",
-    noForward: "Nenhum perfil depois",
+    noBack: "Nenhum perfil anterior",
+    noForward: "Nenhum perfil seguinte",
     pair: "Dois perfis lado a lado",
     single: "Um perfil",
     openInTab: "Abrir em nova aba",

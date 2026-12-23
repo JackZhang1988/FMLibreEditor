@@ -186,6 +186,21 @@ export function AppearanceDialog({ onClose }: AppearanceDialogProps) {
               {text.clubAccentNote}
             </p>
           </div>
+
+          <div className="name-field">
+            <label className="freeze-toggle">
+              <input
+                type="checkbox"
+                checked={looks.clubTheme}
+                aria-describedby={id("theme-note")}
+                onChange={(event) => setAppearance({ clubTheme: event.currentTarget.checked })}
+              />
+              {text.clubTheme}
+            </label>
+            <p id={id("theme-note")} className="name-hint">
+              {text.clubThemeNote}
+            </p>
+          </div>
         </div>
 
         <footer className="modal-foot">

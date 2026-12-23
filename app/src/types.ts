@@ -354,6 +354,8 @@ export interface ClubSummary {
   league: string | null;
   leagueUid: number | null;
   leagueNation: string | null;
+  /** Its two colours, each 0xRRGGBB (see clubColours.ts); null where the game's layout does not place them. */
+  colours: { foreground: number; background: number } | null;
 }
 
 /** A nation's men's or women's national team, as the National teams list shows it (see `search_national_teams`). */
@@ -370,6 +372,8 @@ export interface NationalTeamSummary {
   reputation: number | null;
   /** How many players the senior team lists. */
   players: number;
+  /** Its two colours, kept as a club's are; null where the game's layout does not place them. */
+  colours: { foreground: number; background: number } | null;
 }
 
 /**
@@ -2125,16 +2129,6 @@ export interface DepthLine {
   ageing: boolean;
 }
 
-/** One of the three weakest lines of a club's senior squad (see `club_weakest`), the weakest first. */
-export interface WeakLine {
-  /** The line's key, as `DepthLine.key`. */
-  key: string;
-  /** Its best player; null where nobody plays there. */
-  best: PlayerSummary | null;
-  /** Nobody has his best position in the line. */
-  missing: boolean;
-}
-
 export type DepartureAction = "sell" | "loan" | "release";
 
 /**
@@ -2248,6 +2242,47 @@ export interface Suggestion extends Fitting {
   /** The club his contract is with, when it is not the one he plays for (he is on loan, or in its second team). */
   ownerClub: string | null;
   ownerClubUid: number | null;
+  /**
+   * How much the total fit of the club's best XI for its tactic would rise with him, to one decimal (0 when he would
+   * not make it), and the index of the place he would take; left out where the tactic could not be read.
+   */
+  gain?: number;
+  gainSlot?: number;
+}
+
+/** A place of a tactic, goalkeeper first, as the core reads it. */
+export interface TacticSlot {
+  index: number;
+  /** Its roles' keys, where the editor knows their masks, and the masks as stored, in hex. */
+  inPossession: string | null;
+  outOfPossession: string | null;
+  inPossessionMask: string;
+  outOfPossessionMask: string;
+  line: Line | null;
+  side: "right" | "left" | null;
+  /** Its position with the ball and without it (position keys); null where not known. */
+  position: string | null;
+  positionWithout: string | null;
+  player: number | null;
+}
+
+/** A player picked for a place of the best XI, with his fit there (1–20, one decimal) and in each phase. */
+export interface ElevenPick {
+  uid: number;
+  name: string;
+  fit: number;
+  fitIn: number | null;
+  fitOut: number | null;
+}
+
+/** What `best_eleven` returns: the places of the first team's tactic with their first and second choices. */
+export interface BestEleven {
+  club: ClubSummary;
+  places: { place: TacticSlot; first: ElevenPick | null; second: ElevenPick | null }[];
+  /** The sum of the first choices' fits. */
+  total: number;
+  /** The players left out as injured or banned. */
+  leftOut: { uid: number; name: string; injured: boolean; banned: boolean }[];
 }
 
 /** What `scouting_suggest` returns. */

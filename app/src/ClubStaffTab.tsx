@@ -13,7 +13,8 @@ import { ClubSearch } from "./ClubSearch";
 import { changeLog, clubStaff, moveClubStaff, planClubStaffMove, releaseClubStaff, undoBatch } from "./editing";
 import { describeError } from "./format";
 import { intlLocale } from "./i18n";
-import { clubStaffText as text, jobLabel, massEditText, moveText, profileText, staffListText } from "./labels";
+import { InfoTip } from "./InfoTip";
+import { appText, clubStaffText as text, jobLabel, massEditText, moveText, profileText, staffListText } from "./labels";
 import { MassEditDialog, type MassScope } from "./MassEditDialog";
 import { undoFailureLines } from "./massDraft";
 import { ClubLine } from "./MoveDialog";
@@ -383,7 +384,7 @@ export function ClubStaffTab({ club, version, panel }: ClubStaffTabProps) {
                 {massEditText.button}
               </button>
             </div>
-            <p className="note squad-hint">{text.hint}</p>
+            <InfoTip label={appText.moreInfo} note={text.hint} />
           </div>
 
           <ResultLine ref={resultBox} result={result} busy={busy} onUndo={(take) => void undo(take)} />

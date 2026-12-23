@@ -31,8 +31,8 @@ use fmlibre_core::{
     ScoutPosition, ScoutRequest, Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship,
     SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
     StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
-    Target, Tie, TieTarget, Timeline, WeakLine, competition_prizes, diagnostics_report, fill_tie_names, find_game,
-    logo_accent, nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
+    Target, Tie, TieTarget, Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, logo_accent,
+    nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
 };
 use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
@@ -1133,26 +1133,31 @@ impl Connection {
         session.recheck();
         #[cfg(target_os = "macos")]
         let mut report_tabs = current_person::ReportTabs::default();
-        // The file the save is in is looked for beside the lists being read: each takes a while.
-        let (file, lists) = std::thread::scope(|scope| {
+        // The file the save is in is looked for while the lists are read, and the lists are read at the same time as
+        // one another: each takes a while, and none needs another to be read first.
+        let (file, players, staff, clubs, nationals) = std::thread::scope(|scope| {
             #[cfg(target_os = "macos")]
             if session.fingerprint == current_person::BUILD {
                 scope.spawn(|| report_tabs = current_person::ReportTabs::locate(&session.process));
             }
+            // A list that panics while being read panics here, as it did when the lists were read one after another.
+            fn joined<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+                handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            }
             let file = scope.spawn(|| std::env::var_os(NO_SAVE_FILE).is_none().then(|| session.save_file()).flatten());
-            let lists = (|| -> Result<_, Failure> {
-                Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
-            })();
-            (file.join().ok().flatten(), lists)
+            let staff = scope.spawn(|| session.staff());
+            let clubs = scope.spawn(|| session.clubs().map(ClubIndex::new));
+            let nationals = scope.spawn(|| session.national_teams().map(NationalIndex::new));
+            let players = session.players().map(PlayerIndex::new);
+            (file.join().ok().flatten(), players, joined(staff), joined(clubs), joined(nationals))
         });
-        let (players, staff, clubs) = lists?;
+        let (players, staff, clubs) = (players?, staff?, clubs?);
         let human_clubs = staff.iter().filter(|member| member.is_human).filter_map(|member| member.club_uid).collect();
         let mut humans: Vec<u32> = staff.iter().filter(|member| member.is_human).map(|member| member.uid).collect();
         humans.sort_unstable();
         // The career: its human managers, and the file its save is in where that is known.
         let save = save_of(&session, &humans).map(|managers| careers::key_of(&managers, file.as_ref()));
         let staff = StaffIndex::new(staff);
-        let nationals = session.national_teams().map(NationalIndex::new);
         let (history, log, records, reread) = match kept {
             Some(kept) if kept.save == save => (kept.history, kept.log, kept.records, Some((kept.loaded, kept.places))),
             _ => {
@@ -5642,8 +5647,9 @@ fn sort_keys<O>(order: Option<O>, orders: Option<Vec<O>>) -> Vec<O> {
 
 /// Players matching `query`, highest current ability first unless the keys `orders` (or the one `order`) sort them
 /// otherwise; at most `limit` rows from `offset` on (see `page`), with the values of the added `columns` the list shows
-/// (see `Page::extra`). Off the window's thread, as a search is asked while typing: a record being taken in the
-/// background must not hold the window up while it waits.
+/// (see `Page::extra`). `kind_of` keeps to the players of the same kind as the player with that UID, men or women:
+/// those a comparison offers beside him. Off the window's thread, as a search is asked while typing: a record being
+/// taken in the background must not hold the window up while it waits.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 async fn search_players(
@@ -5655,6 +5661,7 @@ async fn search_players(
     order: Option<PlayerOrder>,
     orders: Option<Vec<PlayerOrder>>,
     columns: Option<Vec<String>>,
+    kind_of: Option<u32>,
 ) -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
     let orders = sort_keys(order, orders);
     tauri::async_runtime::spawn_blocking(move || -> Result<Page<fmlibre_core::PlayerSummary>, Failure> {
@@ -5662,6 +5669,9 @@ async fn search_players(
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
         let mut filter = filter.unwrap_or_default();
+        if let Some(woman) = kind_of.and_then(|uid| connection.players.get(uid)).and_then(|player| player.woman) {
+            filter.player.women = Some(woman);
+        }
         connection.prepare_player_filter(&mut filter);
         let ask =
             PageAsk::new(offset, limit, &query, (&filter, &orders), (connection.writes, connection.players.changes()));
@@ -5753,6 +5763,21 @@ async fn search_clubs(
         Ok(found)
     })
     .await?
+}
+
+/// The colours of every club that has them, as the window draws a club in them (a shirt where a player has no
+/// picture, the lines of a club's profile): for each such club its UID, the colour the game writes its name in and
+/// the one it writes it on, each 0xRRGGBB, one after another. Only reads what the club list holds.
+#[tauri::command(async)]
+fn club_colours(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(connection
+        .clubs
+        .iter()
+        .filter_map(|club| club.colours.map(|colours| [club.uid, colours.foreground, colours.background]))
+        .flatten()
+        .collect())
 }
 
 /// The leagues the clubs `filter` selects play in this season, for the club list's league filter: grouped by their
@@ -8243,30 +8268,55 @@ fn scouting_overview(state: State<'_, AppState>) -> Result<ScoutingOverview, Fai
     })
 }
 
-/// The three weakest lines of the senior squad of the club `club`, any club, not only the user's (see
-/// `Session::weakest_lines`): My club's card of the weakest positions. Only reads memory. Off the window's thread, as
-/// in `club_details`.
-#[tauri::command]
-async fn club_weakest(app: tauri::AppHandle, club: u32) -> Result<Vec<WeakLine>, Failure> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<WeakLine>, Failure> {
-        let state = app.state::<AppState>();
-        let guard = state.lock()?;
-        let connection = guard.as_ref().ok_or_else(not_connected)?;
-        let summary = connection.clubs.get(club).ok_or_else(|| not_found(Entity::Club, club))?;
-        Ok(connection.session.weakest_lines(summary, &connection.players)?)
-    })
-    .await?
-}
-
-/// Players a scout would recommend for the position `request` describes, for the human manager's club. Only reads
-/// memory.
+/// Players a scout would recommend for the position `request` describes, for the human manager's club, each with what
+/// he would add to the best eleven for the tactic its first team plays, where that tactic can be read (the injured and
+/// the banned left out of the squad); without it the suggestions carry no gain. Only reads memory.
 #[tauri::command(async)]
 fn scouting_suggest(state: State<'_, AppState>, request: ScoutRequest) -> Result<Scouted, Failure> {
     let guard = state.lock()?;
     let connection = guard.as_ref().ok_or_else(not_connected)?;
     let club = scouting_club(connection)?;
     let buyer = scouting_buyer(connection, club)?;
-    Ok(connection.session.scout(&request, &buyer, &connection.players, &connection.clubs, &connection.human_clubs)?)
+    let session = &connection.session;
+    let slots = session.team_slots(club, 0).ok().flatten();
+    let squad = slots.as_ref().and_then(|_| session.eleven_squad(club, 0, &connection.players, false).ok());
+    let eleven = slots
+        .as_deref()
+        .zip(squad.as_ref())
+        .map(|(slots, squad)| fmlibre_core::ElevenOf { slots, squad: &squad.squad });
+    let (players, clubs, humans) = (&connection.players, &connection.clubs, &connection.human_clubs);
+    Ok(session.scout(&request, &buyer, players, clubs, humans, eleven)?)
+}
+
+/// What `best_eleven` answers: the club, the places of its first team's tactic with their first and second choices,
+/// the first choices' total fit, and the players left out as injured or banned.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BestElevenAnswer {
+    club: ClubSummary,
+    #[serde(flatten)]
+    eleven: fmlibre_core::BestEleven,
+    left_out: Vec<fmlibre_core::Unavailable>,
+}
+
+/// The best eleven of the human manager's club for the tactic its first team plays, read through the game's tactics
+/// manager (no pass over memory): the squad is the team's players who play for it, the injured and the banned left out
+/// unless `with_unavailable`. Fails with `scouting.noTactic` where the tactic cannot be read. Only reads memory.
+#[tauri::command(async)]
+fn best_eleven(state: State<'_, AppState>, with_unavailable: bool) -> Result<BestElevenAnswer, Failure> {
+    let guard = state.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    let club = scouting_club(connection)?;
+    let slots = connection
+        .session
+        .team_slots(club, 0)?
+        .ok_or_else(|| Failure::new("scouting.noTactic", "The game has no tactic for this team."))?;
+    let squad = connection.session.eleven_squad(club, 0, &connection.players, with_unavailable)?;
+    Ok(BestElevenAnswer {
+        club: club.clone(),
+        eleven: fmlibre_core::best_eleven(&slots, &squad.squad),
+        left_out: squad.left_out,
+    })
 }
 
 /// The players of one list of opportunities (contracts running out, release clauses below a player's value, unhappy
@@ -9326,7 +9376,6 @@ pub fn run() {
             player_details,
             player_progress,
             squad_progress,
-            club_weakest,
             staff_details,
             club_details,
             list_nations,
@@ -9421,6 +9470,7 @@ pub fn run() {
             club_squads,
             scouting_overview,
             scouting_suggest,
+            best_eleven,
             scouting_opportunities,
             scouting_similar,
             role_fit,
@@ -9436,6 +9486,7 @@ pub fn run() {
             max_attributes,
             graphics_info,
             club_accent,
+            club_colours,
             self_update::can_self_update,
             self_update::install_update,
             self_update::restart_app,

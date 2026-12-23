@@ -1,5 +1,6 @@
 // "Transfer advice": the brief (a position, roles, a purpose, filters) and what the scout recommends for it. The
-// scout picks its recommendations in the core (see `Session::scout`); the table can sort them by any column.
+// scout picks its recommendations in the core (see `Session::scout`); the table can sort them by any column. Where the
+// first team's tactic can be read, a Gain column says what each would add to the best XI's total fit.
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toPounds } from "./currency";
@@ -113,7 +114,7 @@ const PAGE = 50;
 const MOST = 200;
 
 /** The columns the advice can be sorted by; `rank` is the scout's own order, best first. */
-type AdviceSort = "rank" | "name" | "age" | "ca" | "pa" | "fit" | "probability" | "fee";
+type AdviceSort = "rank" | "name" | "age" | "ca" | "pa" | "fit" | "gain" | "probability" | "fee";
 
 /** The columns that sort from the lowest first when picked; the others start with the highest. */
 const ASCENDING_FIRST: ReadonlySet<AdviceSort> = new Set(["rank", "name", "age", "fee"]);
@@ -173,12 +174,20 @@ function sortValue(entry: Ranked, by: AdviceSort): number | string | null {
       return s.player.potentialAbility;
     case "fit":
       return s.fit;
+    case "gain":
+      return s.gain ?? null;
     case "probability":
       return s.probability;
     case "fee":
       return s.fee;
   }
 }
+
+/** What a signing adds to the best XI's total fit: "+1.3", or a dash for none. */
+const gainText = (gain: number | undefined) =>
+  gain === undefined || gain <= 0
+    ? text.none
+    : `+${formatNumber(gain, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 
 function sortAdvice(list: Ranked[], order: ColumnOrder<AdviceSort>): Ranked[] {
   const direction = order.ascending ? 1 : -1;
@@ -295,13 +304,13 @@ export function ScoutRecommendations({
     () => sortAdvice((result?.suggestions ?? []).map((suggestion, i) => ({ suggestion, rank: i + 1 })), order),
     [result, order],
   );
-  const header = (by: AdviceSort, label: string, className?: string, extra?: ReactNode) => (
+  const header = (by: AdviceSort, label: string, className?: string, extra?: ReactNode, title?: string) => (
     <SortHeader
       by={by}
       order={order}
       onSort={sortBy}
       label={label}
-      title={text.sortBy(text.sortNames[by])}
+      title={title ?? text.sortBy(text.sortNames[by])}
       className={className}
     >
       {extra}
@@ -310,6 +319,8 @@ export function ScoutRecommendations({
 
   const roleNames = [brief.inPossession, brief.outOfPossession].filter(Boolean).map(roleName);
   const more = result !== null && result.suggestions.length >= limit && limit < MOST && result.eligible > limit;
+  // The Gain column shows only where the best XI could be weighed: some suggestion carries a gain.
+  const gains = result?.suggestions.some((s) => s.gain !== undefined) ?? false;
 
   return (
     <div className="scout-recommend" hidden={hidden}>
@@ -504,6 +515,7 @@ export function ScoutRecommendations({
                   {header("ca", text.columns.ca, "num")}
                   {header("pa", text.columns.pa, "num")}
                   {header("fit", text.columns.fit)}
+                  {gains && header("gain", text.columns.gain, "num scout-col-gain", undefined, text.gainTitle)}
                   {header("probability", text.columns.probability, "num scout-col-probability", <ProbabilityInfo />)}
                   {header("fee", text.columns.money, "num")}
                   <th>{text.columns.note}</th>
@@ -521,6 +533,7 @@ export function ScoutRecommendations({
                       key={suggestion.player.uid}
                       rank={rank}
                       suggestion={suggestion}
+                      gains={gains}
                       onOpen={onOpen}
                       actions={{
                         onCompare: () =>
@@ -628,11 +641,14 @@ const moneyTitle = (s: Suggestion) =>
 function SuggestionRow({
   rank,
   suggestion: s,
+  gains,
   onOpen,
   actions,
 }: {
   rank: number;
   suggestion: Suggestion;
+  /** Whether the table has the Gain column. */
+  gains: boolean;
   onOpen: (player: PlayerSummary) => void;
   actions: RowHandlers;
 }) {
@@ -661,6 +677,11 @@ function SuggestionRow({
           <RoleAbbreviations inPossession={s.inPossessionRole} outOfPossession={s.outOfPossessionRole} />
         </div>
       </td>
+      {gains && (
+        <td className="num scout-gain" data-tip={text.gainTitle}>
+          {gainText(s.gain)}
+        </td>
+      )}
       <td className={`num scout-probability ${level}`} title={all || undefined}>
         {formatPercent(s.probability)}
       </td>

@@ -161,7 +161,7 @@ const errors: ErrorTexts = {
   "move.onLoan": () =>
     "この選手はローン移籍中です。先にプロフィールのローン欄で呼び戻すか、完全移籍にしてください。",
   "move.bTeam": () =>
-    "この選手はクラブのBチームでプレーしています。ゲームはBチームを別のクラブとして扱います。移籍を翌日に手配してください。ゲーム自身が移籍を行います。",
+    "この選手はクラブのBチームでプレーしています。ゲームはBチームを独立したクラブとして扱うため、移籍は翌日に手配してください。移籍はゲーム自身が行います。",
   "move.notOnLoan": () => "この選手はローン移籍中ではありません。",
   "move.playerCoach": () => "選手兼コーチは移籍させられません：スタッフとしても働いているためです。",
   "move.unusualContract": () => "この選手の契約は通常の選手契約ではありません。",
@@ -284,6 +284,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "このセーブではクラブを率いていないため、スカウトする対象がありません。",
   "scout.noTactic": (p) => `${p.club} の戦術をゲームから読み取れませんでした。`,
   "scout.notPlaced": () => "この選手は戦術のどのポジションにも配置されていません。",
+  "scouting.noTactic": () => "このチームの戦術がゲームにありません。",
   "scout.unknownRole": (p) => `エディターが知らない役割です：${p.role}。`,
   "setup.steamRunning": () =>
     "Steam が起動中のため、FM27 の起動オプションは変更しませんでした。ブリッジ自体はインストール済みです。Steam を終了して" +
@@ -1023,7 +1024,7 @@ export const ja: Strings = {
       more: "その他のフィルター",
       fewer: "フィルターを減らす",
       chips: "有効なフィルター",
-      removeChip: (label) => `フィルターを削除: ${label}`,
+      removeChip: (label) => `フィルターを削除：${label}`,
       chipValue: (label, value) => `${label}：${value}`,
       noMatch: "該当なし",
       clear: "クリア",
@@ -1062,9 +1063,9 @@ export const ja: Strings = {
       bannedOnly: "出場停止者のみ",
       notBannedOnly: "出場停止者以外のみ",
       traits: "特性",
-      traitsTitle: "プレースタイル：選択したいずれかを持つ選手",
-      traitsPick: "プレースタイル",
-      traitsAdd: "プレースタイルを追加",
+      traitsTitle: "特性：選択したいずれかを持つ選手",
+      traitsPick: "特性",
+      traitsAdd: "特性を追加",
       traitsRemove: (name: string) => (name ? `${name}を削除` : "この行を削除"),
       nation: "国籍",
       club: "クラブ",
@@ -1739,6 +1740,7 @@ export const ja: Strings = {
         "アプリを開いて接続している間だけ働きます。アプリを閉じると、ゲームは再び値を変えます。アプリはこのセーブで固定して" +
         "いるものを覚えていて、次に接続したときに再び固定します。",
     },
+    moreInfo: "詳細情報",
 
     connect: {
       title: "Football Manager 27 に接続",
@@ -1939,7 +1941,7 @@ export const ja: Strings = {
       field: "項目",
       before: "変更前",
       after: "変更後",
-      lasts: "持続",
+      lasts: "持続期間",
       status: "状態",
     },
     kinds: { player: "選手", staff: "スタッフ", club: "クラブ", nationalTeam: "代表チーム", competition: "大会" },
@@ -1990,7 +1992,7 @@ export const ja: Strings = {
     lastingTitle: {
       save: "ゲームがセーブすれば残ります。",
       season: "ゲームが次のシーズンを準備するまでです。",
-      open: "ゲームはセーブを読み込むと自分の値に戻します。アプリは接続中にこれを再度書き込みます。",
+      open: "ゲームはセーブを読み込むと元の値に戻しますが、アプリが接続中に再度書き込みます。",
     },
     addNote: "メモを追加",
     editNote: "メモを編集",
@@ -2216,6 +2218,8 @@ export const ja: Strings = {
     title: "比較",
     hint: "各行で最も良い値を強調表示します：最も高い値、低いほど良い項目では最も低い値。",
     tooFew: "比較するには2人以上追加してください。",
+    pick: "比較する相手を選ぶ",
+    pickHint: (max) => `選手を検索して選びます。最大${max}人を並べて比較できます。`,
     loading: "選手を読み込み中…",
     tableLabel: "比較する選手の値",
     highest: "最高",
@@ -2724,9 +2728,9 @@ export const ja: Strings = {
     moreActions: "その他の操作",
     moreActionsTitle: "チーム全体への操作を1つずつ",
     chooseButtons: "ボタンを選ぶ…",
-    chooseButtonsTitle: "列にボタンとして置く操作を選ぶ",
+    chooseButtonsTitle: "ボタンとして並べる操作を選ぶ",
     buttonsDialog: {
-      title: "列のボタン",
+      title: "並べるボタン",
       note: "チェックした操作はボタンになり、それ以外は「その他の操作」に入ります。",
       reset: "リセット",
       close: "閉じる",
@@ -2989,6 +2993,7 @@ export const ja: Strings = {
       probability: "獲得可能性",
       fee: "移籍金",
       similarity: "類似度",
+      gain: "上積み",
     },
     backToScoutOrder: "スカウトの順位に戻す",
     showMore: (count: number) => `さらに${format(count)}人を表示`,
@@ -3007,11 +3012,14 @@ export const ja: Strings = {
       wage: "給与",
       note: "スカウトのメモ",
       money: "移籍金",
+      gain: "上積み",
       value: "市場価値",
     },
     probabilityInfo:
       "選手があなたのクラブに加入する可能性 — 市場価値・契約・クラブ・評価から見積もったものです。",
     probabilityInfoLabel: "獲得可能性とは？",
+    /** The hover of the Gain column. */
+    gainTitle: "この選手が加わるとベスト11の合計適合度が何ポイント上がるか",
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
         inPossession !== null && `ボール保持時：${inPossession}`,
@@ -3051,7 +3059,14 @@ export const ja: Strings = {
       attention: "要確認：",
       allFine: "すべてのラインのバランスが取れています。",
       /** The switch between the pitch and the table. */
-      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表" },
+      views: { label: "スカッドの表示", pitch: "ピッチ", table: "表", eleven: "ベスト11" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "なし",
+        total: (n: string) => `合計適合度 ${n}`,
+        leftOut: (names: string) => `除外：${names}`,
+        withUnavailable: "負傷者と出場停止者も含める",
+      },
       pitchLabel: "ピッチ上のスカッド（ライン別）",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)}人がカバー可能`,
@@ -3467,14 +3482,14 @@ export const ja: Strings = {
     undoTitle: "このレシピが変更したすべてをゲームに書き戻します",
     templates: "テンプレート",
     template: "テンプレート",
-    templateValues: (count: number) => `${count}個の値`,
+    templateValues: (count: number) => `${format(count)}個の値`,
     templateNow: "現在",
     templateAfter: "変更後",
     templateTable: "テンプレートが書き込む値",
     templateNothing: "書き込むものはありません。値はすでに同じです。",
     deleteTemplate: "テンプレートを削除",
     cancel: "キャンセル",
-    templateApplied: (written: number, refused: number) => `${written}個の値を書き込み、${refused}個は拒否されました`,
+    templateApplied: (written: number, refused: number) => `${format(written)}個の値を書き込み、${format(refused)}個は拒否されました`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3522,7 +3537,7 @@ export const ja: Strings = {
     target: {
       label: "目標",
       ability: "目指す現在能力",
-      date: "達成する日付",
+      date: "達成期限",
       set: "設定",
       title: "この日付までにこの現在能力に届く速度を設定します",
     },
@@ -3597,17 +3612,26 @@ export const ja: Strings = {
       bannedHint: "出場停止中の選手",
       lowMoraleHint: (below: string) => `士気が${below}未満の選手`,
       tiredHint: (below: string) => `コンディションが${below}未満の選手`,
-      unrestHint: "チームメイトの一部が不満を持っている選手",
       contractsHint: (months: number) => `契約が${months}か月以内に満了する選手`,
       development: "成長",
-      weakest: "最も弱いポジション",
-      latest: "最近の変更",
       developmentHint: "1か月前と比べた現在能力（アプリの週ごとの記録から）",
-      weakestHint: "トップチームで能力が最も低い3つのライン",
-      latestHint: "エディターがこのチームに最後に書き込んだ内容",
       more: (count: number) => `ほか${format(count)}人`,
       listed: (title: string, count: number) => `${title}：${format(count)}人`,
       showAll: "すべて表示",
+      lowSharpness: "試合勘が低い",
+      lowCohesion: "連携が低い",
+      lowTactics: "戦術理解度が低い",
+      growth: "伸びしろ",
+      lowSharpnessHint: (below: string) => `試合勘が${below}未満の選手`,
+      lowCohesionHint: (below: string) => `クラブとの連携が${below}未満の選手`,
+      lowTacticsHint: (below: string) => `戦術理解度が${below}未満の選手`,
+      unrestHint: "チームメイトの一部が不満を持っている選手",
+      growthHint: (points: number) => `潜在能力が現在能力より${points}以上高い選手`,
+      none: "なし",
+      choose: "カードを選ぶ",
+      chooseNote: "チェックしたカードが表示され、矢印で順番を変えられます。",
+      moveUp: (card: string) => `${card}を上へ`,
+      moveDown: (card: string) => `${card}を下へ`,
     },
   },
 
@@ -3623,6 +3647,50 @@ export const ja: Strings = {
     link: "新機能",
     command: "このバージョンの新機能",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1：",
+          text: "12 月 15 日のアップデートに Game Pass、Steam、Mac で対応し、すべてこれまでどおり動作します。",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "より速く、もう固まりません：",
+          text: "エディターがゲームを読み取っている間もウィンドウが止まらなくなりました。最も長い停止は 3.5 秒から 50 分の 1 秒になりました。検索は 220 ms かかっていたところを約 60 ms で返し、プロフィールは 170 ms かかっていたところを 60 ms で開き、起動時に読み込む量は以前の約 7 分の 1 です。",
+        },
+        {
+          title: "表：",
+          text: "リストは最初の数百行だけでなく、すべての行を表示します。列の移動、幅の変更、非表示、追加ができ、複数の列で並べ替え、レイアウトを名前を付けて保存できます。複数の行を選択でき、行を右クリックするとその行のメニューが開き、セルをダブルクリックするとその場で値を編集できます。",
+        },
+        {
+          title: "プロフィール：",
+          text: "プロフィールは動かないヘッダーの下にタブで表示され、ウィンドウ全体に広げることもできます。複数をタブとして開いたままにし、タブを固定し、戻る・進むで移動し、2 つを並べて表示できます。名前にポインターを合わせると小さなプロフィールが表示され、お気に入りに星を付けられます。",
+        },
+        {
+          title: "キャリアごとに別々に：",
+          text: "固定したもの、成長速度、変更履歴、週ごとの記録はセーブファイルごとに管理されるようになりました。そのため、キャリアを別の名前で保存したコピーは、そのコピー専用のものから始まります。",
+        },
+        {
+          title: "成長速度：",
+          text: "×2〜×10 の代わりに、現在能力を毎月 +1、+2、+3、+5 上げるか、期限までの目標能力を設定できます。ゲームが上げた分もこれに含まれるため、1 か月で速度どおりの分だけ上がります。",
+        },
+        {
+          title: "変更履歴：",
+          text: "書き込みの直後に通知が表示され、「元に戻す」を選べます。「変更履歴」では、変更にメモを付ける、複数の変更をまとめて元に戻す、元に戻した変更をもう一度書き込む、履歴にマークを入れる、値をテンプレートとして保存して別の人に書き込む、といったことができます。",
+        },
+        {
+          title: "マイクラブとスカウト：",
+          text: "「マイクラブ」には次の試合、チームの平均値、最近成長した選手が表示され、どのチームの操作をボタンにするかを選べます。「スカウト」には使用中の戦術のベスト11と、獲得した選手がそこに何を加えるかが表示されます。選手の「戦術」タブには役割ごとの適合度が並びます。",
+        },
+        {
+          title: "そのほかの新機能：",
+          text: "「外観」の設定（表示倍率、表の密度、能力値の色、クラブのアクセントカラー、さらに 3 つのテーマ）、変更できるキーボードショートカット、選手のフィルターの追加、そして代表チームでもチームの操作と固定が使えるようになりました。",
+        },
+        {
+          title: "修正：",
+          text: "B チームの選手がレンタル中の選手と見なされることはなくなり、その選手の移籍を翌日に手配できます。",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0：",
@@ -3901,7 +3969,9 @@ export const ja: Strings = {
     limit: (band: number) => `段階${band}の上限値`,
     reset: "リセット",
     clubAccent: "クラブのアクセントカラー",
-    clubAccentNote: "クラブのエンブレムから色を取ります。",
+    clubAccentNote: "あなたのクラブのロゴから色を取ります。",
+    clubTheme: "クラブカラーのテーマ",
+    clubThemeNote: "クラブとその選手のプロフィールにクラブのカラーを表示します。",
     close: "閉じる",
   },
 
@@ -3926,7 +3996,7 @@ export const ja: Strings = {
     noHistory: "まだエディターでここを変更していません",
     roleFit: {
       title: "役割適合度",
-      showAll: (n: number) => `すべて表示 (${format(n)})`,
+      showAll: (n: number) => `すべて表示（${format(n)}）`,
       showFewer: "表示を減らす",
       lowestNote: "最も低い重要な能力値を上げると、適合度が最も上がります。",
     },
@@ -3940,7 +4010,7 @@ export const ja: Strings = {
     unpin: "タブの固定を解除",
     menu: "タブの操作",
     closeOne: "閉じる",
-    closeOthers: "他を閉じる",
+    closeOthers: "他のタブを閉じる",
     back: "戻る",
     forward: "進む",
     noBack: "前のプロフィールはありません",

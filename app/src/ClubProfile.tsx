@@ -20,7 +20,7 @@ import {
 } from "./labels";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { ProfileHistory } from "./ProfileHistory";
-import { panelIds, ProfileTabs, TabPanel, useChangedTabs, useSeenTabs } from "./ProfileTabs";
+import { panelIds, ProfileTabs, TabPanel, TabsPlaceholder, useChangedTabs, useSeenTabs } from "./ProfileTabs";
 import { RecipeMenu } from "./RecipeMenu";
 import {
   CopyUid,
@@ -32,6 +32,7 @@ import {
   type RatingRow,
   ReputationMeter,
   useProfileDetails,
+  GroupTitle,
 } from "./ProfileParts";
 import { ClubStaffTab } from "./ClubStaffTab";
 import { SellOnClauses } from "./SellOnClauses";
@@ -121,6 +122,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
   return (
     <ProfileFrame
       picture={<ClubLogo uid={info.uid} name={info.name} size={PICTURE_SIZE.clubLogo} />}
+      colours={info.colours}
       name={info.name}
       fullName={info.shortName}
       badge={info.women ? <span className="tag women">{text.womensClub}</span> : undefined}
@@ -141,7 +143,7 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
         details && editing.editable && !locked && <RecipeMenu entity="club" uid={club.uid} name={info.name} />
       }
       tabs={
-        details && (
+        details ? (
           <ProfileTabs
             tabs={TABS}
             tab={shown}
@@ -158,6 +160,8 @@ export function ClubProfile({ club, version, tab, onTab, onClose }: ClubProfileP
             changed={changed}
             onSelect={onTab}
           />
+        ) : (
+          <TabsPlaceholder />
         )
       }
       shownTab={shown}
@@ -327,7 +331,7 @@ function SupporterMix({ segments }: { segments: MixSegment[] }) {
 function FinancesGroup({ club, finances, version }: { club: number; finances: Finances | null; version: number }) {
   return (
     <section className="profile-group">
-      <h3>{text.finances}</h3>
+      <GroupTitle note={finances ? profileText.wageNote(converts) : null}>{text.finances}</GroupTitle>
       {finances ? (
         <>
           <dl className="stats">
@@ -358,7 +362,6 @@ function FinancesGroup({ club, finances, version }: { club: number; finances: Fi
             <Fact label={text.ticketPrice}>{formatTicketPrice(finances.ticketPrice)}</Fact>
           </dl>
           <FreezeMoney club={club} />
-          <p className="note">{profileText.wageNote(converts)}</p>
         </>
       ) : (
         <p className="note">{text.noFinances}</p>

@@ -209,6 +209,7 @@ const errors: ErrorTexts = {
   "scout.noClub": () => "You do not manage a club in this save, so there is nobody to scout for.",
   "scout.noTactic": (p) => `Could not read the tactic of ${p.club} from the game.`,
   "scout.notPlaced": () => "The player is not in a slot of the tactic.",
+  "scouting.noTactic": () => "The game has no tactic for this team.",
   "scout.unknownRole": (p) => `The editor does not know the role ${p.role}.`,
   "setup.steamRunning": () =>
     "Steam is running, so FM27's launch options were left alone; the bridge itself is installed. Quit Steam and " +
@@ -1983,6 +1984,7 @@ export const en = {
         "works only while the app is open and connected; close it, and the game changes them again. The app remembers " +
         "what is frozen in this save, and freezes it again the next time it connects to it.",
     },
+    moreInfo: "More information",
 
     /** The panel shown while not connected. */
     connect: {
@@ -2635,6 +2637,9 @@ export const en = {
     hint: "The best value in each row is highlighted: the highest, or the lowest where lower is better.",
     /** What the dialog says when fewer than two players are picked. */
     tooFew: "Add at least two players to compare them.",
+    /** The hover text of the Compare button, and the line under the title of the dialog it opens; `max` is the comparison's size. */
+    pick: "Choose who to compare with",
+    pickHint: (max: number) => `Search for a player and pick them. Up to ${max} players are compared side by side.`,
     loading: "Loading the players…",
     tableLabel: "Values of the compared players",
     /** Said after the highlighted value of a row, for assistive technology. */
@@ -3628,6 +3633,7 @@ export const en = {
       probability: "probability",
       fee: "fee",
       similarity: "similarity",
+      gain: "gain",
     },
     backToScoutOrder: "Back to the scout's order",
     showMore: (count: number) => `Show ${format(count)} more`,
@@ -3647,11 +3653,14 @@ export const en = {
       wage: "Wage",
       note: "Scout's note",
       money: "Fee",
+      gain: "Gain",
       value: "Value",
     },
     probabilityInfo:
       "How likely the player is to join your club — an estimate from his value, contract, club and reputation.",
     probabilityInfoLabel: "What is probability?",
+    /** The hover of the Gain column. */
+    gainTitle: "How many points the best XI's total fit would rise with him",
     /** The hover of a fit: his attributes for each role (1–20) and how well he plays the position. */
     fitTitle: (inPossession: string | null, outOfPossession: string | null, position: string) =>
       [
@@ -3692,7 +3701,14 @@ export const en = {
       attention: "Needs a look:",
       allFine: "Every line looks balanced.",
       /** The switch between the pitch and the table. */
-      views: { label: "Show the squad as", pitch: "Pitch", table: "Table" },
+      views: { label: "Show the squad as", pitch: "Pitch", table: "Table", eleven: "Best XI" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "nobody",
+        total: (n: string) => `Total fit ${n}`,
+        leftOut: (names: string) => `Left out: ${names}`,
+        withUnavailable: "Count the injured and the banned too",
+      },
       pitchLabel: "The squad on the pitch, line by line",
       /** Under a line on the pitch: how many players of other lines can play there. */
       coverCount: (count: number) => `${format(count)} can cover`,
@@ -4111,7 +4127,7 @@ export const en = {
     searchLabel: "Club to follow",
     /** The name of the page's squad part. */
     squad: "Squad",
-    /** The cards over the squad: who in the shown team needs a look. Injured, Banned and Unrest take the squad's tags. */
+    /** The cards over the squad: who in the shown team needs a look. Injured and Banned take the squad's tags. */
     cards: {
       label: "Who needs a look",
       lowMorale: "Low morale",
@@ -4122,20 +4138,35 @@ export const en = {
       bannedHint: "Players with a ban",
       lowMoraleHint: (below: string) => `Players whose morale is below ${below}`,
       tiredHint: (below: string) => `Players whose energy is below ${below}`,
-      unrestHint: "Players some of their teammates are unhappy about",
       contractsHint: (months: number) => `Players whose contracts end within ${months} months`,
-      /** The cards after those about players: development, the weakest lines, the editor's changes. */
+      /** The card after those about who needs a look: who developed. */
       development: "Development",
-      weakest: "Weakest positions",
-      latest: "Latest changes",
       developmentHint: "Current ability against a month ago, from the app's weekly records",
-      weakestHint: "The three lines of the first team with the least ability in them",
-      latestHint: "What the editor last wrote for this team",
       /** After the first few names. */
       more: (count: number) => `and ${format(count)} more`,
       /** Over the table while it lists only a card's players: the card's title, how many, and the button. */
       listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 player" : `${format(count)} players`}`,
       showAll: "Show all",
+      /** The cards the user can add (see `homeCards.ts`), and the hover texts of their titles. Unrest and the loans
+          take the squad's tags. `below` is a value as shown, `points` a number of points of ability. */
+      lowSharpness: "Low sharpness",
+      lowCohesion: "Low cohesion",
+      lowTactics: "Low familiarity",
+      growth: "Room to grow",
+      lowSharpnessHint: (below: string) => `Players whose match sharpness is below ${below}`,
+      lowCohesionHint: (below: string) => `Players whose cohesion with the club is below ${below}`,
+      lowTacticsHint: (below: string) => `Players whose tactical familiarity is below ${below}`,
+      unrestHint: "Players some of their teammates are unhappy about",
+      growthHint: (points: number) =>
+        `Players whose potential ability is at least ${points} above their current ability`,
+      /** What a card with nobody says, where the names of the others are. */
+      none: "Nobody",
+      /** The button after the cards, which is the title of its dialog too; the dialog's note; and the two arrows of
+          a card's line in it, for assistive technology: `card` is the card's title. */
+      choose: "Choose cards",
+      chooseNote: "A checked card is shown; the arrows change the order.",
+      moveUp: (card: string) => `Move ${card} up`,
+      moveDown: (card: string) => `Move ${card} down`,
     },
   },
 
@@ -4371,6 +4402,50 @@ export const en = {
      * the dialog shows it in English. A release adds its version here (see docs/DEVELOPING.md).
      */
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "The update of 15 December is known on Game Pass, Steam and Mac, and everything works on it as before.",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "Faster, and no more freezing.",
+          text: "The window no longer stops while the editor reads the game: its longest hold went from 3.5 seconds to a fiftieth of one. A search answers in about 60 ms where it took 220, a profile opens in 60 where it took 170, and the app loads about a seventh of what it did when it starts.",
+        },
+        {
+          title: "Tables.",
+          text: "The lists show every row, not the first few hundred. Move, resize, hide and add columns, sort by several, and keep layouts under a name. Pick several rows, right-click a row for its menu, and double-click a cell to edit its value there.",
+        },
+        {
+          title: "Profiles.",
+          text: "A profile is in tabs under a head that stays in place, and can take the whole window. Keep several open as tabs, pin them, go back and forward, or put two side by side. Rest the pointer on a name for a small profile, and star your favourites.",
+        },
+        {
+          title: "Careers kept apart.",
+          text: "What you freeze, the development paces, the change history and the weekly records now go by the save file, so a copy of a career saved under another name starts with its own.",
+        },
+        {
+          title: "Development pace.",
+          text: "+1, +2, +3 or +5 current ability a month, or a target ability by a date, in place of ×2 to ×10: what the game gives counts towards it, so a month brings what the pace says.",
+        },
+        {
+          title: "Changes.",
+          text: "A notice offers Undo right after a write. In the Changes view, give a change a note, undo several at once, write an undone one again, put marks in the history, and keep values as a template to write to someone else.",
+        },
+        {
+          title: "My club and Scouting.",
+          text: "My club shows the next match, the team's averages and who developed lately, and you choose which team actions are buttons. Scouting has the Best XI for the tactic you play and what a signing would add to it; a player's Tactics tab lists his fit for each role.",
+        },
+        {
+          title: "Also new.",
+          text: "Appearance settings (scale, row height, attribute colours, an accent from your club, three more themes), keyboard shortcuts you can change, more player filters, and the team actions and freezes for a national team.",
+        },
+        {
+          title: "Fixes.",
+          text: "A B team's player is no longer taken for a player on loan: his transfer can be arranged for the next day.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",
@@ -4693,6 +4768,8 @@ export const en = {
     /** The check box that takes the accent colour from the logo of the user's club, and its note. */
     clubAccent: "Accent from my club",
     clubAccentNote: "Takes its colour from your club's logo.",
+    clubTheme: "Dynamic club theme",
+    clubThemeNote: "Shows a club's own colours in its profile and its players'.",
     close: "Close",
   },
 

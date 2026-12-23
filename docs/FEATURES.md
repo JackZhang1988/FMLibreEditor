@@ -18,13 +18,35 @@ The game shows a change once you press **Continue** in FM.
 - Save the filters and the sort under a name of your own. The player list also has a ready-made
   **Wonderkids** filter: 21 or younger with a potential ability of 150 or more, the highest
   potential first. Change its age or potential in the filters, and save that as your own.
-- The app opens on **My club**: the club you manage, its money, who needs a look (the
-  injured, the banned, low morale, the tired, unrest, contracts about to end) and the actions
-  on the whole team one click away. **Staff**, beside its team buttons, lists the club's
-  entire staff; click a name to open their profile. With no club of your own, pick one to follow.
+- The lists show every player, member of staff and club the search and the filters find, not
+  the first few hundred: rows load as you scroll.
+- Arrange a list's columns: drag a head to move it, its edge to resize it, and add or hide
+  columns from the button at the end of the heads (every attribute and position rating can be
+  one). Shift+click a head to sort by a second and a third column. **Layout** keeps the
+  columns, their order and the sort under a name, with six ready-made ones (Wonderkid search,
+  Contract watch, Hidden attributes, Transfer list, Goalkeeper analysis, Physical performance).
+- Pick several rows with Ctrl+click or Shift+click, and right-click a row for a menu: open, open
+  in a new tab, compare, favourite, copy the UID or the name, mass edit.
+- The app opens on **My club**: the club you manage, its money, its next match, the team's
+  average age, ability, energy and morale, who needs a look (the injured, the banned, low
+  morale, the tired, contracts about to end, who developed in the last month) and the actions
+  on the whole team one click away; you choose which of them are buttons. A card's title lists
+  its players alone in the table. You choose the cards too: hide any, change their order, or add
+  low match sharpness, low cohesion, low tactical familiarity, unrest, room to grow and the
+  players out or in on loan. **Staff**, beside its team buttons, lists the club's entire staff;
+  click a name to open their profile. With no club of your own, pick one to follow.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
-- A name in a club's squad or staff opens that person's profile over it, Edit and all.
+- A name in a club's squad or staff opens that person's profile over it, Edit and all. Resting
+  the pointer on a name shows a small profile, and a club's logo opens the club.
+- A profile is in tabs under a head that stays in place (a player's: Overview, Attributes,
+  Tactics, Contract, Health, Personal, Development, History); a button gives it the whole
+  window. History lists what the editor wrote for that player, member of staff or club.
+- Keep several profiles open as tabs over the profile: a middle click or Ctrl+Enter opens
+  another, a tab can be pinned, each goes back and forward through the profiles it showed,
+  Ctrl+Shift+T brings back the one closed last, and two can stand side by side.
+- Mark players, staff and clubs as favourites with the star in their profile. The palette
+  lists the favourites and what you opened lately, and the lists can show only them.
 - **Current profile** in the top bar opens the player or staff member whose full profile is open in FM27.
   Keep the profile open while the editor reads it. The editor locates the profile during connection
   and checks the ID again on every click. It can pick up a newly generated player without a roster reload.
@@ -32,7 +54,13 @@ The game shows a change once you press **Continue** in FM.
   27.0.1 (build 26385295), using the game's local panel history and data, not screenshots.
 - **Ctrl+K** (**⌘K** on macOS) opens one search over players, staff, clubs and the app's
   commands. The tabs (Ctrl+1 to 7), the list's search (Ctrl+F), Edit (Ctrl+E), Apply (Ctrl+S)
-  and Reload data (Ctrl+R) have shortcuts too, with ⌘ on macOS.
+  and Reload data (Ctrl+R) have shortcuts too, with ⌘ on macOS. **Keyboard shortcuts…** in the
+  settings lists them and lets you change each.
+- In Scouting, **Best XI** (in Squad depth) puts your players on the eleven places of the
+  tactic you play, by how well each fits the place's two roles, with a second choice for each;
+  Transfer advice then has a **Gain** column: how much the best XI would gain with that player.
+  A player's Tactics tab lists his fit for every role of the lines he can play, and which
+  attributes each role leans on.
 - See each nation's men's and women's national team in the Clubs tab (its **National teams**
   switch), with the players the game lists for its senior team. On Windows and Apple silicon
   Macs, its profile also shows, read only, the year its federation was founded, the nation's
@@ -40,7 +68,8 @@ The game shows a change once you press **Continue** in FM.
   and its world ranking, with its points.
 - Logos, flags and faces come from your graphics packs. Where a pack has none, the app shows the
   game's own: FM27 ships club logos, photos of players, flags and competition logos for the leagues
-  it has licences for. Initials stand in where neither has a picture.
+  it has licences for. Where neither has a picture, a club gets a badge in its own colours, read
+  from the game, and a player a shirt in his club's colours with his squad number.
 - See and sort player transfer values in the **Value** column, and filter by minimum or maximum
   value in your chosen currency.
 
@@ -49,6 +78,8 @@ The game shows a change once you press **Continue** in FM.
 ## Edit a player or a member of staff
 
 - Attributes, abilities, positions, personality, traits, reputation and more.
+- Edit a value in its cell of the players' or the staff's list: double-click it (or F2), and
+  the values you keep wait in a bar over the table until you apply or discard them.
 - While you edit a player, the current ability his attributes and positions fit, as FM's own
   editors recommend one: one click puts it in, so raised attributes are not pulled back down by
   the game.
@@ -79,7 +110,7 @@ The game shows a change once you press **Continue** in FM.
   before anything is written and taken back with one Undo. Make a wonderkid (21 or younger),
   Injury-proof and Extend his career for a player; Make the club rich and Top facilities for a
   club. A recipe only ever raises a value to what it gives: one that is better already stays.
-- A national team's senior squad has Heal all, Inspire all and Refresh all too.
+- A national team's squad has Team at its best, the other team actions and the freezes too.
 
 ## Freeze
 
@@ -111,7 +142,8 @@ it connects again and puts it back. A value you write yourself during the boost 
   silicon): the game moves the player, pays the fee, and keeps the move in his career
   history, with this season's matches at his old club, as it does for its own transfers.
   The selling club can get a share of the next sale or a share of the profit on that sale,
-  1% to 50%: one of the two, as the game pays only one.
+  1% to 50%: one of the two, as the game pays only one. This is also how a player of a B team
+  that the game keeps as a club of its own (Real Madrid Castilla) is moved.
 - Arrange a loan the same way (Windows, and Macs with Apple silicon): until the day you pick,
   with the share of his wage the other club pays, a monthly fee and, if you like, an option
   to buy, which that club may take up when the loan ends; the game makes the loan the next
@@ -168,9 +200,14 @@ game gave apart from what the app added. The app remembers it for the save.
 
 ## Mass edit, undo and export
 
-- Mass edit many players or staff at once, with a preview, or a club's whole staff from its
-  Staff tab. It adds years to many contracts at once too.
-- Undo any change. The **Changes** view keeps the changes of each career.
+- Mass edit many players or staff at once, with a preview: the rows you picked, the rows in
+  view or all that match, or a club's whole staff from its Staff tab. It adds years to many
+  contracts at once too.
+- Undo any change: a notice offers it for a few seconds after a write, and the **Changes**
+  view keeps the changes of each career. There, give a change a note, undo several at once,
+  write an undone one again, and put marks in the history to undo back to.
+- Keep the values of changes, or of a mass edit, as a **template**, and write it to another
+  player or member of staff from the Ready-made actions menu of a profile.
 - Export the player, staff or club list, with its search and filters, to CSV or JSON for a
   spreadsheet or your own tools: attributes, positions, personality, contracts, club finances
   and more, with the in-game date.
@@ -190,3 +227,7 @@ Even so: use it with offline, single-player saves, and back up your save before 
   and European Portuguese, Russian and Simplified Chinese.
 - The app updates itself on Windows and macOS: one click downloads and installs a new
   version.
+- **Appearance…** in the settings: the interface's scale (80% to 150%), compact, normal or
+  comfortable rows, the colours and limits of the attribute bands, an accent colour taken
+  from your club's logo, and the dynamic club theme, which shows a club's own colours in its
+  profile and its players'. Six themes: System, Light, Dark, Navy, Black and High contrast.

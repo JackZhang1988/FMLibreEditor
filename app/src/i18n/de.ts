@@ -262,10 +262,10 @@ const errors: ErrorTexts = {
   "subs.notOffered": () => "Diese Wechselregel kann nicht ausgewählt werden.",
   "subs.noSettings": () => "Für diesen Wettbewerb sind keine Wechselregeln laufender Phasen verfügbar.",
   "team.nobodyInjured": () => "Niemand in dieser Mannschaft ist verletzt.",
-  "development.targetDate": () => "Wählen Sie ein Datum nach dem Datum des Spiels.",
+  "development.targetDate": () => "Wählen Sie ein Datum nach dem aktuellen Spieldatum.",
   "development.targetLow": (p) =>
     p.ability
-      ? `Er hat schon ${p.ability} Derzeitige Fähigkeit: Wählen Sie mehr.`
+      ? `Seine Derzeitige Fähigkeit ist schon ${p.ability}: Wählen Sie einen höheren Wert.`
       : "So viel Derzeitige Fähigkeit hat er schon.",
   "development.targetHigh": (p) =>
     p.potential ? `Das liegt über seinem Potenzial von ${p.potential}.` : "Das liegt über seinem Potenzial.",
@@ -284,8 +284,8 @@ const errors: ErrorTexts = {
   "boost.noFixtures": () =>
     "Der Editor kann die Spiele in dieser Version des Spiels nicht lesen und erkennt daher keinen Spieltag.",
   "template.name": () => "Geben Sie der Vorlage einen Namen.",
-  "template.empty": () => "Keine der gewählten Änderungen ist ein Wert, den eine Vorlage aufnehmen kann.",
-  "template.mixed": () => "Eine Vorlage enthält Werte einer Art. Wählen Sie nur Änderungen an Spielern, an Mitarbeitern oder an Vereinen.",
+  "template.empty": () => "Keine der ausgewählten Änderungen ist ein Wert, den eine Vorlage aufnehmen kann.",
+  "template.mixed": () => "Eine Vorlage enthält Werte nur einer Art. Wählen Sie Änderungen entweder an Spielern, an Mitarbeitern oder an Vereinen aus.",
   "template.full": () => "Für eine weitere Vorlage ist kein Platz. Löschen Sie zuerst eine.",
   "team.noTactics": () =>
     "Der Editor kann nicht lesen, wie gut diese Mannschaft ihre Taktik kennt: Diese Version des Spiels wurde dafür " +
@@ -322,7 +322,7 @@ const errors: ErrorTexts = {
     "Der Spieler ist verliehen: Rufen Sie ihn zuerst zurück oder verpflichten Sie ihn fest, im Bereich Leihe seines " +
     "Profils.",
   "move.bTeam": () =>
-    "Der Spieler spielt in der zweiten Mannschaft seines Vereins, die das Spiel als eigenen Verein führt. Vereinbaren Sie den Transfer für den nächsten Tag: Das Spiel führt ihn dann selbst aus.",
+    "Der Spieler spielt in der B-Mannschaft seines Vereins, die das Spiel als eigenen Verein führt. Vereinbaren Sie den Transfer für den nächsten Tag: Das Spiel führt ihn dann selbst aus.",
   "move.notOnLoan": () => "Der Spieler ist nicht verliehen.",
   "move.playerCoach": () => "Spielertrainer lassen sich nicht transferieren: Sie arbeiten zugleich als Mitarbeiter.",
   "move.unusualContract": () => "Der Vertrag des Spielers ist kein gewöhnlicher Spielervertrag.",
@@ -467,6 +467,7 @@ const errors: ErrorTexts = {
     "Sie trainieren in diesem Spielstand keinen Verein, daher gibt es niemanden, für den gescoutet werden könnte.",
   "scout.noTactic": (p) => `Die Taktik von ${p.club} konnte nicht aus dem Spiel gelesen werden.`,
   "scout.notPlaced": () => "Der Spieler steht auf keiner Position der Taktik.",
+  "scouting.noTactic": () => "Das Spiel hat für diese Mannschaft keine Taktik.",
   "scout.unknownRole": (p) => `Der Editor kennt die Rolle ${p.role} nicht.`,
   "setup.steamRunning": () =>
     "Steam läuft, daher wurden die Startoptionen von FM27 nicht verändert; die Bridge selbst ist installiert. Beenden " +
@@ -1066,8 +1067,8 @@ export const de: Strings = {
     summary: (total, sorted) => {
       const count = `${format(total)} Spieler`;
       return sorted === null
-        ? `${count} · nach derzeitiger Fähigkeit`
-        : `${count} · nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
+        ? `${count} · sortiert nach derzeitiger Fähigkeit`
+        : `${count} · sortiert nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1149,9 +1150,9 @@ export const de: Strings = {
       bannedOnly: "Nur gesperrte",
       notBannedOnly: "Nur nicht gesperrte",
       traits: "Spielereigenschaften",
-      traitsTitle: "Spielstile: Spieler mit mindestens einem der gewählten",
-      traitsPick: "Spielstil",
-      traitsAdd: "Spielstil hinzufügen",
+      traitsTitle: "Bevorzugte Spielweisen: Spieler mit mindestens einer der ausgewählten",
+      traitsPick: "Eigenschaft",
+      traitsAdd: "Eigenschaft hinzufügen",
       traitsRemove: (name: string) => (name ? `${name} entfernen` : "Diese Zeile entfernen"),
       nation: "Land",
       club: "Verein",
@@ -1203,8 +1204,8 @@ export const de: Strings = {
     summary: (total, sorted) => {
       const count = `${format(total)} Mitarbeiter`;
       return sorted === null
-        ? `${count} · nach derzeitiger Fähigkeit`
-        : `${count} · nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
+        ? `${count} · sortiert nach derzeitiger Fähigkeit`
+        : `${count} · sortiert nach ${sorted.by}, ${sorted.ascending ? "aufsteigend" : "absteigend"}`;
     },
     empty: (query, filtered) => {
       if (query === "") {
@@ -1458,7 +1459,7 @@ export const de: Strings = {
     nav: "Vereine",
     count: (total) => clubCount(total),
     search: "Vereine nach Name oder UID suchen",
-    summary: (total) => `${clubCount(total)} · nach Ansehen`,
+    summary: (total) => `${clubCount(total)} · sortiert nach Ansehen`,
     empty: (query, filtered) => {
       if (query === "") {
         return filtered ? "Kein Verein passt zu diesem Filter." : "Keine Vereine gefunden.";
@@ -1497,7 +1498,7 @@ export const de: Strings = {
     nav: "Nationalteams",
     switchLabel: "Vereine oder Nationalteams",
     search: "Nationalteams nach Name, Kürzel oder UID suchen",
-    summary: (total) => `Nationalteams: ${format(total)} · nach Ansehen`,
+    summary: (total) => `Nationalteams: ${format(total)} · sortiert nach Ansehen`,
     /** The message under an empty table; `filtered` is whether a filter is in effect. */
     empty: (query, filtered) => {
       if (query === "") {
@@ -1780,7 +1781,7 @@ export const de: Strings = {
     themeSystem: "System",
     themeLight: "Hell",
     themeDark: "Dunkel",
-    themeNavy: "Marine",
+    themeNavy: "Marineblau",
     themeBlack: "Schwarz",
     themeContrast: "Hoher Kontrast",
     settingsBack: "Zurück",
@@ -1851,6 +1852,7 @@ export const de: Strings = {
         "das Spiel die Werte wieder. Die App merkt sich, was in diesem Spielstand eingefroren ist, und friert es beim " +
         "nächsten Verbinden erneut ein.",
     },
+    moreInfo: "Mehr Informationen",
 
     connect: {
       title: "Mit Football Manager 27 verbinden",
@@ -2122,31 +2124,31 @@ export const de: Strings = {
     lastingTitle: {
       save: "Bleibt, sobald das Spiel speichert.",
       season: "Bis das Spiel die nächste Saison anlegt.",
-      open: "Das Spiel setzt beim Laden des Spielstands seinen eigenen Wert zurück; die App schreibt ihn wieder, solange sie verbunden ist.",
+      open: "Beim Laden des Spielstands stellt das Spiel seinen eigenen Wert wieder her; die App schreibt diesen erneut, solange sie verbunden ist.",
     },
     addNote: "Notiz hinzufügen",
     editNote: "Notiz bearbeiten",
-    pickAll: "Alle gezeigten Änderungen wählen",
-    pickChange: "Diese Änderung wählen",
-    picked: (count: number) => `${format(count)} gewählt`,
-    undoPicked: "Gewählte rückgängig",
+    pickAll: "Alle gezeigten Änderungen auswählen",
+    pickChange: "Diese Änderung auswählen",
+    picked: (count: number) => `${format(count)} ausgewählt`,
+    undoPicked: "Auswahl rückgängig machen",
     clearPicked: "Aufheben",
     redo: "Wiederholen",
     redoTitle: "Schreibt den Wert erneut, als neue Änderung.",
-    mark: "Marke",
-    markPlaceholder: "Name der Marke",
+    mark: "Markierung",
+    markPlaceholder: "Name der Markierung",
     addMark: "Hinzufügen",
     saveTemplate: "Als Vorlage speichern",
-    saveTemplateTitle: (menu: string) => `Merkt sich diese Werte, um sie anderen zu schreiben: im Profil unter „${menu}“.`,
+    saveTemplateTitle: (menu: string) => `Merkt sich diese Werte, um sie auf andere zu übertragen: im Profil über „${menu}“.`,
     templatePlaceholder: "Name der Vorlage",
     saveTemplateButton: "Speichern",
     templateSaved: (name: string) => `Als „${name}“ gespeichert`,
     markSince: (count: number) => `${changeCount(count)} seitdem`,
     undoSince: "Seitdem rückgängig",
-    undoSinceTitle: "Macht rückgängig, was der Editor seit dieser Marke geschrieben hat. Was das Spiel seitdem tat, bleibt.",
-    removeMark: "Marke entfernen",
-    undoUntilLoad: "Rückgängig geht, bis das Spiel einen Spielstand lädt oder die App schließt.",
-    undoUntilMove: "Rückgängig geht, bis das Spiel den Vorgang am nächsten Tag ausführt.",
+    undoSinceTitle: "Macht rückgängig, was der Editor seit dieser Markierung geschrieben hat. Was das Spiel seitdem tat, bleibt.",
+    removeMark: "Markierung entfernen",
+    undoUntilLoad: "Rückgängig machen ist möglich, bis das Spiel einen Spielstand lädt oder die App geschlossen wird.",
+    undoUntilMove: "Rückgängig machen ist möglich, bis das Spiel den Wechsel am nächsten Tag ausführt.",
   },
 
   export: {
@@ -2370,6 +2372,8 @@ export const de: Strings = {
     title: "Vergleich",
     hint: "In jeder Zeile ist der beste Wert hervorgehoben: der höchste oder, wo niedriger besser ist, der niedrigste.",
     tooFew: "Fügen Sie mindestens zwei Spieler hinzu, um sie zu vergleichen.",
+    pick: "Wählen, mit wem verglichen wird",
+    pickHint: (max) => `Suchen Sie einen Spieler und wählen Sie ihn aus. Bis zu ${max} Spieler werden nebeneinander verglichen.`,
     loading: "Spieler werden geladen…",
     tableLabel: "Werte der verglichenen Spieler",
     highest: "höchster Wert",
@@ -2844,8 +2848,8 @@ export const de: Strings = {
     // Über der Tabelle
     players: (count) => playerCount(count),
     averageAge: (age) => `Durchschnittsalter ${age}`,
-    averageEnergy: (value: string) => `durchschnittliche Energie ${value}`,
-    averageMorale: (value: string) => `durchschnittliche Moral ${value}`,
+    averageEnergy: (value: string) => `Durchschnittliche Energie ${value}`,
+    averageMorale: (value: string) => `Durchschnittliche Moral ${value}`,
     captains: (captain, viceCaptain) => `Kapitän: ${captain} · Vize-Kapitän: ${viceCaptain}`,
 
     // Die Aktionen für die ganze Mannschaft
@@ -3194,6 +3198,7 @@ export const de: Strings = {
       probability: "Wahrscheinlichkeit",
       fee: "Ablöse",
       similarity: "Ähnlichkeit",
+      gain: "Zugewinn",
     },
     backToScoutOrder: "Zurück zur Reihenfolge des Scouts",
     showMore: (count) => (count === 1 ? "1 weiteren zeigen" : `${format(count)} weitere zeigen`),
@@ -3214,12 +3219,15 @@ export const de: Strings = {
       wage: "Gehalt",
       note: "Notiz des Scouts",
       money: "Ablöse",
+      gain: "Zugewinn",
       value: "Wert",
     },
     probabilityInfo:
       "Wie wahrscheinlich der Spieler zu Ihrem Verein wechselt — eine Schätzung aus seinem Wert, seinem Vertrag, seinem " +
       "Verein und seinem Ansehen.",
     probabilityInfoLabel: "Was bedeutet die Wahrscheinlichkeit?",
+    /** The hover of the Gain column. */
+    gainTitle: "Um wie viele Punkte die Gesamteignung der besten Elf mit ihm steigen würde",
     fitTitle: (inPossession, outOfPossession, position) =>
       [
         inPossession !== null && `Mit Ball: ${inPossession}`,
@@ -3262,7 +3270,14 @@ export const de: Strings = {
       },
       attention: "Genauer ansehen:",
       allFine: "Jeder Mannschaftsteil wirkt ausgewogen.",
-      views: { label: "Kader darstellen als", pitch: "Spielfeld", table: "Tabelle" },
+      views: { label: "Kader darstellen als", pitch: "Spielfeld", table: "Tabelle", eleven: "Beste Elf" },
+      /** The Best XI view: the best eleven for the first team's tactic, with the second choices. */
+      eleven: {
+        nobody: "niemand",
+        total: (n: string) => `Gesamteignung ${n}`,
+        leftOut: (names: string) => `Nicht dabei: ${names}`,
+        withUnavailable: "Verletzte und Gesperrte mitzählen",
+      },
       pitchLabel: "Der Kader auf dem Spielfeld, Mannschaftsteil für Mannschaftsteil",
       coverCount: (count) => (count === 1 ? "1 kann aushelfen" : `${format(count)} können aushelfen`),
       adviceFor: (position) => `Transferempfehlungen für ${position}`,
@@ -3680,14 +3695,14 @@ export const de: Strings = {
     undoTitle: "Schreibt alles, was dieses Rezept geändert hat, zurück ins Spiel",
     templates: "Vorlagen",
     template: "Vorlage",
-    templateValues: (count: number) => (count === 1 ? "1 Wert" : `${count} Werte`),
+    templateValues: (count: number) => (count === 1 ? "1 Wert" : `${format(count)} Werte`),
     templateNow: "Jetzt",
-    templateAfter: "Danach",
+    templateAfter: "Nachher",
     templateTable: "Werte, die die Vorlage schreiben würde",
     templateNothing: "Nichts zu schreiben: Die Werte sind schon gleich.",
     deleteTemplate: "Vorlage löschen",
     cancel: "Abbrechen",
-    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 Wert" : `${written} Werte`} geschrieben, ${refused} abgelehnt`,
+    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 Wert" : `${format(written)} Werte`} geschrieben, ${format(refused)} abgelehnt`,
   },
 
   /** A player's development: the Development tab of his profile, the note under his abilities, the squad's arrows (see en.ts). */
@@ -3774,8 +3789,8 @@ export const de: Strings = {
       press: "Drücken Sie die neuen Tasten",
       reset: "Zurücksetzen",
       resetAll: "Alle zurücksetzen",
-      taken: (keys, action) => `${keys} ist schon für ${action} vergeben`,
-      reserved: (keys) => `${keys} gehört dem System`,
+      taken: (keys, action) => `${keys} ist schon für „${action}“ vergeben`,
+      reserved: (keys) => `${keys} ist vom System belegt`,
     },
   },
 
@@ -3811,17 +3826,27 @@ export const de: Strings = {
       bannedHint: "Spieler mit einer Sperre",
       lowMoraleHint: (below: string) => `Spieler mit einer Moral unter ${below}`,
       tiredHint: (below: string) => `Spieler mit einer Energie unter ${below}`,
-      unrestHint: "Spieler, mit denen einige Mitspieler unzufrieden sind",
       contractsHint: (months: number) => `Spieler, deren Vertrag in den nächsten ${months} Monaten endet`,
       development: "Entwicklung",
-      weakest: "Schwächste Positionen",
-      latest: "Letzte Änderungen",
-      developmentHint: "Derzeitige Fähigkeit gegenüber vor einem Monat, aus den wöchentlichen Aufzeichnungen der App",
-      weakestHint: "Die drei Mannschaftsteile der ersten Mannschaft mit der geringsten Fähigkeit",
-      latestHint: "Was der Editor zuletzt für diese Mannschaft geschrieben hat",
+      developmentHint: "Derzeitige Fähigkeit im Vergleich zu vor einem Monat, aus den wöchentlichen Aufzeichnungen der App",
       more: (count: number) => `und ${format(count)} weitere`,
       listed: (title: string, count: number) => `${title}: ${count === 1 ? "1 Spieler" : `${format(count)} Spieler`}`,
       showAll: "Alle zeigen",
+      lowSharpness: "Wenig Spielpraxis",
+      lowCohesion: "Geringes Teambuilding",
+      lowTactics: "Geringe Vertrautheit",
+      growth: "Luft nach oben",
+      lowSharpnessHint: (below: string) => `Spieler mit einer Spielpraxis unter ${below}`,
+      lowCohesionHint: (below: string) => `Spieler mit einem Teambuilding unter ${below}`,
+      lowTacticsHint: (below: string) => `Spieler mit einer taktischen Vertrautheit unter ${below}`,
+      unrestHint: "Spieler, mit denen einige Mitspieler unzufrieden sind",
+      growthHint: (points: number) =>
+        `Spieler, deren potenzielle Fähigkeit mindestens ${points} über der derzeitigen liegt`,
+      none: "Niemand",
+      choose: "Kacheln wählen",
+      chooseNote: "Eine angehakte Kachel wird gezeigt; die Pfeile ändern die Reihenfolge.",
+      moveUp: (card: string) => `${card} nach oben`,
+      moveDown: (card: string) => `${card} nach unten`,
     },
   },
 
@@ -3837,6 +3862,50 @@ export const de: Strings = {
     link: "Neuigkeiten",
     command: "Neu in dieser Version",
     versions: {
+      "0.6.1": [
+        {
+          title: "FM 27.2.1.",
+          text: "Das Update vom 15. Dezember wird auf Game Pass, Steam und Mac erkannt, und alles funktioniert darauf wie zuvor.",
+        },
+      ],
+      "0.6.0": [
+        {
+          title: "Schneller, und kein Hängen mehr.",
+          text: "Das Fenster bleibt nicht mehr stehen, während der Editor das Spiel liest: Die längste Blockade sank von 3,5 Sekunden auf eine fünfzigstel Sekunde. Eine Suche antwortet in etwa 60 ms statt 220, ein Profil öffnet sich in 60 statt 170, und die App lädt beim Start etwa ein Siebtel dessen, was sie bisher lud.",
+        },
+        {
+          title: "Tabellen.",
+          text: "Die Listen zeigen jede Zeile, nicht nur die ersten paar Hundert. Verschieben Sie Spalten, ändern Sie ihre Breite, blenden Sie sie aus oder fügen Sie welche hinzu, sortieren Sie nach mehreren und speichern Sie Layouts unter einem Namen. Wählen Sie mehrere Zeilen aus, öffnen Sie mit einem Rechtsklick das Menü einer Zeile und bearbeiten Sie mit einem Doppelklick den Wert einer Zelle direkt dort.",
+        },
+        {
+          title: "Profile.",
+          text: "Ein Profil steht in Tabs unter einem Kopfbereich, der an seinem Platz bleibt, und kann das ganze Fenster einnehmen. Halten Sie mehrere als Tabs offen, heften Sie sie an, gehen Sie zurück und vorwärts oder stellen Sie zwei nebeneinander. Ruht der Mauszeiger auf einem Namen, erscheint ein kleines Profil, und Ihre Favoriten markieren Sie mit einem Stern.",
+        },
+        {
+          title: "Karrieren getrennt.",
+          text: "Was Sie einfrieren, die Entwicklungstempos, der Verlauf der Änderungen und die wöchentlichen Aufzeichnungen richten sich jetzt nach der Spielstanddatei, sodass eine unter anderem Namen gespeicherte Kopie einer Karriere mit ihren eigenen beginnt.",
+        },
+        {
+          title: "Entwicklungstempo.",
+          text: "+1, +2, +3 oder +5 Derzeitige Fähigkeit pro Monat oder eine zu erreichende Fähigkeit bis zu einem Datum statt ×2 bis ×10: Was das Spiel gibt, zählt mit, sodass ein Monat bringt, was das Tempo vorgibt.",
+        },
+        {
+          title: "Änderungen.",
+          text: "Gleich nach einem Schreibvorgang bietet ein Hinweis „Rückgängig“ an. Unter „Änderungen“ geben Sie einer Änderung eine Notiz, machen mehrere auf einmal rückgängig, schreiben eine rückgängig gemachte erneut, setzen Markierungen in den Verlauf und speichern Werte als Vorlage, um sie bei jemand anderem zu schreiben.",
+        },
+        {
+          title: "Mein Verein und Scouting.",
+          text: "„Mein Verein“ zeigt das nächste Spiel, die Durchschnittswerte der Mannschaft und wer sich zuletzt entwickelt hat, und Sie wählen, welche Mannschaftsaktionen Schaltflächen sind. Scouting hat die Beste Elf für die Taktik, die Sie spielen, und was ein Neuzugang ihr bringen würde; unter „Taktik“ im Profil eines Spielers steht seine Eignung für jede Rolle.",
+        },
+        {
+          title: "Außerdem neu.",
+          text: "Einstellungen zur Darstellung (Oberflächengröße, Zeilenhöhe, Attributfarben, eine Akzentfarbe Ihres Vereins, drei weitere Designs), änderbare Tastenkürzel, mehr Spielerfilter sowie die Mannschaftsaktionen und das Einfrieren für ein Nationalteam.",
+        },
+        {
+          title: "Korrekturen.",
+          text: "Ein Spieler einer B-Mannschaft wird nicht mehr für einen verliehenen Spieler gehalten: Sein Transfer lässt sich für den nächsten Tag vereinbaren.",
+        },
+      ],
       "0.5.7": [
         {
           title: "FM 27.2.0.",
@@ -4098,7 +4167,7 @@ export const de: Strings = {
 
   listRows: {
     picked: (count) => `${format(count)} ausgewählt`,
-    cut: (max) => `Shift+Klick wählt bis zu ${format(max)} Zeilen`,
+    cut: (max) => `Umschalt+Klick wählt bis zu ${format(max)} Zeilen aus`,
     clear: "Aufheben",
     menu: "Zeilenaktionen",
     open: "Profil öffnen",
@@ -4118,13 +4187,15 @@ export const de: Strings = {
     density: "Tabellendichte",
     compact: "Kompakt",
     normal: "Normal",
-    comfortable: "Bequem",
+    comfortable: "Großzügig",
     bands: "Attributfarben",
     bandColour: (from: number, to: number) => `Farbe für ${from}–${to}`,
     limit: (band: number) => `Höchster Wert von Stufe ${band}`,
     reset: "Zurücksetzen",
-    clubAccent: "Akzent aus meinem Verein",
+    clubAccent: "Akzentfarbe des eigenen Vereins",
     clubAccentNote: "Nimmt die Farbe aus dem Wappen Ihres Vereins.",
+    clubTheme: "Dynamisches Vereinsdesign",
+    clubThemeNote: "Zeigt die Farben eines Vereins in seinem Profil und in denen seiner Spieler.",
     close: "Schließen",
   },
 
@@ -4148,7 +4219,7 @@ export const de: Strings = {
     frozenParts: { attributes: "Attribute", fitness: "Energie und Spielpraxis", positions: "Positionen" },
     noHistory: "Hier wurde mit dem Editor noch nichts geändert",
     roleFit: {
-      title: "Rollen-Eignung",
+      title: "Rolleneignung",
       showAll: (n: number) => `Alle zeigen (${format(n)})`,
       showFewer: "Weniger zeigen",
       lowestNote: "Die niedrigsten Schlüsselattribute zu verbessern, steigert die Eignung am meisten.",
@@ -4160,7 +4231,7 @@ export const de: Strings = {
     notApplied: "Änderungen nicht übernommen",
     close: "Tab schließen",
     pin: "Tab anheften",
-    unpin: "Tab lösen",
+    unpin: "Tab loslösen",
     menu: "Tab-Aktionen",
     closeOne: "Schließen",
     closeOthers: "Andere schließen",

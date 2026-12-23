@@ -599,7 +599,8 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview, e
               onBatchTraits={() => setBatchTraitsOpen(true)}
               moreRef={moreButton}
             />
-            <p className="note squad-hint">{text.hint}</p>
+            {/* What the actions cover, for whoever asks: not a line that is always there. */}
+            <InfoTip label={appText.moreInfo} note={text.hint} />
           </div>
 
           <div className="squad-actions">
@@ -612,7 +613,6 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview, e
               onDevelopment={(speed) => void develop(team, speed)}
               version={version}
             />
-            <p className="note squad-hint">{text.freezeHint}</p>
           </div>
 
           <ResultLine
@@ -883,7 +883,10 @@ function TeamActions({
   const buttons = actions.filter((item) => chosen.includes(item.action));
   const destroy = buttons.find((item) => item.action === "destroy");
   const menu: MenuAction<TeamButton | "chooseButtons">[] = [
-    ...actions.filter((item) => !chosen.includes(item.action)),
+    // Destroy is the menu's last action, in red and under a rule of its own.
+    ...actions
+      .filter((item) => !chosen.includes(item.action))
+      .map((item) => (item.action === "destroy" ? { ...item, danger: true, rule: true } : item)),
     {
       action: "chooseButtons",
       label: text.chooseButtons,
@@ -1073,7 +1076,8 @@ export function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelop
           onChange={(on) => onFreeze(kind, on)}
         />
       ))}
-      <InfoTip label={appText.freezeInfo.label} note={appText.freezeInfo.note} />
+      {/* What freezing covers, then how it works. */}
+      <InfoTip label={appText.freezeInfo.label} note={`${text.freezeHint} ${appText.freezeInfo.note}`} />
       {onBoost && (
         <>
           <FreezeBox

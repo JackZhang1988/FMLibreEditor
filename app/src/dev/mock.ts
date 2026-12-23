@@ -5,7 +5,7 @@ import { dateFromNumber, numberFromDate, plusYears, shownValue, storedValue, you
 import { GOALKEEPING, MENTAL, PHYSICAL, TECHNICAL } from "../playerAttributes";
 import { fold } from "../format";
 import {
-  clubWeakest,
+  bestEleven,
   scoutingOpportunities,
   scoutingOverview,
   scoutingSimilar,
@@ -4429,11 +4429,28 @@ function fixtureLeague(i: number, women: boolean): Pick<ClubSummary, "league" | 
   return { league: `${nation} Top Division`, leagueUid: 100 + ALL_NATIONS.indexOf(nation), leagueNation: nation };
 }
 
+/**
+ * The colours of the fixture clubs, in the order of `CLUBS`, as the game keeps a club's: the colour of its name and the
+ * colour under it. The last has black on white, which a light page barely shows. Add `?nocolours` to the address of
+ * the dev page to see the app as on a game whose layout places no colours.
+ */
+const CLUB_COLOURS: readonly ClubSummary["colours"][] = new URLSearchParams(window.location.search).has("nocolours")
+  ? []
+  : [
+      { foreground: 0xfafafa, background: 0x17285c },
+      { foreground: 0xfafafa, background: 0xd42424 },
+      { foreground: 0xfafafa, background: 0x09633d },
+      { foreground: 0x1e2021, background: 0xffd900 },
+      { foreground: 0xffd642, background: 0x972626 },
+      { foreground: 0x1e2021, background: 0xfafafa },
+    ];
+
 const clubs: ClubSummary[] = CLUBS.flatMap((name, i) => {
   const nation = { nation: CLUB_NATIONS[i], nationUid: 1000 + ALL_NATIONS.indexOf(CLUB_NATIONS[i]) };
+  const colours = CLUB_COLOURS[i] ?? null;
   return [
-    { uid: 500 + i * 7, name, shortName: name.split(" ")[0], women: false, reputation: 8200 - i * 900, founded: 1880 + i * 11, ...nation, ...fixtureLeague(i, false) },
-    { uid: 2_000_100_000 + i, name, shortName: name.split(" ")[0], women: true, reputation: 6100 - i * 700, founded: 1985 + i * 4, ...nation, ...fixtureLeague(i, true) },
+    { uid: 500 + i * 7, name, shortName: name.split(" ")[0], women: false, reputation: 8200 - i * 900, founded: 1880 + i * 11, ...nation, ...fixtureLeague(i, false), colours },
+    { uid: 2_000_100_000 + i, name, shortName: name.split(" ")[0], women: true, reputation: 6100 - i * 700, founded: 1985 + i * 4, ...nation, ...fixtureLeague(i, true), colours },
   ];
 });
 
@@ -4444,9 +4461,11 @@ const clubs: ClubSummary[] = CLUBS.flatMap((name, i) => {
 const nationals: NationalTeamSummary[] = ALL_NATIONS.flatMap((name, i) => {
   const nationUid = 1000 + i;
   const code = name.slice(0, 3).toUpperCase();
+  // A nation's colours, kept as a club's are: the fixture nations take the fixture clubs' in turn.
+  const colours = CLUB_COLOURS[i % 6] ?? null;
   return [
-    { uid: nationUid, name, code, nationUid, women: false, reputation: 9200 - i * 650, players: 23 },
-    { uid: 2_000_200_000 + i, name, code, nationUid, women: true, reputation: 7400 - i * 500, players: 23 },
+    { uid: nationUid, name, code, nationUid, women: false, reputation: 9200 - i * 650, players: 23, colours },
+    { uid: 2_000_200_000 + i, name, code, nationUid, women: true, reputation: 7400 - i * 500, players: 23, colours },
   ];
 });
 
@@ -5929,6 +5948,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       };
       return { ...info, refrozen: again } as T;
     }
+    case "club_colours":
+      return clubs.flatMap((club) =>
+        club.colours ? [club.uid, club.colours.foreground, club.colours.background] : [],
+      ) as T;
     case "club_accent":
       // The fixture club's colour is green, as if read from its logo; there is no logo to read here.
       return [31, 122, 70] as T;
@@ -6550,10 +6573,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return [...HOMEGROWN_RULES] as T;
     case "scouting_overview":
       return scoutingOverview({ players, clubs, ratings, women }) as T;
-    case "club_weakest":
-      return clubWeakest({ players, clubs, ratings, women }, Number(args?.club)) as T;
     case "scouting_suggest":
       return scoutingSuggest({ players, clubs, ratings, women }, (args?.request ?? {}) as ScoutRequest) as T;
+    case "best_eleven":
+      return bestEleven({ players, clubs, ratings, women }, args?.withUnavailable === true) as T;
     case "scouting_opportunities":
       return scoutingOpportunities({ players, clubs, ratings, women }, (args?.request ?? {}) as OpportunityRequest) as T;
     case "scouting_similar":

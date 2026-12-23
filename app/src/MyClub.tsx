@@ -1,24 +1,25 @@
 // "My club": the page the app opens on once it is connected. It is about the club the user manages in the save: the
 // club and its money at the head, then its squad as the Squad tab of a club's profile has it (the teams, the actions on
 // a whole team, the boxes that freeze it, the table), with cards between the two that say who in the shown team needs a
-// look: the injured, the banned, those with low morale, the tired, those teammates are unhappy about, and those whose
-// contracts are about to end; then who rose and fell in the last month, the first team's weakest lines and what the
-// editor last wrote for the team. A manager with no club picks a club to follow instead, which the app remembers.
+// look: the injured, the banned, those with low morale, the tired, and those whose contracts are about to end; then who
+// rose and fell in the last month. The cards are all of one size, and the user picks which of them are shown and in
+// what order (see `homeCards.ts`). A manager with no club picks a club to follow instead, which the app remembers.
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { call } from "./api";
 import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { ClubStaffTab } from "./ClubStaffTab";
 import { clubsByUid, nextMatch } from "./editing";
-import { describeError, formatDate, formatMoney } from "./format";
-import { clubProfileText, fieldLabel, homeText as text, profileText, scoutingText, squadText } from "./labels";
+import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { shownHomeCards, useHomeCards, type HomeCard } from "./homeCards";
+import { HomeCardsDialog, homeCardTitle } from "./HomeCardsDialog";
+import { clubProfileText, homeText as text, profileText, squadText } from "./labels";
 import { percentText } from "./MedicalGroup";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { useEarlierAbilities } from "./PlayerProgress";
 import { signed } from "./progress";
 import { ReputationMeter, useProfileDetails } from "./ProfileParts";
-import { depthLineName } from "./ScoutParts";
 import { SkeletonBlocks, SkeletonHead } from "./Skeleton";
 import { SquadTab, type ListedPlayers } from "./SquadTab";
 import type {
@@ -28,12 +29,10 @@ import type {
   ClubTeam,
   EarlierAbility,
   FmDate,
-  LoggedChange,
   NextMatch,
   SquadPlayer,
   StaffPage,
   StaffSummary,
-  WeakLine,
 } from "./types";
 
 /** Where the club picked to follow is kept: its UID. */
@@ -51,11 +50,22 @@ const TIRED = 8000;
 /** A contract that ends within this many months of the game's date is about to end. */
 const CONTRACT_MONTHS = 6;
 
+/** Match sharpness below this is low, as stored: 70%. */
+const LOW_SHARPNESS = 7000;
+
+/** Cohesion with the club, and knowledge of the team's tactic, below this is low: both go up to 100. */
+const LOW_COHESION = 50;
+const LOW_TACTICS = 50;
+
+/** A potential ability this far above the current one, or further, is room to grow. */
+const GROWTH_ROOM = 20;
+
 /** How many players a card names before it says how many more there are. */
 const NAMES_SHOWN = 4;
 
-/** How many cards stand in the page's skeleton while the clubs are read: all of them, with the game's date. */
-const CARD_COUNT = 9;
+/** The least width of a card, and the gap between two, in pixels: six fit the 924px of a 960px window (see App.css). */
+const CARD_MIN_WIDTH = 136;
+const CARD_GAP = 10;
 
 /** How many days back the development card compares with: about a month. */
 const DEVELOPMENT_DAYS = 31;
@@ -145,13 +155,9 @@ interface MyClubProps {
   onOpenClub: (club: ClubSummary) => void;
   /** Called when the save has no club for the page: the app then opens on the players instead. */
   onEmpty: () => void;
-  /** The change log, for the card of the latest changes (see `useChangeLog`). */
-  log: readonly LoggedChange[];
-  /** Shows the Changes tab. */
-  onShowChanges: () => void;
 }
 
-export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChanges }: MyClubProps) {
+export function MyClub({ version, gameDate, onOpenClub, onEmpty }: MyClubProps) {
   const [followed, setFollowed] = useState(followedUid);
   const found = useSubjects(version, followed);
   // Which of the user's clubs is shown, in a save with several managers; and whether the search for a club is open.
@@ -160,6 +166,8 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChan
   const subjects = found?.subjects;
   const subject = subjects?.[chosen] ?? subjects?.[0];
   const empty = subjects !== undefined && subjects.length === 0;
+  // As many blocks stand in the page's skeleton as the page shows cards.
+  const cardCount = shownHomeCards(useHomeCards()).length;
 
   useEffect(() => {
     if (empty) {
@@ -182,7 +190,7 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChan
         {found === null && (
           <>
             <SkeletonHead />
-            <SkeletonBlocks count={CARD_COUNT} />
+            <SkeletonBlocks count={cardCount} />
             <p className="profile-status sr-only" role="status">
               {text.loading}
             </p>
@@ -231,13 +239,9 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty, log, onShowChan
               overview={(team, { open, listed, onList }) => (
                 <Attention
                   team={team}
-                  clubUid={subject.uid}
                   version={version}
                   gameDate={gameDate}
-                  log={log}
                   onOpen={open}
-                  onOpenClub={onOpenClub}
-                  onShowChanges={onShowChanges}
                   listed={listed}
                   onList={onList}
                 />
@@ -434,7 +438,7 @@ function monthsAfter(date: FmDate, months: number): number {
 
 /** One card about players: what it is about, the players it counts, and what it says beside each. */
 interface Card {
-  key: string;
+  key: HomeCard;
   title: string;
   /** Hover text of the title: what the card counts. */
   hint: string;
@@ -448,199 +452,190 @@ interface Card {
 }
 
 /**
- * The cards about the shown team's players. The one about contracts needs the game's date, and is left out without
- * it. The last says who rose and who fell since `month`, what each was about a month ago where the records say.
+ * The cards about the shown team's players that `shown` names, in its order. The one about contracts needs the game's
+ * date, and is left out without it. The one about development says who rose and who fell since `month`, what each was
+ * about a month ago where the records say.
  */
-function cardsOf(team: ClubTeam, gameDate: FmDate | null, month: ReadonlyMap<number, EarlierAbility>): Card[] {
+function cardsOf(
+  team: ClubTeam,
+  gameDate: FmDate | null,
+  month: ReadonlyMap<number, EarlierAbility>,
+  shown: readonly HomeCard[],
+): Card[] {
   const players = team.players;
   const pick = (wanted: (player: SquadPlayer) => boolean, order: (a: SquadPlayer, b: SquadPlayer) => number) =>
     players.filter(wanted).sort(order);
   const several = (count: number) => (count > 1 ? `×${count}` : null);
-  const cards: Card[] = [
-    {
-      key: "injured",
-      title: squadText.injured,
-      hint: text.cards.injuredHint,
-      players: pick(
-        (player) => player.injuries > 0,
-        (a, b) => b.currentAbility - a.currentAbility,
-      ),
-      value: (player) => several(player.injuries),
-    },
-    {
-      key: "banned",
-      title: squadText.banned,
-      hint: text.cards.bannedHint,
-      players: pick(
-        (player) => player.bans > 0,
-        (a, b) => b.currentAbility - a.currentAbility,
-      ),
-      value: (player) => several(player.bans),
-    },
-    {
-      key: "morale",
-      title: text.cards.lowMorale,
-      hint: text.cards.lowMoraleHint(profileText.morale(LOW_MORALE)),
-      players: pick(
-        (player) => player.morale < LOW_MORALE,
-        (a, b) => a.morale - b.morale,
-      ),
-      value: (player) => profileText.morale(player.morale),
-    },
-    {
-      key: "tired",
-      title: text.cards.tired,
-      hint: text.cards.tiredHint(percentText(TIRED)),
-      players: pick(
-        (player) => player.condition < TIRED,
-        (a, b) => a.condition - b.condition,
-      ),
-      value: (player) => percentText(player.condition),
-    },
-    {
-      key: "unrest",
-      title: squadText.unrest,
-      hint: text.cards.unrestHint,
-      players: pick(
-        (player) => player.concernedTeammates > 0,
-        (a, b) => b.concernedTeammates - a.concernedTeammates,
-      ),
-      value: (player) => several(player.concernedTeammates),
-    },
-  ];
-  if (gameDate !== null) {
-    const limit = monthsAfter(gameDate, CONTRACT_MONTHS);
-    const ends = (player: SquadPlayer) => (player.contractExpires ? dayNumber(player.contractExpires) : Infinity);
-    cards.push({
-      key: "contracts",
-      title: text.cards.contracts,
-      hint: text.cards.contractsHint(CONTRACT_MONTHS),
-      // A player here on loan has his contract with another club.
-      players: pick(
-        (player) => player.loan !== "in" && ends(player) <= limit,
-        (a, b) => ends(a) - ends(b),
-      ),
-      value: (player) => formatDate(player.contractExpires),
-      mild: true,
-    });
-  }
-  // How far each moved since about a month ago; nothing for one the records do not hold then.
-  const gain = (player: SquadPlayer) =>
-    player.currentAbility - (month.get(player.uid)?.currentAbility ?? player.currentAbility);
-  const rose = pick(
-    (player) => gain(player) > 0,
-    (a, b) => gain(b) - gain(a),
-  );
-  const fell = pick(
-    (player) => gain(player) < 0,
-    (a, b) => gain(a) - gain(b),
-  );
-  // Two of each, the most first; where one kind has fewer, the other fills the lines.
-  const risers = Math.min(rose.length, Math.max(RISERS_SHOWN, NAMES_SHOWN - fell.length));
-  cards.push({
-    key: "development",
-    title: text.cards.development,
-    hint: text.cards.developmentHint,
-    players: [...rose, ...fell],
-    named: [...rose.slice(0, risers), ...fell.slice(0, NAMES_SHOWN - risers)],
-    value: (player) => signed(gain(player)),
-    mild: true,
-  });
-  return cards;
-}
-
-/**
- * The weakest lines of the club's first team (see `club_weakest`), asked again whenever the version changes; null
- * while they are asked, when `ask` is false (another team is shown), or when they cannot be read: the card is then
- * left out.
- */
-function useWeakest(clubUid: number, version: number, ask: boolean): WeakLine[] | null {
-  const [found, setFound] = useState<{ club: number; lines: WeakLine[] | null }>({ club: clubUid, lines: null });
-
-  useEffect(() => {
-    if (!ask) {
-      return;
-    }
-    let cancelled = false;
-    call<WeakLine[]>("club_weakest", { club: clubUid }).then(
-      (lines) => !cancelled && setFound({ club: clubUid, lines }),
-      () => !cancelled && setFound({ club: clubUid, lines: null }),
+  const best = (a: SquadPlayer, b: SquadPlayer) => b.currentAbility - a.currentAbility;
+  // Those whose value the game has and is below `limit`, the lowest first.
+  const low = (value: (player: SquadPlayer) => number | null, limit: number) =>
+    pick(
+      (player) => (value(player) ?? limit) < limit,
+      (a, b) => (value(a) ?? 0) - (value(b) ?? 0),
     );
-    return () => {
-      cancelled = true;
-    };
-  }, [clubUid, version, ask]);
 
-  return ask && found.club === clubUid ? found.lines : null;
-}
-
-/**
- * The changes of the log to a player of `team` or to its club that are not undone, the newest first, as many as a card
- * names; and how many of them there are, earlier sessions' too.
- */
-function latestOf(log: readonly LoggedChange[], team: ClubTeam): { shown: LoggedChange[]; count: number } {
-  const uids = new Set(team.players.map((player) => player.uid));
-  const ours = (change: LoggedChange) =>
-    (change.entity === "player" && uids.has(change.uid)) || (change.entity === "club" && change.uid === team.clubUid);
-  const about = log
-    .filter((change) => change.undoneAt === null && ours(change))
-    .sort((a, b) => b.at - a.at || b.id - a.id);
-  return { shown: about.slice(0, NAMES_SHOWN), count: about.length };
-}
-
-/** A name in a card, and what pressing it opens; `from` takes focus back once a dialog it opens is closed. */
-interface CardName {
-  text: string;
-  /** What the mini profile shows on hover, as `data-mini` has it. */
-  mini?: string;
-  title?: string;
-  /** Whether it opens a dialog over the page, rather than another tab. */
-  dialog?: boolean;
-  open?: (from: HTMLElement) => void;
-}
-
-/** One line of a card: a quiet word before the name, the name, and what the card says beside it. */
-interface CardLine {
-  key: string;
-  /** The line of the squad a weakest position is. */
-  before?: string;
-  /** Null for a line that names nobody. */
-  name: CardName | null;
-  value: string | null;
-  /** Whether the value is a field's name, which may be long: it then gives way, as the name does. */
-  long?: boolean;
-}
-
-/** A card as it is drawn: its head, its lines, and what its title does. */
-interface CardFace {
-  key: string;
-  title: string;
-  hint: string;
-  count: number;
-  mild?: boolean;
-  lines: CardLine[];
-  /** How many it counts beyond those it names: "and N more" does what the title does. */
-  more: number;
-  /** What pressing the title does, and whether it is pressed where it toggles; null where the title is not a button. */
-  press: { onPress: () => void; pressed?: boolean } | null;
+  const card = (key: HomeCard): Omit<Card, "key" | "title"> | null => {
+    switch (key) {
+      case "injured":
+        return {
+          hint: text.cards.injuredHint,
+          players: pick((player) => player.injuries > 0, best),
+          value: (player) => several(player.injuries),
+        };
+      case "banned":
+        return {
+          hint: text.cards.bannedHint,
+          players: pick((player) => player.bans > 0, best),
+          value: (player) => several(player.bans),
+        };
+      case "morale":
+        return {
+          hint: text.cards.lowMoraleHint(profileText.morale(LOW_MORALE)),
+          players: low((player) => player.morale, LOW_MORALE),
+          value: (player) => profileText.morale(player.morale),
+        };
+      case "tired":
+        return {
+          hint: text.cards.tiredHint(percentText(TIRED)),
+          players: low((player) => player.condition, TIRED),
+          value: (player) => percentText(player.condition),
+        };
+      case "contracts": {
+        if (gameDate === null) {
+          return null;
+        }
+        const limit = monthsAfter(gameDate, CONTRACT_MONTHS);
+        const ends = (player: SquadPlayer) => (player.contractExpires ? dayNumber(player.contractExpires) : Infinity);
+        return {
+          hint: text.cards.contractsHint(CONTRACT_MONTHS),
+          // A player here on loan has his contract with another club.
+          players: pick(
+            (player) => player.loan !== "in" && ends(player) <= limit,
+            (a, b) => ends(a) - ends(b),
+          ),
+          value: (player) => formatDate(player.contractExpires),
+          mild: true,
+        };
+      }
+      case "development": {
+        // How far each moved since about a month ago; nothing for one the records do not hold then.
+        const gain = (player: SquadPlayer) =>
+          player.currentAbility - (month.get(player.uid)?.currentAbility ?? player.currentAbility);
+        const rose = pick(
+          (player) => gain(player) > 0,
+          (a, b) => gain(b) - gain(a),
+        );
+        const fell = pick(
+          (player) => gain(player) < 0,
+          (a, b) => gain(a) - gain(b),
+        );
+        // Two of each, the most first; where one kind has fewer, the other fills the lines.
+        const risers = Math.min(rose.length, Math.max(RISERS_SHOWN, NAMES_SHOWN - fell.length));
+        return {
+          hint: text.cards.developmentHint,
+          players: [...rose, ...fell],
+          named: [...rose.slice(0, risers), ...fell.slice(0, NAMES_SHOWN - risers)],
+          value: (player) => signed(gain(player)),
+          mild: true,
+        };
+      }
+      case "sharpness":
+        return {
+          hint: text.cards.lowSharpnessHint(percentText(LOW_SHARPNESS)),
+          players: low((player) => player.matchSharpness, LOW_SHARPNESS),
+          value: (player) => percentText(player.matchSharpness),
+        };
+      case "cohesion":
+        return {
+          hint: text.cards.lowCohesionHint(formatNumber(LOW_COHESION)),
+          players: low((player) => player.cohesion, LOW_COHESION),
+          value: (player) => (player.cohesion === null ? null : formatNumber(player.cohesion)),
+        };
+      case "tactics":
+        return {
+          hint: text.cards.lowTacticsHint(formatNumber(LOW_TACTICS)),
+          players: low((player) => player.tactics, LOW_TACTICS),
+          value: (player) => (player.tactics === null ? null : formatNumber(player.tactics)),
+        };
+      case "unrest":
+        return {
+          hint: text.cards.unrestHint,
+          players: pick(
+            (player) => player.concernedTeammates > 0,
+            (a, b) => b.concernedTeammates - a.concernedTeammates,
+          ),
+          value: (player) => several(player.concernedTeammates),
+        };
+      case "growth": {
+        const room = (player: SquadPlayer) => player.potentialAbility - player.currentAbility;
+        return {
+          hint: text.cards.growthHint(GROWTH_ROOM),
+          players: pick(
+            (player) => room(player) >= GROWTH_ROOM,
+            (a, b) => room(b) - room(a),
+          ),
+          value: (player) => signed(room(player)),
+          mild: true,
+        };
+      }
+      case "loanedOut":
+        return {
+          hint: squadText.onLoanTitle,
+          players: pick((player) => player.loan === "out", best),
+          value: () => null,
+          mild: true,
+        };
+      case "loanedIn":
+        return {
+          hint: squadText.loaneeTitle,
+          players: pick((player) => player.loan === "in", best),
+          value: () => null,
+          mild: true,
+        };
+    }
+  };
+  return shown.flatMap((key) => {
+    const made = card(key);
+    return made ? [{ key, title: homeCardTitle(key), ...made }] : [];
+  });
 }
 
 interface AttentionProps {
   team: ClubTeam;
-  /** The club the page is about: the weakest positions are those of its first team. */
-  clubUid: number;
   version: number;
   gameDate: FmDate | null;
-  /** The change log, for the latest changes. */
-  log: readonly LoggedChange[];
   /** Opens a player's profile over the page; `from` takes focus back once it is closed. */
   onOpen: (player: SquadPlayer, from: HTMLElement) => void;
-  onOpenClub: (club: ClubSummary) => void;
-  onShowChanges: () => void;
   /** The players the squad's table lists alone, from a card; null while it lists everyone. */
   listed: ListedPlayers | null;
   /** Lists only these players in the table, or everyone again (null). */
   onList: (list: ListedPlayers | null) => void;
+}
+
+/**
+ * How many of `count` cards stand in a row of `box`: all of them where they fit, and otherwise as many as leave the
+ * rows as even as they can be (twelve where nine fit are two rows of six, not nine and three). Null until the box is
+ * measured, and where it cannot be: the style sheet's own rows then stand.
+ */
+function useCardsPerRow(box: RefObject<HTMLElement | null>, count: number): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) {
+      return;
+    }
+    const measure = () => setWidth(element.clientWidth || null);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [box]);
+
+  if (width === null || count === 0) {
+    return null;
+  }
+  const fit = Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP)));
+  return Math.ceil(count / Math.ceil(count / fit));
 }
 
 /** What a card lists in the table: its title and its players. */
@@ -648,22 +643,32 @@ const listOf = (card: Card): ListedPlayers => ({ title: card.title, uids: card.p
 
 /**
  * The cards between the team's summary and its actions: for each thing that needs a look, how many of the shown team's
- * players it is about and who they are, the worst first; then who rose and fell in the last month, the first team's
- * weakest lines, and what the editor last wrote for the team. A name opens the player's profile over the page; the
- * title of a card with players, or its "and N more", lists them alone in the table, and pressed again lists everyone;
- * the title of the latest changes shows the Changes tab. A card with nobody shows its head only.
+ * players it is about and who they are, the worst first; then who rose and fell in the last month. A name opens the
+ * player's profile over the page; the title of a card with players, or its "and N more", lists them alone in the
+ * table, and pressed again lists everyone. The cards are all as wide and as tall as each other, one with nobody too,
+ * which says so. The button after them opens the dialog that picks which cards are shown, and in what order.
  */
-function Attention(props: AttentionProps) {
-  const { team, clubUid, version, gameDate, log, onOpen, onOpenClub, onShowChanges, listed, onList } = props;
+function Attention({ team, version, gameDate, onOpen, listed, onList }: AttentionProps) {
   const base = useId();
+  const shown = shownHomeCards(useHomeCards());
+  const [choosing, setChoosing] = useState(false);
+  const chooser = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  // Once the dialog is gone its button has focus again: while it is up, it keeps focus inside itself.
+  const wasChoosing = useRef(false);
+  useEffect(() => {
+    if (wasChoosing.current && !choosing) {
+      chooser.current?.focus();
+    }
+    wasChoosing.current = choosing;
+  }, [choosing]);
+  // The records are asked for only while the card that shows them is on the page.
   const month = useEarlierAbilities(
-    team.players.map((player) => player.uid),
+    shown.includes("development") ? team.players.map((player) => player.uid) : [],
     version,
     DEVELOPMENT_DAYS,
   );
-  const first = team.clubUid === clubUid && team.index === SENIOR_TEAM;
-  const weakest = useWeakest(clubUid, version, first);
-  const cards = cardsOf(team, gameDate, month);
+  const cards = cardsOf(team, gameDate, month, shown);
   // The card whose players the table lists, as read now: once it has nobody left it lists everyone again, and while
   // it has players the table lists those it has now.
   const listedCard = listed ? cards.find((card) => card.title === listed.title) : undefined;
@@ -680,152 +685,93 @@ function Attention(props: AttentionProps) {
     // Only when what the card holds changes: the card and the callback are new on every render.
   }, [listed, listedNow]);
   const toggle = (card: Card) => onList(listed?.title === card.title ? null : listOf(card));
-
-  const playerName = (player: SquadPlayer): CardName => ({
-    text: player.name,
-    mini: `player:${player.uid}`,
-    title: squadText.openProfile,
-    dialog: true,
-    open: (from) => onOpen(player, from),
-  });
-  // A club is opened in the Clubs tab by its row, asked for when its name is pressed.
-  const clubName = (uid: number, name: string): CardName => ({
-    text: name,
-    mini: `club:${uid}`,
-    title: text.opponentTitle,
-    open: () =>
-      void clubsByUid([uid]).then(
-        ([club]) => club && onOpenClub(club),
-        () => undefined,
-      ),
-  });
-
-  const faces: CardFace[] = cards.map((card) => {
-    const named = (card.named ?? card.players).slice(0, NAMES_SHOWN);
-    return {
-      key: card.key,
-      title: card.title,
-      hint: card.hint,
-      count: card.players.length,
-      mild: card.mild,
-      lines: named.map((player) => ({ key: String(player.uid), name: playerName(player), value: card.value(player) })),
-      more: card.players.length - named.length,
-      press: card.players.length === 0 ? null : { onPress: () => toggle(card), pressed: listed?.title === card.title },
-    };
-  });
-  if (first && weakest !== null) {
-    faces.push({
-      key: "weakest",
-      title: text.cards.weakest,
-      hint: text.cards.weakestHint,
-      count: weakest.length,
-      mild: true,
-      lines: weakest.map((line) => {
-        const best = line.best;
-        const player = best && team.players.find((member) => member.uid === best.uid);
-        return {
-          key: line.key,
-          before: depthLineName(line.key),
-          name: best === null ? null : player ? playerName(player) : { text: best.name },
-          value: line.missing ? scoutingText.status.missing : best ? String(best.currentAbility) : null,
-        };
-      }),
-      more: 0,
-      press: null,
-    });
-  }
-  const latest = latestOf(log, team);
-  faces.push({
-    key: "latest",
-    title: text.cards.latest,
-    hint: text.cards.latestHint,
-    count: latest.count,
-    mild: true,
-    lines: latest.shown.map((change) => {
-      const player = change.entity === "player" ? team.players.find((member) => member.uid === change.uid) : undefined;
-      return {
-        key: `${change.id}:${change.at}`,
-        name: player ? playerName(player) : clubName(change.uid, change.name),
-        value: fieldLabel(change.entity, change.field),
-        long: true,
-      };
-    }),
-    more: 0,
-    press: { onPress: onShowChanges },
-  });
+  const perRow = useCardsPerRow(row, cards.length);
 
   return (
-    <div className="home-cards" role="group" aria-label={text.cards.label}>
-      {faces.map((face) => (
-        <CardView key={face.key} id={`${base}-${face.key}`} face={face} />
-      ))}
-    </div>
-  );
-}
-
-/** One card: its title, its count and its lines. */
-function CardView({ id, face }: { id: string; face: CardFace }) {
-  const { count, press } = face;
-  const tone = count === 0 ? "calm" : face.mild ? "mild" : "alert";
-  return (
-    <section className={`home-card ${tone}`} data-card={face.key} aria-labelledby={id}>
-      <div className="home-card-head">
-        <h3 id={id} data-tip={face.hint}>
-          {press ? (
-            <button type="button" aria-pressed={press.pressed} onClick={press.onPress}>
-              {face.title}
-            </button>
-          ) : (
-            face.title
-          )}
-        </h3>
-        <span className="home-card-count figure">{count}</span>
-      </div>
-      {face.lines.length > 0 && (
-        <ul>
-          {face.lines.map((line) => (
-            <li key={line.key}>
-              {line.before !== undefined && <span className="home-card-line">{line.before}</span>}
-              {line.name && <NameLink name={line.name} />}
-              {line.value !== null && (
-                <span
-                  className={line.long ? "home-card-value long" : "home-card-value"}
-                  title={line.long ? line.value : undefined}
-                >
-                  {line.value}
-                </span>
+    <div className="home-overview">
+      <div
+        ref={row}
+        className="home-cards"
+        role="group"
+        aria-label={text.cards.label}
+        style={perRow === null ? undefined : { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}
+      >
+        {cards.map((card) => {
+          const count = card.players.length;
+          const named = (card.named ?? card.players).slice(0, NAMES_SHOWN);
+          const more = count - named.length;
+          const tone = count === 0 ? "calm" : card.mild ? "mild" : "alert";
+          return (
+            <section
+              key={card.key}
+              className={`home-card ${tone}`}
+              data-card={card.key}
+              aria-labelledby={`${base}-${card.key}`}
+            >
+              <div className="home-card-head">
+                <h3 id={`${base}-${card.key}`} data-tip={card.hint}>
+                  {count === 0 ? (
+                    card.title
+                  ) : (
+                    <button type="button" aria-pressed={listed?.title === card.title} onClick={() => toggle(card)}>
+                      {card.title}
+                    </button>
+                  )}
+                </h3>
+                <span className="home-card-count figure">{count}</span>
+              </div>
+              {count === 0 ? (
+                <p className="home-card-none">{text.cards.none}</p>
+              ) : (
+                <ul>
+                  {named.map((player) => {
+                    const value = card.value(player);
+                    return (
+                      <li key={player.uid}>
+                        <button
+                          type="button"
+                          className="name-link"
+                          aria-haspopup="dialog"
+                          title={squadText.openProfile}
+                          data-mini={`player:${player.uid}`}
+                          onClick={(event) => onOpen(player, event.currentTarget)}
+                        >
+                          {player.name}
+                        </button>
+                        {value !== null && <span className="home-card-value">{value}</span>}
+                      </li>
+                    );
+                  })}
+                  {more > 0 && (
+                    <li className="home-card-more">
+                      <button type="button" className="name-link" onClick={() => toggle(card)}>
+                        {text.cards.more(more)}
+                      </button>
+                    </li>
+                  )}
+                </ul>
               )}
-            </li>
-          ))}
-          {face.more > 0 && press && (
-            <li className="home-card-more">
-              <button type="button" className="name-link" onClick={press.onPress}>
-                {text.cards.more(face.more)}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** A name in a card: a link to what it names, or plain text where nothing opens it. */
-function NameLink({ name }: { name: CardName }) {
-  const open = name.open;
-  if (!open) {
-    return <span>{name.text}</span>;
-  }
-  return (
-    <button
-      type="button"
-      className="name-link"
-      aria-haspopup={name.dialog ? "dialog" : undefined}
-      title={name.title}
-      data-mini={name.mini}
-      onClick={(event) => open(event.currentTarget)}
-    >
-      {name.text}
-    </button>
+            </section>
+          );
+        })}
+      </div>
+      <button
+        ref={chooser}
+        type="button"
+        className="home-cards-choose"
+        aria-haspopup="dialog"
+        aria-label={text.cards.choose}
+        data-tip={text.cards.choose}
+        onClick={() => setChoosing(true)}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 5.5h7m4 0h3M3 10h2m4 0h8M3 14.5h8m4 0h2" />
+          <circle cx="12" cy="5.5" r="2" />
+          <circle cx="7" cy="10" r="2" />
+          <circle cx="13" cy="14.5" r="2" />
+        </svg>
+      </button>
+      {choosing && <HomeCardsDialog onClose={() => setChoosing(false)} />}
+    </div>
   );
 }

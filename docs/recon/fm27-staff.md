@@ -323,3 +323,45 @@ In the Mac app (`tauri dev --release`, the same save): `staff_jobs` gave every j
 manager (16) among them; the Transfer dialog offered both in its Job select, moved Flick to Nottingham Forest as its
 manager and signed Jürgen Klopp as R. Madrid's director of football (£5,295 a week, the model's, to 30 June 2029),
 each read back with the probe and undone from Changes, the clubs' places read as before afterwards.
+
+## Tendencies (read, not editable yet)
+
+Read on Windows, Game Pass, FM 27.2.0, over the 500 best members of staff of a test save and three managers' profiles
+in the game.
+
+**Where they are.** A member of staff's object (`db::NON_PLAYING_DATA` at its start) holds at `+0x90` a pointer to a
+list `(begin, end, capacity)` of two-byte entries, `(id, value)`: 291 of the 500 had one, every manager, director of
+football, coach and physio among them and next to no scout or analyst, with up to 12 entries. Only fifteen ids occur
+(`0x04 0x0C 0x0D 0x1B 0x1E 0x1F 0x20 0x22 0x23 0x24 0x25 0x26 0x27 0x31 0x33`), each with values from 1 to 10. A
+manager's profile in the game lists as many tendencies ("Tendencies" and "Tends Not To" together) as his list has
+entries: seven for one, six for another, eight or more for a third.
+
+**What the game shows.** Its own names for them are in the language file, in runs of keys: "Fit players into preferred
+tactic", "Have a large senior squad", "Hire a domestic Manager", "Make early tactical changes", "Rely on set pieces",
+"Sign domestic-based players", "Use counter-attacks", "Use loan market", "Select a substitute Goalkeeper" (from
+`0x100661D1`), and "Allow creative freedom", "Sit back and protect a lead", "Use substitutes", "Focuses play down the
+flanks", "Plays out of defence", "Uses crosses", "Works the ball into the box", "Uses counter-pressing", "Uses intense
+pressing", "Tries to prevent crosses" (from `0x10071F3F`), and more elsewhere ("Holds a high defensive line", "Loan out
+hot prospects", "Have experienced leaders in squad", "Delegates to a Set Piece Coach", "Sign versatile players",
+"Prioritise continental cups over league"). There are far more names than ids, so an entry's value picks among several
+names of its id, or says how strongly; which, I did not work out.
+
+**What tells them apart, as far as three profiles go.** "Use non-first team goalkeeper for domestic cup games" was on
+all three and the ids `0x0D 0x1E 0x1F 0x27` are the ones all three hold; "Plays out of defence" was on the two that
+hold `0x26`; "Have experienced leaders in squad" on the two that hold `0x25`.
+
+**Why it is not editable yet.**
+- The game works a person's tendencies out once and keeps them while it runs: writing other values, or other ids, into
+  the list of a manager whose profile had been open changed nothing on his profile, not after leaving it and finding
+  him again. Whether a change shows on somebody whose profile was not opened yet, I did not try; if the list is what
+  the profile reads, each try needs a new person. The counts and the three profiles above are all that ties the list
+  to what the profile shows.
+- The names are not one to an id, and the order on the profile is not the list's.
+- The map from `(id, value)` to a name needs a few dozen profiles read against their lists; three are not enough.
+
+**Twenty-three more ratings, not named.** The bytes `+0x10` to `+0x29` of the object are 1–20 ratings in every member
+of staff but for determination at `+0x1D` (0–100): authority (`+0x14`) and working with youngsters (`+0x1C`) are two of
+them, the other 23 are the hidden ratings of a non-player (how attacking, how hard his training, and so on). Setting
+all 23 to 20 for a manager whose profile had not been opened gave no longer list of tendencies, so the profile does not
+show them, and I have no second way to tell which is which. A list of 23 more `(id, value)` entries with values 1–20
+is at `+0xA8`.

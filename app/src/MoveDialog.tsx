@@ -100,73 +100,53 @@ interface MovingPlayer {
 /** Who the dialog moves: a player, or a member of staff, who keeps his contract's terms and his job, or takes another. */
 type Kind = "player" | "staff";
 
-interface MoveButtonProps {
-  player: MovingPlayer;
-  /** A player unless said otherwise. */
-  kind?: Kind;
-  /** His contract as the profile has read it: the inputs of the dialog start from it. Null when he has none. */
-  contract: Contract | null;
-  /** Whether the profile has been read: until then there is no contract for the dialog to start from. */
-  ready: boolean;
-}
-
 /** The player and the contract the dialog was opened for: the profile behind it cannot change while it is up. */
 interface Opened {
   player: MovingPlayer;
   contract: Contract | null;
 }
 
+/** Transfer as the menu of a profile names it. */
+export const moveLabel = () => text.button;
+
+/** What Transfer says of itself in the menu of a profile: for someone with a club, or with none (he is signed). */
+export function moveNote(kind: Kind, club: string | null): string {
+  if (kind === "staff") {
+    return club === null ? text.staffSignButtonTitle : text.staffButtonTitle;
+  }
+  return club === null ? text.signButtonTitle : text.buttonTitle;
+}
+
 /**
- * The Transfer button of a player's profile, and the dialog it opens. The profile decides when the button
- * is there (see `PlayerProfile`).
+ * The Transfer dialog of a player's or a member of staff's profile, for the Transfer of the profile's menu (see
+ * `ProfileFrame`): `open` shows it, from his contract as the profile has read it (null when he has none), and
+ * `dialog` is drawn with the profile. Once the dialog is gone, focus goes back to `returnTo`, the menu's button:
+ * doing it earlier, with the dialog still up, would only make the dialog take focus back.
  */
-export function MoveButton({ player, kind = "player", contract, ready }: MoveButtonProps) {
+export function useMoveDialog(kind: Kind, returnTo: RefObject<HTMLElement | null>) {
   const { onEdited } = useContext(EditorContext);
   const [opened, setOpened] = useState<Opened | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
-  // Once the dialog is gone, focus goes back to the button that opened it. Doing it earlier, with the dialog still
-  // up, would only make the dialog take focus back.
   useEffect(() => {
     if (wasOpen.current && opened === null) {
-      button.current?.focus();
+      returnTo.current?.focus();
     }
     wasOpen.current = opened !== null;
-  }, [opened]);
+  }, [opened, returnTo]);
 
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="move-toggle"
-        aria-haspopup="dialog"
-        disabled={!ready}
-        data-tip={
-          kind === "staff"
-            ? player.club === null
-              ? text.staffSignButtonTitle
-              : text.staffButtonTitle
-            : player.club === null
-              ? text.signButtonTitle
-              : text.buttonTitle
-        }
-        onClick={() => setOpened({ player, contract })}
-      >
-        {text.button}
-      </button>
-      {opened && (
-        <MoveDialog
-          player={opened.player}
-          kind={kind}
-          contract={opened.contract}
-          onMoved={onEdited}
-          onClose={() => setOpened(null)}
-        />
-      )}
-    </>
-  );
+  return {
+    open: (player: MovingPlayer, contract: Contract | null) => setOpened({ player, contract }),
+    dialog: opened && (
+      <MoveDialog
+        player={opened.player}
+        kind={kind}
+        contract={opened.contract}
+        onMoved={onEdited}
+        onClose={() => setOpened(null)}
+      />
+    ),
+  };
 }
 
 /** How many clubs the search lists: the best by reputation, or the best matches of what was typed. */
@@ -286,7 +266,7 @@ export function ClubLine({ uid, name, women = false }: { uid: number | null; nam
 const POSITIONS_SHOWN = 3;
 
 /** A player as one line: his face, his name (cut short where it does not fit), and under it his positions and age. */
-function PlayerLine({ player }: { player: PlayerSummary }) {
+export function PlayerLine({ player }: { player: PlayerSummary }) {
   const detail = [
     player.positions.length > 0 && player.positions.slice(0, POSITIONS_SHOWN).map(positionLabel).join(" "),
     player.age !== null && profileText.age(player.age),
@@ -294,7 +274,7 @@ function PlayerLine({ player }: { player: PlayerSummary }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} />}>
+    <WithPicture picture={<PersonFace uid={player.uid} name={player.name} size={PICTURE_SIZE.rowFace} shirt club={player.clubUid} />}>
       <span className="move-player-text">
         <span className="move-club-name" title={player.name}>
           {player.name}

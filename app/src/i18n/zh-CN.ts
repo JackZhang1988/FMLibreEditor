@@ -343,13 +343,13 @@ const CLAUSE_NAMES_ZH: Partial<Record<number, string>> = {
   10: "赛季进球数奖金",
   11: "合同最后一年联赛出场达到要求后延长一年",
   12: "队内最高薪资条款",
-  13: "联赛出场达到要求后的周薪",
+  13: "联赛出场达到要求后的薪资",
   14: "升入顶级联赛后涨薪",
   15: "从顶级联赛降级后降薪",
   16: "最低转会费解约金条款（国外俱乐部）",
   17: "最低转会费解约金条款（国内更高级别联赛俱乐部）",
   18: "最低转会费解约金条款（国内俱乐部）",
-  19: "国家队出场达到要求后的周薪",
+  19: "国家队出场达到要求后的薪资",
   20: "赞助商承担的工资比例",
   21: "球员获得的门票收入比例",
   22: "俱乐部可选择延长合同",
@@ -692,7 +692,7 @@ export const zhCN: Strings = {
     cohesion: "凝聚力",
     tactics: "战术熟悉度",
     "contract.wage": "周薪",
-    wageShare: "承担周薪比例",
+    wageShare: "承担薪资比例",
     monthlyFee: "月租借费",
     optionFee: "买断选项",
     "contract.loyalty_bonus": "每周忠诚奖金",
@@ -1476,7 +1476,7 @@ export const zhCN: Strings = {
     },
     moveDoes: [
       "每人加入新俱乐部对应的医疗、教练或球探部门",
-      "职位、周薪和合同到期日不变；每份合同的起始日期设为游戏内日期",
+      "职位、薪资和合同到期日不变；每份合同的起始日期设为游戏内日期",
       "主教练或足球总监只在新俱乐部该职位空缺时才会加入；这里空出的职位会保持空缺，由俱乐部安排继任者",
       "你、董事会以及编辑器无法调动的人会留下",
       "改动会列在“改动记录”中，撤销后所有人将回到这家俱乐部",
@@ -2552,7 +2552,7 @@ export const zhCN: Strings = {
       "现在安排：游戏进入下一天时，会办理调动",
       "履历保留本赛季在原俱乐部的比赛，并记录新俱乐部及转会费",
       "转会费由游戏当天支付，和它自己的转会一样",
-      "从那天起与新俱乐部签约；周薪和合同到期日只有在你设置新值时才会改变",
+      "从那天起与新俱乐部签约；薪资和合同到期日只有在你设置新值时才会改变",
       "记录在“改动记录”中，到那天之前一次撤销即可取消",
     ],
     arrangeButton: "安排转会",
@@ -2570,7 +2570,7 @@ export const zhCN: Strings = {
     loanDoes: [
       "现已约定：游戏到下一天时办理租借",
       "球员履历会记录这次租借，最后一天的次日回到原俱乐部",
-      "俱乐部支付其分担的周薪；设置了月租借费也一并支付",
+      "俱乐部支付其分担的薪资；设置了月租借费也一并支付",
       "设有买断选项时，租借结束后租借球队可按该金额将其买断",
     ],
     loanDoesHeading: "租借会做什么",
@@ -2578,7 +2578,7 @@ export const zhCN: Strings = {
     loanButton: "安排租借",
     loanLastDay: "租借最后一天",
     loanLastDayHint: "次日回到原俱乐部",
-    loanShare: "承担周薪比例",
+    loanShare: "承担薪资比例",
     loanShareHint: "由接收俱乐部支付，其余由原俱乐部承担",
     loanShareInvalid: "请输入 0 至 100 之间的整数",
     loanMonthly: "月租借费",
@@ -2630,7 +2630,7 @@ export const zhCN: Strings = {
       "加入新俱乐部的一线队",
       "合同日期设为游戏内日期；清除球衣号码",
       "从转会和外租名单中移除",
-      "只有填写新值时才会修改周薪和合同到期日",
+      "只有填写新值时才会修改薪资和合同到期日",
       "转会费从买方俱乐部的余额和转会预算中扣除，并计入卖方俱乐部的余额",
       "球员在原俱乐部担任的队长职务将空缺",
       "游戏的转会记录暂不显示此笔转会",
@@ -2665,7 +2665,7 @@ export const zhCN: Strings = {
       "被解约的球员将离开该俱乐部的所有球队并终止合同，成为自由球员",
       "合同日期设为游戏内日期；清除球衣号码",
       "从转会和外租名单中移除",
-      "只有填写新值时才会修改周薪和合同到期日",
+      "只有填写新值时才会修改薪资和合同到期日",
       "转会费从买方俱乐部的余额和转会预算中扣除，并计入卖方俱乐部的余额",
       "两名球员在离队俱乐部担任的队长职务都会空缺",
       "游戏的转会记录暂不显示此笔转会",
@@ -2691,21 +2691,21 @@ export const zhCN: Strings = {
 
     // What the dialog says about the swap
     /** A swap has no contract terms to set. */
-    swapContract: "双方保留各自的合同；周薪和合同到期日不变。",
+    swapContract: "双方保留各自的合同；薪资和合同到期日不变。",
     // Moving a member of staff, who has neither a fee nor terms to set, and no swap.
     staffButtonTitle: "将这名职员转到游戏中的其他俱乐部。",
     staffChooseClub: "请选择这名职员要转入的俱乐部。",
-    staffContract: "保留职位、周薪和合同到期日；合同起始日期设为游戏内日期。",
+    staffContract: "保留职位、薪资和合同到期日；合同起始日期设为游戏内日期。",
     /** The select of the job they take at the club, and its first choice for one who has no job yet. */
     staffJob: "职位",
     staffJobChoose: "选择职位…",
     /** After the name of their own job in that select. */
     staffJobKept: (job: string) => `${job}（保持不变）`,
     /** In the place of `staffContract` when another job is chosen. */
-    staffNewJob: "改任新职位，保留周薪和合同到期日；合同起始日期设为游戏内日期。",
+    staffNewJob: "改任新职位，保留薪资和合同到期日；合同起始日期设为游戏内日期。",
     staffDoes: [
       "加入新俱乐部对应的医疗、教练或球探部门；如担任足球总监或主教练，该俱乐部必须尚无此职位人选",
-      "周薪和合同到期日不变；合同起始日期设为游戏内日期",
+      "薪资和合同到期日不变；合同起始日期设为游戏内日期",
       "离任的主教练会留下空缺职位，由俱乐部安排继任者；董事会由游戏处理",
       "改动会列在“改动记录”中，可撤销",
     ],
@@ -2715,7 +2715,7 @@ export const zhCN: Strings = {
     staffSignChooseClub: "请选择要签约的俱乐部。",
     staffSignChooseJob: "请选择该职员在俱乐部担任的职位。",
     /** Under the contract's inputs. */
-    staffSignTerms: "留空则按该俱乐部职位最接近的职员设置周薪，合同到期日设为下赛季结束。",
+    staffSignTerms: "留空则按该俱乐部职位最接近的职员设置薪资，合同到期日设为下赛季结束。",
     /** The signing can be made: `to` is the club. */
     staffSignRoute: (to: string) => `无所属俱乐部 → ${to}`,
     /** The contract the editor makes: `wage` and `expires` written out. */
@@ -2724,7 +2724,7 @@ export const zhCN: Strings = {
       "加入对应部门；部门满员时会扩充名额。若该俱乐部尚无足球总监或主教练，则可担任该职位",
       "从游戏内日期开始签订新合同，并使用游戏提供的空闲合同记录",
       "参考该俱乐部能力最接近、职位相同的职员合同；若没有，则依次参考同部门或其他职员",
-      "采用你的周薪和合同到期日，或参考合同的周薪并设为下赛季结束；不含条款或奖金",
+      "采用你的薪资和合同到期日，或参考合同的薪资并设为下赛季结束；不含条款或奖金",
       "所有改动会列在“改动记录”中，可一次撤销",
     ],
     swapChooseClub: "请选择交换对象所在的俱乐部。",
@@ -2749,7 +2749,7 @@ export const zhCN: Strings = {
     signChooseClub: "请选择要签约的俱乐部。",
     signChecking: "正在检查签约…",
     /** Under the contract's inputs. */
-    signTerms: "留空则按该俱乐部能力最接近的球员设置周薪，合同到期日设为下赛季结束。",
+    signTerms: "留空则按该俱乐部能力最接近的球员设置薪资，合同到期日设为下赛季结束。",
     /** The signing can be made: `to` is the club. */
     signRoute: (to: string) => `自由球员 → ${to}`,
     /** The contract the editor makes: `wage` and `expires` written out, `status` the squad status's name. */
@@ -2760,7 +2760,7 @@ export const zhCN: Strings = {
       "加入俱乐部一线队；阵容名单满员时会扩充名额",
       "从游戏内日期开始签订新合同，并使用游戏提供的空闲合同记录",
       "参考俱乐部能力最接近球员的合同类型和队内定位",
-      "采用你的周薪和合同到期日，或参考球员的周薪并设为下赛季结束",
+      "采用你的薪资和合同到期日，或参考球员的薪资并设为下赛季结束",
       "不设置球衣号码、忠诚奖金、条款或其他奖金",
       "游戏的转会记录暂不显示此笔签约",
       "所有改动会列在“改动记录”中，可一次撤销",
@@ -3445,7 +3445,7 @@ export const zhCN: Strings = {
       ]
         .filter(Boolean)
         .join("\n"),
-    note: "适配度根据编辑器为各职责设定的属性权重计算；转会费、周薪和可能性均为估算值。",
+    note: "适配度根据编辑器为各职责设定的属性权重计算；转会费、薪资和可能性均为估算值。",
     depth: {
       summary: (size: number, age: string | null, level: string) =>
         `${format(size)} 名球员${age === null ? "" : ` · 平均年龄 ${age}`} · 最佳十一人平均能力 ${level}`,

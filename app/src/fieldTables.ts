@@ -11,8 +11,8 @@ let nations: Promise<Nation[]> | null = null;
 let cities: Promise<City[]> | null = null;
 
 /**
- * The editable fields of players, of staff or of clubs. The table never changes during a connection, so it is
- * fetched once.
+ * The editable fields of players, of staff or of clubs. Fetched once for each reading of the game: only its date
+ * changes the table, as the last day a birth date can be.
  */
 export function fieldTable(entity: EditEntity): Promise<EditField[]> {
   let table = tables.get(entity);
@@ -32,7 +32,7 @@ export function fieldTable(entity: EditEntity): Promise<EditField[]> {
 
 /**
  * The nations a nation field can be set to, by name. The game has no list of nations of its own: they are the nations
- * of the people in the lists. Fetched once a connection, and named for the select and for the change log.
+ * of the people in the lists. Fetched once for each reading of them, and named for the select and for the change log.
  */
 export function nationList(): Promise<Nation[]> {
   if (nations === null) {
@@ -51,8 +51,8 @@ export function nationList(): Promise<Nation[]> {
 }
 
 /**
- * The cities a city of birth can be set to: the ones the players of the save were born in, by name. Fetched once a
- * connection, and named for the change log.
+ * The cities a city of birth can be set to: the ones the players of the save were born in, by name. Fetched once for
+ * each reading of the lists, and named for the change log.
  */
 export function birthCityList(): Promise<City[]> {
   if (cities === null) {
@@ -82,7 +82,7 @@ async function withNations(table: EditField[]): Promise<EditField[]> {
   return table.map((field) => (field.key === "nation" ? { ...field, choices } : field));
 }
 
-/** Forgets the tables and the lists, for the next connection. */
+/** Forgets the tables and the lists, once the game was connected to or read again. */
 export function forgetFieldTables(): void {
   tables.clear();
   nations = null;

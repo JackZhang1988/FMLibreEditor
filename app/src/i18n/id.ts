@@ -2055,7 +2055,8 @@ export const id: Strings = {
       player:
         "Kemampuan, posisi dan rating posisi setiap pemain, atribut dalam skala 1–20 (termasuk yang tersembunyi), " +
         "kepribadian, reputasi, penampilan, dan kontrak beserta klausulnya, dengan tanggal dalam game. Uang dalam " +
-        "pound, seperti yang disimpan game. Tidak ada yang berubah di game.",
+        "pound, seperti yang disimpan game. Juga klub beserta UID-nya, apakah pemain itu wanita atau newgen, dan, " +
+        "untuk pemain pinjaman, klub pemiliknya serta hari terakhir peminjaman. Tidak ada yang berubah di game.",
       staff:
         "Jabatan dan klub setiap staf, kemampuan, atribut dalam skala 1–20, kepribadian, reputasi, dan kontrak " +
         "(gaji dan tanggal), dengan tanggal dalam game. Uang dalam pound, seperti yang disimpan game. Tidak ada yang " +
@@ -2077,6 +2078,21 @@ export const id: Strings = {
     show: "Tampilkan di folder",
     showTitle: "Tampilkan berkas di foldernya",
     close: "Tutup",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Tulis pemain klub ke berkas CSV atau JSON",
+      choiceLabel: "Tim",
+      allTeams: "Semua tim klub",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Tim ini tidak punya pemain."
+          : `${entityCount("player", count)}: semua yang ada di tim yang ditampilkan, yang terbaik dulu.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Tim-tim klub ini tidak punya pemain."
+          : `${entityCount("player", count)}: semua yang ada di tim-tim klub, masing-masing sekali, yang terbaik dulu.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

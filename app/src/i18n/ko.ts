@@ -2096,8 +2096,9 @@ export const ko: Strings = {
     contents: {
       player:
         "각 선수의 능력, 포지션과 포지션 적응도, 1–20 기준의 능력치(숨겨진 능력치 포함), 성격, 명성, A매치 출장, " +
-        "조항을 포함한 계약을 게임 내 날짜와 함께 담습니다. 금액은 게임이 보관하는 대로 파운드입니다. 게임은 아무것도 " +
-        "바뀌지 않습니다.",
+        "조항을 포함한 계약을 게임 내 날짜와 함께 담습니다. 구단과 구단 UID, 여자 선수인지와 생성된 선수인지, " +
+        "임대 중인 선수는 원소속 구단과 임대 마지막 날도 담습니다. 금액은 게임이 보관하는 대로 파운드입니다. " +
+        "게임은 아무것도 바뀌지 않습니다.",
       staff:
         "각 스태프의 직책과 소속 구단, 능력, 1–20 기준의 능력치, 성격, 명성, 계약(급여와 날짜)을 게임 내 날짜와 함께 " +
         "담습니다. 금액은 게임이 보관하는 대로 파운드입니다. 게임은 아무것도 바뀌지 않습니다.",
@@ -2116,6 +2117,17 @@ export const ko: Strings = {
     show: "폴더에서 보기",
     showTitle: "파일이 있는 폴더에서 파일을 표시합니다",
     close: "닫기",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "구단의 선수를 CSV 또는 JSON 파일로 저장합니다",
+      choiceLabel: "팀",
+      allTeams: "구단의 모든 팀",
+      teamScope: (count: number) =>
+        count === 0 ? "이 팀에는 선수가 없습니다." : `${entityCount("player", count)}: 표시 중인 팀의 모든 선수를 능력이 높은 순으로 내보냅니다.`,
+      allScope: (count: number) =>
+        count === 0 ? "구단의 팀에는 선수가 없습니다." : `${entityCount("player", count)}: 구단 모든 팀의 선수를 중복 없이 능력이 높은 순으로 내보냅니다.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

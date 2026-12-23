@@ -2069,7 +2069,8 @@ export const ja: Strings = {
     contents: {
       player:
         "各選手の能力、ポジションとポジション適性、1〜20段階の能力値（隠し能力も含む）、性格、評価、代表出場数、" +
-        "条項を含む契約と、ゲーム内の日付。金額はゲームと同じくポンドです。ゲーム内では何も変わりません。",
+        "条項を含む契約と、ゲーム内の日付。所属クラブとそのUID、女子選手か、生成された選手か、ローン中の選手は" +
+        "保有クラブとローンの最終日も含みます。金額はゲームと同じくポンドです。ゲーム内では何も変わりません。",
       staff:
         "各スタッフの職と所属先、能力、1〜20段階の能力値、性格、評価、契約（給与と日付）と、ゲーム内の日付。金額は" +
         "ゲームと同じくポンドです。ゲーム内では何も変わりません。",
@@ -2089,6 +2090,17 @@ export const ja: Strings = {
     show: "フォルダで表示",
     showTitle: "ファイルをフォルダで表示します",
     close: "閉じる",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "クラブの選手を CSV または JSON ファイルに書き出します",
+      choiceLabel: "チーム",
+      allTeams: "クラブの全チーム",
+      teamScope: (count: number) =>
+        count === 0 ? "このチームには選手がいません。" : `${entityCount("player", count)}：表示中のチームの全選手（能力の高い順）。`,
+      allScope: (count: number) =>
+        count === 0 ? "クラブのチームには選手がいません。" : `${entityCount("player", count)}：クラブの全チームの選手（重複なし、能力の高い順）。`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

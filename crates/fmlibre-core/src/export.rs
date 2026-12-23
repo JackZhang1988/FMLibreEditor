@@ -1,11 +1,12 @@
 //! Players, staff or clubs written to a file that a spreadsheet or a script reads: CSV, a row each, or JSON, an object
 //! each. What a profile holds that is worth comparing, across players, staff or clubs and over time. For a player:
+//! the club and its UID (clubs share names, so the UID is what joins a player to a clubs export), whether the player is
+//! a woman and whether the game made the player, the club a player on loan belongs to with the loan's last day,
 //! abilities, positions, the attributes on the 1–20 scale the game shows (or as stored, when the export asks: see
 //! `ExportHeader::stored_attributes`), personality, reputation, caps, the contract with its clauses, and the shares of
-//! his next sale that clubs are owed. For a member of staff: the job, abilities, attributes, personality, reputation
-//! and the contract. For
-//! a club: reputation, supporters, facilities, the stadium and the finances. Each with the in-game date they were read
-//! on. Money is in pounds, as the game keeps it. Only reads memory.
+//! the next sale that clubs are owed. For a member of staff: the job, abilities, attributes, personality, reputation
+//! and the contract. For a club: reputation, supporters, facilities, the stadium and the finances. Each with the
+//! in-game date they were read on. Money is in pounds, as the game keeps it. Only reads memory.
 //!
 //! The rows of the Changes view are written the same way, as CSV (see `export_changes`): the window sends the rows its
 //! search and filters show, with the texts only it has (the values as shown, the field's name, the time in its zone).
@@ -15,9 +16,9 @@ use std::io::{self, Write};
 use serde::{Deserialize, Serialize, Serializer};
 
 use crate::{
-    ATTRIBUTE_GROUPS, Attribute, ClubDetails, ClubSummary, Contract, Entity, FmDate, International, PERSONALITY,
-    PlayerDetails, PlayerSummary, RELEASE_CLAUSE, RELEASE_CLAUSES, Reputation, STAFF_ATTRIBUTE_GROUPS, SUPPORTER_MIX,
-    SUPPORTER_TRAITS, Session, StaffContract, StaffDetails, StaffSummary, job_name, read_player_details,
+    ATTRIBUTE_GROUPS, Attribute, ClubDetails, ClubSummary, Contract, Entity, FmDate, International, LoanDetails,
+    PERSONALITY, PlayerDetails, PlayerSummary, RELEASE_CLAUSE, RELEASE_CLAUSES, Reputation, STAFF_ATTRIBUTE_GROUPS,
+    SUPPORTER_MIX, SUPPORTER_TRAITS, Session, StaffContract, StaffDetails, StaffSummary, job_name, read_player_details,
     read_staff_details, release_clause_expiry, release_clause_never_expires,
 };
 
@@ -125,6 +126,8 @@ impl Session {
             players.iter().filter_map(|player| match read_player_details(&self.process, &self.layout, player) {
                 Ok(Some(mut details)) => {
                     exported.count += 1;
+                    // The profile's loan hangs off a record of its own: a few reads for each player.
+                    details.loan = self.loan(player).unwrap_or(None);
                     details.sale_shares = shares.as_ref().map(|all| all.get(&player.uid).cloned().unwrap_or_default());
                     Some(details)
                 }
@@ -237,6 +240,11 @@ impl Columns<PlayerDetails> {
     fn contract(&mut self, name: &str, cell: fn(&Contract) -> String) {
         self.add(name, move |d| d.contract.as_ref().map(cell).unwrap_or_default());
     }
+
+    /// A column read from the loan: empty for a player who is not on loan.
+    fn loan(&mut self, name: &str, cell: fn(&LoanDetails) -> String) {
+        self.add(name, move |d| d.loan.as_ref().map(cell).unwrap_or_default());
+    }
 }
 
 fn csv_columns(game_date: Option<FmDate>, stored_attributes: bool) -> Columns<PlayerDetails> {
@@ -248,7 +256,14 @@ fn csv_columns(game_date: Option<FmDate>, stored_attributes: bool) -> Columns<Pl
     columns.add("date_of_birth", |d| d.summary.date_of_birth.map(iso).unwrap_or_default());
     columns.add("age", |d| text(d.summary.age));
     columns.add("nationality", |d| d.summary.nation.clone().unwrap_or_default());
+    columns.add("woman", |d| text(d.summary.woman));
+    columns.add("made_by_game", |d| text(d.summary.made_by_game));
     columns.add("club", |d| d.summary.club.clone().unwrap_or_default());
+    columns.add("club_uid", |d| text(d.summary.club_uid));
+    // For a player on loan, `club` is where he plays; these are the club he belongs to and the loan's last day.
+    columns.loan("loan_parent_club", |l| l.parent.clone().unwrap_or_default());
+    columns.loan("loan_parent_club_uid", |l| text(l.parent_uid));
+    columns.loan("loan_until", |l| l.until.map(iso).unwrap_or_default());
     columns.add("positions", |d| positions(&d.summary).join(" "));
     columns.add("current_ability", |d| d.summary.current_ability.to_string());
     columns.add("potential_ability", |d| d.summary.potential_ability.to_string());
@@ -565,7 +580,14 @@ struct JsonPlayer<'a> {
     date_of_birth: Option<String>,
     age: Option<u16>,
     nationality: Option<&'a str>,
+    /// None where the build's layout cannot tell; the same for `made_by_game`.
+    woman: Option<bool>,
+    made_by_game: Option<bool>,
+    /// For a player on loan, the club he plays for on loan.
     club: Option<&'a str>,
+    club_uid: Option<u32>,
+    /// None for a player who is not on loan.
+    loan: Option<JsonLoan<'a>>,
     positions: Vec<String>,
     current_ability: u16,
     potential_ability: i16,
@@ -581,6 +603,16 @@ struct JsonPlayer<'a> {
     contract: Option<JsonContract>,
     /// The shares of his next sale that clubs are owed; none where the editor cannot read them.
     sell_on_clauses: Option<Vec<JsonSaleShare<'a>>>,
+}
+
+/// The loan of a player: who he belongs to, and until when he is away.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JsonLoan<'a> {
+    parent_club: Option<&'a str>,
+    parent_club_uid: Option<u32>,
+    /// The loan's last day.
+    until: Option<String>,
 }
 
 /// A share of a player's next sale that a club is owed.
@@ -641,7 +673,15 @@ impl<'a> JsonPlayer<'a> {
             date_of_birth: p.date_of_birth.map(iso),
             age: p.age,
             nationality: p.nation.as_deref(),
+            woman: p.woman,
+            made_by_game: p.made_by_game,
             club: p.club.as_deref(),
+            club_uid: p.club_uid,
+            loan: d.loan.as_ref().map(|l| JsonLoan {
+                parent_club: l.parent.as_deref(),
+                parent_club_uid: l.parent_uid,
+                until: l.until.map(iso),
+            }),
             positions: positions(p),
             current_ability: p.current_ability,
             potential_ability: p.potential_ability,
@@ -1071,7 +1111,7 @@ mod tests {
 
     use super::*;
     use crate::clubs::Stadium;
-    use crate::{Attribute, Clause, Finances, POSITIONS};
+    use crate::{Attribute, Clause, Finances, LoanEnd, POSITIONS};
 
     fn saka() -> PlayerDetails {
         let summary = PlayerSummary {
@@ -1091,6 +1131,7 @@ mod tests {
             position_ratings: [1; 15],
             attributes: Vec::new(),
             woman: Some(false),
+            made_by_game: Some(false),
             height_cm: 178,
             wage: Some(100_000),
             ..PlayerSummary::test(28122642, "Bukayo Saka")
@@ -1146,6 +1187,26 @@ mod tests {
             clause_room: 0,
             loan: None,
         }
+    }
+
+    /// Saka away on loan from Arsenal: his club is the one he plays for, the loan names the one he belongs to.
+    fn lent() -> PlayerDetails {
+        let mut player = saka();
+        (player.summary.club, player.summary.club_uid) = (Some("Ajax".to_owned()), Some(1013));
+        player.loan = Some(LoanDetails {
+            club_uid: Some(1013),
+            club: Some("Ajax".to_owned()),
+            parent_uid: Some(602),
+            parent: Some("Arsenal".to_owned()),
+            from: Some(FmDate { year: 2026, month: 7, day: 1 }),
+            until: Some(FmDate { year: 2027, month: 6, day: 30 }),
+            squad_number: Some(7),
+            wage: 50_000,
+            ends: LoanEnd::Later,
+            recalled: false,
+            terms: None,
+        });
+        player
     }
 
     /// A club with everything a profile can hold, and one outside the leagues being played: no finances, no stadium.
@@ -1320,6 +1381,62 @@ mod tests {
         assert_eq!(cell("clauses"), "Minimum fee release clause: 150000000 GBP; Yearly wage rise: 10%");
         // The shares of his next sale were not read.
         assert_eq!(cell("sell_on_clauses"), "");
+    }
+
+    #[test]
+    fn csv_tells_the_club_by_uid_and_who_a_player_on_loan_belongs_to() {
+        let mut unknown = saka();
+        (unknown.summary.woman, unknown.summary.made_by_game, unknown.summary.club_uid) = (None, None, None);
+        for separator in *b",;" {
+            let mut out = Vec::new();
+            write_csv(&mut out, &header(), [lent(), saka(), unknown.clone()].into_iter(), separator).unwrap();
+            let text = String::from_utf8(out).unwrap();
+            let text = text.strip_prefix('\u{FEFF}').expect("a byte order mark");
+            let lines: Vec<&str> = text.split("\r\n").filter(|line| !line.is_empty()).collect();
+            assert_eq!(lines.len(), 4);
+            // Only the clauses hold a separator (the semicolon); every cell read here comes before them.
+            let names: Vec<&str> = lines[0].split(char::from(separator)).collect();
+            let cell = |line: usize, name: &str| {
+                let at = names.iter().position(|&column| column == name).unwrap();
+                lines[line].split(char::from(separator)).nth(at).unwrap()
+            };
+            assert_eq!(cell(1, "club"), "Ajax");
+            assert_eq!(cell(1, "club_uid"), "1013");
+            assert_eq!(cell(1, "loan_parent_club"), "Arsenal");
+            assert_eq!(cell(1, "loan_parent_club_uid"), "602");
+            assert_eq!(cell(1, "loan_until"), "2027-06-30");
+            assert_eq!(cell(2, "club_uid"), "602");
+            assert_eq!(cell(2, "woman"), "false");
+            assert_eq!(cell(2, "made_by_game"), "false");
+            assert_eq!(cell(2, "loan_parent_club"), "");
+            assert_eq!(cell(2, "loan_parent_club_uid"), "");
+            assert_eq!(cell(2, "loan_until"), "");
+            assert_eq!(cell(3, "woman"), "");
+            assert_eq!(cell(3, "made_by_game"), "");
+            assert_eq!(cell(3, "club_uid"), "");
+        }
+    }
+
+    #[test]
+    fn json_tells_the_club_by_uid_and_who_a_player_on_loan_belongs_to() {
+        let mut unknown = saka();
+        (unknown.summary.woman, unknown.summary.made_by_game, unknown.summary.club_uid) = (None, None, None);
+        let mut out = Vec::new();
+        write_json(&mut out, &header(), [lent(), saka(), unknown].into_iter()).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&String::from_utf8(out).unwrap()).unwrap();
+        let players = &value["players"];
+        assert_eq!(players[0]["clubUid"], 1013);
+        assert_eq!(
+            players[0]["loan"],
+            serde_json::json!({ "parentClub": "Arsenal", "parentClubUid": 602, "until": "2027-06-30" })
+        );
+        assert_eq!(players[1]["clubUid"], 602);
+        assert_eq!(players[1]["woman"], false);
+        assert_eq!(players[1]["madeByGame"], false);
+        assert_eq!(players[1]["loan"], serde_json::Value::Null);
+        assert_eq!(players[2]["woman"], serde_json::Value::Null);
+        assert_eq!(players[2]["madeByGame"], serde_json::Value::Null);
+        assert_eq!(players[2]["clubUid"], serde_json::Value::Null);
     }
 
     #[test]

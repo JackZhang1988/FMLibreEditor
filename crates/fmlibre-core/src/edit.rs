@@ -283,6 +283,12 @@ impl Field {
         self
     }
 
+    /// Makes `day` the last day the editor writes to the field, a date.
+    fn until(mut self, day: FmDate) -> Self {
+        self.max = self.max.min(day.to_number());
+        self
+    }
+
     /// Whether the editor writes `value` to this field: one of its range (and of its choices,
     /// when it has them), or its blank.
     pub fn takes(&self, value: i64) -> bool {
@@ -474,6 +480,9 @@ fn player_mood_fields(layout: &Layout) -> [Field; 4] {
 /// The squad number of a player without one.
 pub(crate) const NO_SQUAD_NUMBER: i64 = 255;
 
+/// The field of the day a player or a member of staff was born.
+const DATE_OF_BIRTH: &str = "date_of_birth";
+
 /// The field of the day a player's or a member of staff's contract ends.
 pub const CONTRACT_EXPIRES: &str = "contract.expires";
 
@@ -498,8 +507,10 @@ fn player_fields(layout: &Layout) -> Vec<Field> {
         field("potential_ability", p.potential_ability, Kind::I16, 1..=200).plausible(-200..=200),
         field("height", p.height, Kind::U16, 140..=220).plausible(100..=250),
         field("nation", p.nation, Kind::Pointer, POINTERS).single(),
-        // Any birth date from 1940 to 2020; the game works out the age from it.
-        field("date_of_birth", p.date_of_birth, Kind::Date, 19400101..=20201231).plausible(19000101..=21001231),
+        // Any birth date from 1940 to 2100, but none after the game's date (see `Session::born_by_today`); the game works
+        // out the age from it. Not capped at the database's years: a save played on for decades has youth intakes born
+        // long after them, and their dates must stay editable.
+        field(DATE_OF_BIRTH, p.date_of_birth, Kind::Date, 19400101..=21001231).plausible(19000101..=21001231),
         // Pounds; -1 is none set.
         field("asking_price", p.asking_price, Kind::I32, 0..=2_000_000_000)
             .plausible(-1..=i64::from(i32::MAX))
@@ -584,9 +595,9 @@ fn staff_fields(layout: &Layout) -> Vec<Field> {
         field("reputation.current", s.current_reputation, Kind::U16, 0..=10_000),
         field("reputation.world", s.world_reputation, Kind::U16, 0..=10_000),
         field("nation", s.nation, Kind::Pointer, POINTERS).single(),
-        // As for players: any birth date from 1940 to 2020; the age follows from it. In the person block, which the human
+        // As for players: any birth date from 1940 to 2100; the age follows from it. In the person block, which the human
         // manager's shift moves.
-        field("date_of_birth", s.date_of_birth, Kind::Date, 19400101..=20201231).plausible(19000101..=21001231),
+        field(DATE_OF_BIRTH, s.date_of_birth, Kind::Date, 19400101..=21001231).plausible(19000101..=21001231),
     ];
     out.extend(crate::STAFF_ATTRIBUTE_GROUPS.iter().flat_map(|(_, keys)| keys.iter()).filter_map(|key| {
         if let Some(&offset) = s.attributes.get(*key) {
@@ -1002,9 +1013,10 @@ impl Session {
     /// The fields of `entity` the editor can change.
     ///
     /// They are worked out from [`Session::layout`] the first time they are asked for and kept: the layout is not to be
-    /// changed after that.
+    /// changed after that. Only a birth date's range follows the game (see [`Session::born_by_today`]).
     pub fn fields(&self, entity: Entity) -> Vec<Field> {
-        self.field_tables.of(&self.layout, entity).fields.clone()
+        let fields = self.field_tables.of(&self.layout, entity).fields.iter().cloned();
+        fields.map(|field| self.born_by_today(field)).collect()
     }
 
     /// The field of `entity` called `key`.
@@ -1013,8 +1025,20 @@ impl Session {
         table
             .by_key
             .get(key)
-            .map(|&i| table.fields[i].clone())
+            .map(|&i| self.born_by_today(table.fields[i].clone()))
             .ok_or_else(|| EditError::UnknownField { entity, key: key.to_owned() })
+    }
+
+    /// `field`, taking no day after the game's date when it is a birth date: nobody is born later. Read afresh each
+    /// time, as the game plays on; where the game's date is not known, the range the table gives stays.
+    fn born_by_today(&self, field: Field) -> Field {
+        if field.key != DATE_OF_BIRTH {
+            return field;
+        }
+        match self.game_date() {
+            Some(today) => field.until(today),
+            None => field,
+        }
     }
 
     /// Reads `field` of `target`, after checking the object still belongs to it.
@@ -1568,7 +1592,9 @@ mod tests {
         let price = field("asking_price");
         assert!(price.takes(-1) && price.takes(0) && price.takes(25_000_000) && !price.takes(-2));
         let born = field("date_of_birth");
-        assert!(born.takes(19960912) && !born.takes(18991231) && !born.takes(20300101));
+        // Youth intakes of a save played on for decades are born long after the database's years (#416).
+        assert!(born.takes(19960912) && born.takes(20300101) && born.takes(21001231));
+        assert!(!born.takes(18991231) && !born.takes(19391231) && !born.takes(21010101));
         // Reasons to be unhappy are only ever removed, all at once.
         let unhappiness = field("contract.unhappiness");
         assert!(unhappiness.takes(0) && !unhappiness.takes(1));
@@ -1582,6 +1608,23 @@ mod tests {
         let sharpness = field("match_sharpness");
         assert!(sharpness.takes(3_500) && !sharpness.takes(3_499) && sharpness.is_plausible(1_200));
         assert!(!sharpness.is_plausible(10_001));
+    }
+
+    #[test]
+    fn a_birth_date_is_not_after_the_games_date() {
+        let layout = crate::layout_for(27).expect("FM27 layout");
+        let today = FmDate { year: 2050, month: 12, day: 29 };
+        for entity in [Entity::Player, Entity::Staff] {
+            let born =
+                fields(&layout, entity).into_iter().find(|f| f.key == DATE_OF_BIRTH).expect("field").until(today);
+            assert!(born.takes(20340611) && born.takes(20501229), "{entity:?}");
+            assert!(!born.takes(20501230) && !born.takes(20990101) && !born.takes(19391231), "{entity:?}");
+            // An undo still puts back whatever date the game had.
+            assert!(born.is_plausible(20501230), "{entity:?}");
+        }
+        // A day past the range does not widen it.
+        let born = fields(&layout, Entity::Player).into_iter().find(|f| f.key == DATE_OF_BIRTH).expect("field");
+        assert_eq!(born.until(FmDate { year: 2130, month: 1, day: 1 }).max, 21001231);
     }
 
     /// The undo of a squad number change, through a team laid out in memory of the test's own as the game lays it out:
@@ -1876,10 +1919,10 @@ mod tests {
         let player = fields(&layout, Entity::Player).into_iter().find(|f| f.key == "date_of_birth").expect("field");
         // The player field's ranges; set or moved by years in a mass edit as well.
         assert!(born.kind == Kind::Date && born.place == Place::Object && born.mass);
-        assert_eq!((born.min, born.max, &born.plausible), (19400101, 20201231, &(19000101..=21001231)));
+        assert_eq!((born.min, born.max, &born.plausible), (19400101, 21001231, &(19000101..=21001231)));
         assert_eq!((born.min, born.max, &born.plausible), (player.min, player.max, &player.plausible));
-        assert!(born.takes(19400101) && born.takes(20201231) && born.takes(19581103));
-        assert!(!born.takes(19391231) && !born.takes(20210101) && !born.takes(0));
+        assert!(born.takes(19400101) && born.takes(20201231) && born.takes(20350214) && born.takes(19581103));
+        assert!(!born.takes(19391231) && !born.takes(21010101) && !born.takes(0));
         assert!(born.is_plausible(19000101) && born.is_plausible(21001231) && !born.is_plausible(18991231));
         // In the person block: a plain member of staff has it at its offset, the human manager 0x340 further.
         assert!(born.offset >= layout.staff.person_block && born.shifted);

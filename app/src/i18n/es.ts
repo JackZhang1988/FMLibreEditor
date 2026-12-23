@@ -2129,7 +2129,9 @@ export const es: Strings = {
       player:
         "De cada jugador: habilidades, posiciones y valoraciones por posición, atributos en la escala de 1 a 20 " +
         "(también los ocultos), personalidad, reputación, partidos internacionales, y contrato con sus cláusulas, " +
-        "con la fecha del juego. El dinero va en libras, como lo guarda el juego. No cambia nada en el juego.",
+        "con la fecha del juego. También el club y su UID, si es una jugadora o un jugador generado y, en los " +
+        "cedidos, el club al que pertenece y el último día de la cesión. " +
+        "El dinero va en libras, como lo guarda el juego. No cambia nada en el juego.",
       staff:
         "De cada empleado: puesto y club, habilidades, atributos en la escala de 1 a 20, personalidad, reputación, y " +
         "contrato (salario y fechas), con la fecha del juego. El dinero va en libras, como lo guarda el juego. No cambia " +
@@ -2154,6 +2156,22 @@ export const es: Strings = {
     show: "Mostrar en la carpeta",
     showTitle: "Mostrar el archivo en su carpeta",
     close: "Cerrar",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Escribir los jugadores del club en un archivo CSV o JSON",
+      choiceLabel: "Equipos",
+      allTeams: "Todos los equipos del club",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Este equipo no tiene jugadores."
+          : `${entityCount("player", count)}: todos los del equipo mostrado, los mejores primero.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Los equipos del club no tienen jugadores."
+          : `${entityCount("player", count)}: todos los de los equipos del club, cada uno una vez, los mejores ` +
+            "primero.",
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

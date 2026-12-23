@@ -2283,7 +2283,7 @@ export const zhCN: Strings = {
     },
     contents: {
       player:
-        "导出球员的能力、位置与位置能力、1–20 级属性（包括隐藏属性）、性格、声望、国家队出场和带有条款的合同，并附上游戏内日期。金额以英镑表示，与游戏中的记录一致。此操作不会修改游戏。",
+        "导出球员的能力、位置与位置能力、1–20 级属性（包括隐藏属性）、性格、声望、国家队出场和带有条款的合同，并附上游戏内日期。还包括俱乐部及其 UID、是否为女性球员或新生成球员，租借中的球员另有所属俱乐部和租借最后一天。金额以英镑表示，与游戏中的记录一致。此操作不会修改游戏。",
       staff:
         "导出职员的职位和所属俱乐部、能力、1–20 级属性、性格、声望和合同（工资与日期），并附上游戏内日期。" +
         "金额以英镑表示，与游戏中的记录一致。此操作不会修改游戏。",
@@ -2306,6 +2306,17 @@ export const zhCN: Strings = {
     show: "在文件夹中显示",
     showTitle: "在所在文件夹中显示该文件",
     close: "关闭",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "将俱乐部的球员导出为 CSV 或 JSON 文件。",
+      choiceLabel: "球队",
+      allTeams: "俱乐部的所有球队",
+      teamScope: (count: number) =>
+        count === 0 ? "这支球队没有球员。" : `${entityCount.player(count)}：当前球队的全部球员（按能力从高到低）。`,
+      allScope: (count: number) =>
+        count === 0 ? "俱乐部的球队没有球员。" : `${entityCount.player(count)}：俱乐部所有球队的球员，每人一次（按能力从高到低）。`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

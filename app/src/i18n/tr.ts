@@ -2098,7 +2098,8 @@ export const tr: Strings = {
       player:
         "Her oyuncunun yetenekleri, pozisyonları ve pozisyon puanları, 1–20 ölçeğinde özellikleri (gizliler dahil), " +
         "kişiliği, itibarı, milli maçları, sözleşmesi ve maddeleri; oyun tarihiyle birlikte. Paralar oyunun tuttuğu " +
-        "gibi sterlin. Oyunda hiçbir şey değişmez.",
+        "gibi sterlin. Ayrıca kulübü ve kulübünün UID'si, oyuncunun kadın ya da newgen olup olmadığı ve kiralık " +
+        "oyuncular için bağlı olduğu kulüp ile kiralığın son günü. Oyunda hiçbir şey değişmez.",
       staff:
         "Her personelin görevi ve kulübü, yetenekleri, 1–20 ölçeğinde özellikleri, kişiliği, itibarı ve sözleşmesi (maaş " +
         "ve tarihler); oyun tarihiyle birlikte. Paralar oyunun tuttuğu gibi sterlin. Oyunda hiçbir şey değişmez.",
@@ -2118,6 +2119,21 @@ export const tr: Strings = {
     show: "Klasörde göster",
     showTitle: "Dosyayı klasöründe göster",
     close: "Kapat",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Kulübün oyuncularını CSV veya JSON dosyasına yaz",
+      choiceLabel: "Takımlar",
+      allTeams: "Kulübün tüm takımları",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Bu takımda oyuncu yok."
+          : `${entityCount("player", count)}: gösterilen takımdaki herkes, en iyiler önce.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Kulübün takımlarında oyuncu yok."
+          : `${entityCount("player", count)}: kulübün takımlarındaki herkes, her biri bir kez, en iyiler önce.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

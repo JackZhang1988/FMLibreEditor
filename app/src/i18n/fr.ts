@@ -2225,6 +2225,8 @@ export const fr: Strings = {
       player:
         "Pour chaque joueur\u00a0: niveaux, postes et notes par poste, attributs sur l'échelle 1–20 (y compris les " +
         "attributs cachés), personnalité, réputation, sélections, et contrat avec ses clauses, avec la date du jeu. " +
+        "Aussi le club et son UID, s'il s'agit d'une joueuse ou d'un joueur généré et, pour un joueur prêté, le " +
+        "club auquel il appartient et le dernier jour du prêt. " +
         "L'argent est en livres, comme le jeu le garde. Rien ne change dans le jeu.",
       staff:
         "Pour chaque membre du staff\u00a0: fonction et club, niveaux, attributs sur l'\u00e9chelle 1\u201320, personnalit\u00e9, " +
@@ -2250,6 +2252,22 @@ export const fr: Strings = {
     show: "Afficher dans le dossier",
     showTitle: "Afficher le fichier dans son dossier",
     close: "Fermer",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Écrire les joueurs du club dans un fichier CSV ou JSON",
+      choiceLabel: "Équipes",
+      allTeams: "Toutes les équipes du club",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Cette équipe n'a aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux de l'équipe affichée, les meilleurs d'abord.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Les équipes du club n'ont aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux des équipes du club, chacun une fois, les ` +
+            "meilleurs d'abord.",
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

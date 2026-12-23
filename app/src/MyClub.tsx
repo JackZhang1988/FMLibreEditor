@@ -3,13 +3,16 @@
 // a whole team, the boxes that freeze it, the table), with cards between the two that say who in the shown team needs a
 // look: the injured, the banned, those with low morale, the tired, and those whose contracts are about to end; then who
 // rose and fell in the last month. The cards are all of one size, and the user picks which of them are shown and in
-// what order (see `homeCards.ts`). A manager with no club picks a club to follow instead, which the app remembers.
+// what order (see `homeCards.ts`). Export, beside the team's actions, writes the players of the shown team or of all
+// the teams to a file (see `ExportDialog.tsx`). A manager with no club picks a club to follow instead, which the app
+// remembers.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { call } from "./api";
 import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { clubsByUid, nextMatch } from "./editing";
+import { SquadExport } from "./ExportDialog";
 import { describeError, formatDate, formatMoney, formatNumber, formatWage } from "./format";
 import { shownHomeCards, useHomeCards, type HomeCard } from "./homeCards";
 import { HomeCardsDialog, homeCardTitle } from "./HomeCardsDialog";
@@ -231,6 +234,7 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty }: MyClubProps) 
               clubName={subject.name}
               version={version}
               label={text.squad}
+              tools={(teams, team) => <SquadExport teams={teams} team={team} />}
               overview={(team, { open, listed, onList }) => (
                 <Attention
                   team={team}

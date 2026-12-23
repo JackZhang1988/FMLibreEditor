@@ -2351,7 +2351,8 @@ export const ptPT: Strings = {
       player:
         "Capacidades, posições e avaliações de posição de cada jogador, atributos na escala de 1 a 20 (inclusive os ocultos), " +
         "personalidade, reputação, jogos pela seleção e contrato com as cláusulas, com a data do jogo. O dinheiro está em " +
-        "libras, como o jogo guarda. Nada muda no jogo.",
+        "libras, como o jogo guarda. Também o clube e o respetivo UID, se é uma jogadora ou um jogador gerado e, " +
+        "para quem está emprestado, o clube a que pertence e o último dia do empréstimo. Nada muda no jogo.",
       staff:
         "Função e empregador de cada funcionário, capacidades, atributos na escala de 1 a 20, personalidade, reputação " +
         "e contrato (salário e datas), com a data do jogo. O dinheiro está em libras, como o jogo guarda. Nada " +
@@ -2380,6 +2381,21 @@ export const ptPT: Strings = {
     show: "Mostrar na pasta",
     showTitle: "Mostra o ficheiro na pasta dele",
     close: "Fechar",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Grava os jogadores do clube num ficheiro CSV ou JSON",
+      choiceLabel: "Equipas",
+      allTeams: "Todas as equipas do clube",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Esta equipa não tem jogadores."
+          : `${entityCount.player(count)}: todos os da equipa mostrada, os melhores primeiro.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "As equipas do clube não têm jogadores."
+          : `${entityCount.player(count)}: todos os das equipas do clube, cada um uma vez, os melhores primeiro.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {

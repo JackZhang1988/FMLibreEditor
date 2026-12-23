@@ -890,11 +890,19 @@ export const fr: Strings = {
 
     // Contrat
     contract: "Contrat",
-    wage: "Salaire hebdomadaire",
-    wageNote: (converted) =>
-      converted
-        ? "le jeu compte en livres\u00a0; affiché au taux de change de FM"
-        : "le jeu compte en livres\u00a0; une autre devise peut être choisie dans les paramètres",
+    wage: {
+      weekly: "Salaire hebdomadaire",
+      monthly: "Salaire mensuel",
+      yearly: "Salaire annuel",
+    },
+    wageNote: (converted, scaled) =>
+      converted && scaled
+        ? "le jeu compte en livres par semaine\u00a0; affiché au taux de change de FM et sur 52 semaines par an"
+        : converted
+          ? "le jeu compte en livres\u00a0; affiché au taux de change de FM"
+          : scaled
+            ? "le jeu compte en livres par semaine\u00a0; affiché sur 52 semaines par an"
+            : "le jeu compte en livres par semaine\u00a0; la devise et la période peuvent être choisies dans les paramètres",
     signed: "Signature",
     expires: "Expire le",
     joined: "Arrivée",
@@ -1021,7 +1029,11 @@ export const fr: Strings = {
     clauseExpires: (date) => `expire le ${date}`,
     clauseExpiresAfter: (count) => `expire ${counted(count, "jour", "jours")} après la signature`,
     clauseProfitShare: (percent, amount) => `${percent} du bénéfice au-delà de ${amount}`,
-    clauseWage: (amount) => `${amount} par semaine`,
+    clauseWage: {
+      weekly: (amount) => `${amount} par semaine`,
+      monthly: (amount) => `${amount} par mois`,
+      yearly: (amount) => `${amount} par an`,
+    },
     saleShareTitle: (club) => `Dû à ${club} lors de son prochain transfert`,
     moraleTitle:
       "L'état d'esprit général dans le jeu\u00a0: satisfait à 10, plutôt heureux à 11, extrêmement heureux à 15 et 20",
@@ -1294,7 +1306,11 @@ export const fr: Strings = {
     wageBudget: "Budget salarial (dépenses)",
     totalWageBudget: "Budget salarial total",
     ticketPrice: "Prix moyen des places",
-    perWeek: "par semaine",
+    perPeriod: {
+      weekly: "par semaine",
+      monthly: "par mois",
+      yearly: "par an",
+    },
     noFinances: "FM ne garde les finances que pour les clubs des championnats joués.",
     freeze: "Bloquer l'argent",
     freezeNote:
@@ -1796,6 +1812,12 @@ export const fr: Strings = {
     settingsLabel: "Paramètres",
     languageLabel: "Langue",
     currencyLabel: "Devise",
+    wagesLabel: "Salaires",
+    wagePeriods: {
+      weekly: "Hebdomadaire",
+      monthly: "Mensuel",
+      yearly: "Annuel",
+    },
     themeLabel: "Thème",
     themeSystem: "Système",
     themeLight: "Clair",
@@ -2205,6 +2227,8 @@ export const fr: Strings = {
       player:
         "Pour chaque joueur\u00a0: niveaux, postes et notes par poste, attributs sur l'échelle 1–20 (y compris les " +
         "attributs cachés), personnalité, réputation, sélections, et contrat avec ses clauses, avec la date du jeu. " +
+        "Aussi le club et son UID, s'il s'agit d'une joueuse ou d'un joueur généré et, pour un joueur prêté, le " +
+        "club auquel il appartient et le dernier jour du prêt. " +
         "L'argent est en livres, comme le jeu le garde. Rien ne change dans le jeu.",
       staff:
         "Pour chaque membre du staff\u00a0: fonction et club, niveaux, attributs sur l'\u00e9chelle 1\u201320, personnalit\u00e9, " +
@@ -2230,6 +2254,22 @@ export const fr: Strings = {
     show: "Afficher dans le dossier",
     showTitle: "Afficher le fichier dans son dossier",
     close: "Fermer",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Écrire les joueurs du club dans un fichier CSV ou JSON",
+      choiceLabel: "Équipes",
+      allTeams: "Toutes les équipes du club",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Cette équipe n'a aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux de l'équipe affichée, les meilleurs d'abord.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Les équipes du club n'ont aucun joueur."
+          : `${entityCount("player", count)}\u00a0: tous ceux des équipes du club, chacun une fois, les ` +
+            "meilleurs d'abord.",
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
@@ -2440,7 +2480,7 @@ export const fr: Strings = {
     profitShareInvalid: "Saisissez une part du profit de 1 à 50 %.",
     oneShare: "Le jeu ne verse qu'un des deux pourcentages. Videz l'autre pour utiliser celui-ci.",
     arrangeFee: (amount) => `Montant\u00a0: ${amount}, payé par le jeu ce jour-là`,
-    arrangeContract: (wage, expires) => `Contrat\u00a0: ${wage} par semaine jusqu'au ${expires}`,
+    arrangeContract: (wage, expires) => `Contrat\u00a0: ${wage} jusqu'au ${expires}`,
     arrangeDoes: [
       "Convenu maintenant\u00a0: le jeu effectue le déplacement quand il arrive à son prochain jour",
       "Son historique garde les matchs de cette saison avec son ancien club et indique le nouveau club avec le montant",
@@ -2455,7 +2495,7 @@ export const fr: Strings = {
     loanChecking: "Vérification du prêt…",
     loanOn: (date: string) => `Le jeu effectue le prêt le ${date}`,
     loanUntil: (date: string) => `Le prêt dure jusqu'au ${date}`,
-    loanWage: (money: string, share: number) => `Le club paie ${money} par semaine (${format(share)}\u00a0% de son salaire)`,
+    loanWage: (money: string, share: number) => `Le club paie ${money} (${format(share)}\u00a0% de son salaire)`,
     loanMonthlyFee: (money: string) => `Frais mensuels ${money}`,
     loanOption: (money: string) => `Option d'achat à ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2585,7 +2625,7 @@ export const fr: Strings = {
       "Laissez vide pour le salaire du membre du staff du club dont la fonction ressemble le plus à la sienne, et un " +
       "contrat jusqu'à la fin de la saison prochaine.",
     staffSignRoute: (to) => `Sans club → ${to}`,
-    staffSignContract: (wage, expires) => `Nouveau contrat\u00a0: ${wage} par semaine jusqu'au ${expires}`,
+    staffSignContract: (wage, expires) => `Nouveau contrat\u00a0: ${wage} jusqu'au ${expires}`,
     staffSignDoes: [
       "Rejoint le club là où se trouve la fonction\u00a0: son département, agrandi s'il est plein, ou comme directeur " +
         "sportif ou entraîneur, s'il n'en a pas",
@@ -2620,7 +2660,7 @@ export const fr: Strings = {
       "saison prochaine.",
     signRoute: (to) => `Libre de tout contrat → ${to}`,
     signContract: (wage, expires, status) =>
-      `Nouveau contrat\u00a0: ${wage} par semaine jusqu'au ${expires}, ${status}`,
+      `Nouveau contrat\u00a0: ${wage} jusqu'au ${expires}, ${status}`,
     signDoesHeading: "Ce que fait le recrutement",
     signDoes: [
       "Rejoint l'équipe première du club\u00a0; une liste d'effectif pleine est agrandie",
@@ -3109,7 +3149,11 @@ export const fr: Strings = {
     refreshTitle: "Relire le club depuis le jeu",
     searching: "Recherche…",
     none: "—",
-    perWeek: "/sem.",
+    perPeriod: {
+      weekly: "/sem.",
+      monthly: "/mois",
+      yearly: "/an",
+    },
     openProfile: "Ouvrir le profil",
     freeAgent: "Libre de tout contrat",
     loan: "Prêt",
@@ -3663,7 +3707,7 @@ export const fr: Strings = {
       unwanted: () => "Statut «\u00a0Pas utile à l'équipe\u00a0» dans son club",
       overBudget: (value) => `${value} au-dessus de votre budget`,
       stretch: (value) => `Juste au-dessus du budget (+${value})`,
-      wageHigh: (value) => `Salaire de ${value}/sem. au-delà de votre marge`,
+      wageHigh: (value) => `Salaire de ${value} au-delà de votre marge`,
       biggerClub: () => "Joue dans un club plus grand",
       smallerClub: () => "Joue dans un club plus petit",
       reputationGap: () => "Un nom trop grand pour votre club",
@@ -3675,7 +3719,7 @@ export const fr: Strings = {
       belowLevel: () => "Sous le niveau de l'effectif",
       ageing: (value) => `Prend de l'âge (${value})`,
       expiring: (value) => `Fin de contrat dans ${value} ${days(value)}`,
-      highWage: (value) => `Salaire élevé pour son rôle (${value}/sem.)`,
+      highWage: (value) => `Salaire élevé pour son rôle (${value})`,
       unhappy: () => "Mécontent",
       lowMorale: () => "Moral bas",
       blocked: () => "A besoin de jouer pour progresser",

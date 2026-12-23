@@ -793,11 +793,19 @@ export const ja: Strings = {
 
     // Contract
     contract: "契約",
-    wage: "週給",
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "ゲーム内の金額はポンド。FM の為替レートで換算して表示"
-        : "ゲーム内の金額はポンド。設定で別の通貨を選べます",
+    wage: {
+      weekly: "週給",
+      monthly: "月給",
+      yearly: "年俸",
+    },
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "ゲーム内の給与は週あたりのポンド。FM の為替レートと年52週で換算して表示"
+        : converted
+          ? "ゲーム内の金額はポンド。FM の為替レートで換算して表示"
+          : scaled
+            ? "ゲーム内の給与は週あたりのポンド。年52週で換算して表示"
+            : "ゲーム内の給与は週あたりのポンド。設定で通貨と給与期間を選べます",
     signed: "契約日",
     expires: "満了日",
     joined: "加入日",
@@ -916,7 +924,11 @@ export const ja: Strings = {
     clauseExpires: (date: string) => `${date}に失効`,
     clauseExpiresAfter: (days: number) => `契約から${format(days)}日後に失効`,
     clauseProfitShare: (percent: string, amount: string) => `${amount}を超える利益の${percent}`,
-    clauseWage: (amount: string) => `週${amount}`,
+    clauseWage: {
+      weekly: (amount: string) => `週${amount}`,
+      monthly: (amount: string) => `月${amount}`,
+      yearly: (amount: string) => `年${amount}`,
+    },
     saleShareTitle: (club: string) => `次回の移籍時に${club}が受け取る`,
     moraleTitle: "ゲームでの総合的な満足度：10で「満足」、11で「やや幸せ」、15と20で「非常に幸せ」",
     jadednessTitle: "試合出場による疲労の蓄積：-500で完全に休養済み、高いほど休養が必要です",
@@ -1181,7 +1193,11 @@ export const ja: Strings = {
     wageBudget: "給与予算（支出）",
     totalWageBudget: "給与予算の総額",
     ticketPrice: "平均チケット価格",
-    perWeek: "週あたり",
+    perPeriod: {
+      weekly: "週あたり",
+      monthly: "月あたり",
+      yearly: "年あたり",
+    },
     noFinances: "FM はプレー中のリーグに所属するクラブの財務しか保持していません。",
     freeze: "資金を固定",
     freezeNote: "アプリを開いて接続している間、残高は減りません。収入は加算されます",
@@ -1341,7 +1357,7 @@ export const ja: Strings = {
     },
     moveDoes: [
       "各スタッフは、新しいクラブのその職がある部門（メディカル・コーチ・スカウト）に加わります",
-      "職、週給、契約満了日は同じで、各契約はゲーム内の日付から始まります",
+      "職、給与、契約満了日は同じで、各契約はゲーム内の日付から始まります",
       "監督やフットボールディレクターは、新しいクラブのその座が空いている場合だけ加わります。こちらで空いた座は" +
         "空席のままで、クラブが補充します",
       "あなた、役員会、エディターが移籍させられない人は残ります",
@@ -1672,6 +1688,12 @@ export const ja: Strings = {
     settingsLabel: "設定",
     languageLabel: "言語",
     currencyLabel: "通貨",
+    wagesLabel: "給与",
+    wagePeriods: {
+      weekly: "週給",
+      monthly: "月給",
+      yearly: "年俸",
+    },
     themeLabel: "テーマ",
     themeSystem: "システム",
     themeLight: "ライト",
@@ -2049,7 +2071,8 @@ export const ja: Strings = {
     contents: {
       player:
         "各選手の能力、ポジションとポジション適性、1〜20段階の能力値（隠し能力も含む）、性格、評価、代表出場数、" +
-        "条項を含む契約と、ゲーム内の日付。金額はゲームと同じくポンドです。ゲーム内では何も変わりません。",
+        "条項を含む契約と、ゲーム内の日付。所属クラブとそのUID、女子選手か、生成された選手か、ローン中の選手は" +
+        "保有クラブとローンの最終日も含みます。金額はゲームと同じくポンドです。ゲーム内では何も変わりません。",
       staff:
         "各スタッフの職と所属先、能力、1〜20段階の能力値、性格、評価、契約（給与と日付）と、ゲーム内の日付。金額は" +
         "ゲームと同じくポンドです。ゲーム内では何も変わりません。",
@@ -2069,6 +2092,17 @@ export const ja: Strings = {
     show: "フォルダで表示",
     showTitle: "ファイルをフォルダで表示します",
     close: "閉じる",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "クラブの選手を CSV または JSON ファイルに書き出します",
+      choiceLabel: "チーム",
+      allTeams: "クラブの全チーム",
+      teamScope: (count: number) =>
+        count === 0 ? "このチームには選手がいません。" : `${entityCount("player", count)}：表示中のチームの全選手（能力の高い順）。`,
+      allScope: (count: number) =>
+        count === 0 ? "クラブのチームには選手がいません。" : `${entityCount("player", count)}：クラブの全チームの選手（重複なし、能力の高い順）。`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
@@ -2262,12 +2296,12 @@ export const ja: Strings = {
     profitShareInvalid: "売却益の配分は1〜50%で入力してください。",
     oneShare: "ゲームが支払う配分は2つのうち1つだけです。こちらを使うにはもう一方を空にしてください。",
     arrangeFee: (amount: string) => `移籍金 ${amount}、当日にゲームが支払います`,
-    arrangeContract: (wage: string, expires: string) => `契約：週${wage}、${expires}まで`,
+    arrangeContract: (wage: string, expires: string) => `契約：${wage}、${expires}まで`,
     arrangeDoes: [
       "今すぐ手配されます。ゲーム内で次の日になると、ゲームが移動を行います",
       "履歴には今季の試合が元のクラブのものとして残り、新しいクラブが移籍金とともに記録されます",
       "移籍金は、ゲーム自身の移籍と同じく、当日にゲームが支払います",
-      "その日から新しいクラブとの契約になります。週給と契約期間は、新しい値を入力しない限り変わりません",
+      "その日から新しいクラブとの契約になります。給与と契約期間は、新しい値を入力しない限り変わりません",
       "変更履歴に記録され、当日まではワンクリックの元に戻す操作で取り消せます",
     ],
     arrangeButton: "移籍を手配",
@@ -2277,7 +2311,7 @@ export const ja: Strings = {
     loanChecking: "レンタルを確認しています…",
     loanOn: (date: string) => `ゲームは${date}にレンタルを行います`,
     loanUntil: (date: string) => `レンタルは${date}までです`,
-    loanWage: (money: string, share: number) => `クラブは週${money}を支払います（給与の${format(share)}%）`,
+    loanWage: (money: string, share: number) => `クラブは${money}を支払います（給与の${format(share)}%）`,
     loanMonthlyFee: (money: string) => `月額レンタル料 ${money}`,
     loanOption: (money: string) => `買い取りオプション ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2332,7 +2366,7 @@ export const ja: Strings = {
       "新しいクラブのトップチームに加入します",
       "契約はゲーム内の日付から始まり、背番号は空になります",
       "移籍リストとローンリストから外れます",
-      "週給と契約満了日は、新しい値を設定した場合だけ変わります",
+      "給与と契約満了日は、新しい値を設定した場合だけ変わります",
       "移籍金は獲得するクラブの残高と移籍予算から引かれ、放出するクラブの残高に入ります",
       "元のクラブでのキャプテンの役割は空席になります",
       "ゲームの移籍履歴にはまだ表示されません",
@@ -2358,7 +2392,7 @@ export const ja: Strings = {
       "契約解除される選手はそのクラブのすべてのチームを離れ、契約が終了してフリーエージェントになります",
       "契約はゲーム内の日付から始まり、背番号は空になります",
       "移籍リストとローンリストから外れます",
-      "週給と契約満了日は、新しい値を設定した場合だけ変わります",
+      "給与と契約満了日は、新しい値を設定した場合だけ変わります",
       "移籍金は獲得するクラブの残高と移籍予算から引かれ、放出するクラブの残高に入ります",
       "どちらかが離れるクラブで務めていたキャプテンの役割は空席になります",
       "ゲームの移籍履歴にはまだ表示されません",
@@ -2377,18 +2411,18 @@ export const ja: Strings = {
     changePlayer: "別の選手を選ぶ",
 
     // What the dialog says about the swap
-    swapContract: "各選手はそれぞれの契約を維持します。週給と契約満了日は変わりません。",
+    swapContract: "各選手はそれぞれの契約を維持します。給与と契約満了日は変わりません。",
     staffButtonTitle: "ゲーム内でこのスタッフを別のクラブに異動させます",
     staffChooseClub: "このスタッフの異動先クラブを選んでください。",
-    staffContract: "職・週給・契約満了日はそのままで、契約はゲーム内の日付から始まります。",
+    staffContract: "職・給与・契約満了日はそのままで、契約はゲーム内の日付から始まります。",
     staffJob: "職",
     staffJobChoose: "職を選択…",
     staffJobKept: (job: string) => `${job}（そのまま）`,
-    staffNewJob: "新しい職に就き、週給と契約満了日はそのままで、契約はゲーム内の日付から始まります。",
+    staffNewJob: "新しい職に就き、給与と契約満了日はそのままで、契約はゲーム内の日付から始まります。",
     staffDoes: [
       "新しいクラブの、その職がある部門（メディカル・コーチ・スカウト）に加わるか、フットボールディレクターまたは監督に" +
         "就任します（すでにいるクラブには就任できません）",
-      "週給と契約満了日は同じで、契約はゲーム内の日付から始まります",
+      "給与と契約満了日は同じで、契約はゲーム内の日付から始まります",
       "チームを離れる監督の座は空席となり、クラブが補充します。役員会はゲームに任せます",
       "変更履歴に記録され、元に戻せます",
     ],
@@ -2397,14 +2431,14 @@ export const ja: Strings = {
     staffSignChooseClub: "契約するクラブを選んでください。",
     staffSignChooseJob: "クラブで担当する職を選んでください。",
     staffSignTerms:
-      "空欄なら、職が最も近いそのクラブのスタッフと同じ週給で、来シーズン終了までの契約になります。",
+      "空欄なら、職が最も近いそのクラブのスタッフと同じ給与で、来シーズン終了までの契約になります。",
     staffSignRoute: (to: string) => `所属なし → ${to}`,
-    staffSignContract: (wage: string, expires: string) => `新しい契約：週${wage}、${expires}まで`,
+    staffSignContract: (wage: string, expires: string) => `新しい契約：${wage}、${expires}まで`,
     staffSignDoes: [
       "クラブの、その職がある部門（満員なら広げます）に加わるか、いなければフットボールディレクターまたは監督に就任します",
       "ゲームが契約を作るのと同じく、ゲームの空き契約枠の1つにゲーム内の日付からの新しい契約を作ります",
       "同じ職のスタッフ（いなければ同じ部門、それもいなければ誰か）のうち、能力が最も近い人の契約を手本にします",
-      "指定した週給と契約満了日、または手本の契約の週給と来シーズン終了まで。条項やボーナスはなし",
+      "指定した給与と契約満了日、または手本の契約の給与と来シーズン終了まで。条項やボーナスはなし",
       "変更履歴に記録され、1回の取り消しですべて元に戻せます",
     ],
     swapChooseClub: "トレード相手の選手のクラブを選んでください。",
@@ -2426,16 +2460,16 @@ export const ja: Strings = {
     signTitle: "フリーエージェントと契約",
     signChooseClub: "選手と契約するクラブを選んでください。",
     signChecking: "契約を確認中…",
-    signTerms: "空欄なら、能力が最も近いそのクラブの選手と同じ週給で、来シーズン終了までの契約になります。",
+    signTerms: "空欄なら、能力が最も近いそのクラブの選手と同じ給与で、来シーズン終了までの契約になります。",
     signRoute: (to: string) => `フリーエージェント → ${to}`,
     signContract: (wage: string, expires: string, status: string) =>
-      `新しい契約：週${wage}、${expires}まで、${status}`,
+      `新しい契約：${wage}、${expires}まで、${status}`,
     signDoesHeading: "契約で行われること",
     signDoes: [
       "クラブのトップチームに加入します。メンバー表が満員なら広げます",
       "ゲームが契約を作るのと同じく、ゲームの空き契約枠の1つにゲーム内の日付からの新しい契約を作ります",
       "能力が最も近いそのクラブの選手の契約を手本にします：同じ契約の種類とチーム内の立場",
-      "指定した週給と契約満了日、またはその選手の週給と来シーズン終了まで",
+      "指定した給与と契約満了日、またはその選手の給与と来シーズン終了まで",
       "背番号・ロイヤルティボーナス・条項・ボーナスはなし",
       "ゲームの移籍履歴にはまだ表示されません",
       "変更履歴に記録され、1回の取り消しですべて元に戻せます",
@@ -2879,7 +2913,11 @@ export const ja: Strings = {
     refreshTitle: "ゲームからクラブを再度読み込みます",
     searching: "検索中…",
     none: "—",
-    perWeek: "/週",
+    perPeriod: {
+      weekly: "/週",
+      monthly: "/月",
+      yearly: "/年",
+    },
     openProfile: "プロフィールを開く",
     freeAgent: "フリーエージェント",
     loan: "ローン",
@@ -3427,7 +3465,7 @@ export const ja: Strings = {
       unwanted: () => "所属クラブで構想外",
       overBudget: (value: string) => `予算を${value}超過`,
       stretch: (value: string) => `予算をわずかに超過（+${value}）`,
-      wageHigh: (value: string) => `給与が余裕を週${value}上回る`,
+      wageHigh: (value: string) => `給与が余裕を${value}上回る`,
       biggerClub: () => "より大きなクラブでプレー中",
       smallerClub: () => "より小さなクラブでプレー中",
       reputationGap: () => "あなたのクラブには大物すぎる",
@@ -3439,7 +3477,7 @@ export const ja: Strings = {
       belowLevel: () => "スカッドの水準以下",
       ageing: (value: string) => `高齢化（${value}歳）`,
       expiring: (value: string) => `契約満了まで${value}日`,
-      highWage: (value: string) => `役割に対して給与が高い（週${value}）`,
+      highWage: (value: string) => `役割に対して給与が高い（${value}）`,
       unhappy: () => "不満を抱えている",
       lowMorale: () => "士気が低い",
       blocked: () => "成長には出場機会が必要",

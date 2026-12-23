@@ -6,8 +6,8 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { scoutingOverview } from "./editing";
-import { describeError, formatMoney, formatNumber } from "./format";
-import { scoutingText as text } from "./labels";
+import { describeError, formatMoney, formatNumber, formatWage } from "./format";
+import { scoutingText as text, wagePerPeriodShort } from "./labels";
 import { ClubLogo, PICTURE_SIZE, WithPicture } from "./Picture";
 import { PlayerDialog } from "./PlayerProfile";
 import { isRecord, restored, useSnapshot } from "./restore";
@@ -215,7 +215,7 @@ function ScoutingBrowserView({
             </div>
             <div>
               <dt>{overview.wageRoom !== null ? text.header.wageRoom : text.header.wageBudget}</dt>
-              <dd>{wage === null ? text.none : `${formatMoney(wage)}${text.perWeek}`}</dd>
+              <dd>{wage === null ? text.none : `${formatWage(wage)}${wagePerPeriodShort}`}</dd>
             </div>
             <div>
               <dt>{text.header.squad}</dt>

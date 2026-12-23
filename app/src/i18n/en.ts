@@ -730,12 +730,23 @@ export const en = {
 
     // Contract
     contract: "Contract",
-    wage: "Wage per week",
-    /** Under the wage: the game keeps money in pounds; `converted` when the app shows another currency. */
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "the game keeps pounds; shown at FM's own exchange rate"
-        : "the game keeps pounds; another currency can be chosen in the settings",
+    wage: {
+      weekly: "Wage per week",
+      monthly: "Wage per month",
+      yearly: "Wage per year",
+    },
+    /**
+     * Under the wage: the game keeps money in weekly pounds; `converted` when the app shows another currency, and
+     * `scaled` when it shows monthly or yearly wages.
+     */
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "the game keeps weekly pounds; shown at FM's own exchange rate and 52 weeks a year"
+        : converted
+          ? "the game keeps pounds; shown at FM's own exchange rate"
+          : scaled
+            ? "the game keeps weekly pounds; shown at 52 weeks a year"
+            : "the game keeps weekly pounds; currency and wage period can be chosen in the settings",
     signed: "Signed",
     expires: "Expires",
     joined: "Joined",
@@ -874,8 +885,12 @@ export const en = {
       days === 1 ? "expires 1 day after signing" : `expires ${format(days)} days after signing`,
     /** A sell-on clause on the profit: its percentage of what the selling club makes over the amount. */
     clauseProfitShare: (percent: string, amount: string) => `${percent} of the profit over ${amount}`,
-    /** The wage a clause gives from then on. */
-    clauseWage: (amount: string) => `${amount} a week`,
+    /** The wage a clause or contract gives from then on, with the chosen wage period. */
+    clauseWage: {
+      weekly: (amount: string) => `${amount} a week`,
+      monthly: (amount: string) => `${amount} a month`,
+      yearly: (amount: string) => `${amount} a year`,
+    },
     /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
     saleShareTitle: (club: string) => `Owed to ${club} when he is next sold`,
     moraleTitle: "Overall happiness in the game: content at 10, slightly happy at 11, extremely happy at 15 and 20",
@@ -1223,8 +1238,12 @@ export const en = {
     wageBudget: "Wage budget (spending)",
     totalWageBudget: "Total wage budget",
     ticketPrice: "Average ticket price",
-    /** Under the labels of the two wage budgets, which are amounts per week. */
-    perWeek: "per week",
+    /** Under the labels of the two wage budgets, in the chosen wage period. */
+    perPeriod: {
+      weekly: "per week",
+      monthly: "per month",
+      yearly: "per year",
+    },
     /** Clubs outside the leagues being played have no finance record in memory. */
     noFinances: "FM keeps finances only for clubs in the leagues being played.",
     /** Freezing the club's money, while the game can be written to, and what that does. */
@@ -1886,6 +1905,13 @@ export const en = {
     settingsLabel: "Settings",
     languageLabel: "Language",
     currencyLabel: "Currency",
+    /** The wage period's row and page in the settings menu: weekly, monthly or yearly, as in FM. */
+    wagesLabel: "Wages",
+    wagePeriods: {
+      weekly: "Weekly",
+      monthly: "Monthly",
+      yearly: "Yearly",
+    },
     /** The theme's row and page, and its first three choices: as the system is, always light, always dark. */
     themeLabel: "Theme",
     themeSystem: "System",
@@ -2408,8 +2434,9 @@ export const en = {
     contents: {
       player:
         "Each player's abilities, positions and position ratings, attributes on the 1–20 scale (the hidden ones " +
-        "too), personality, reputation, caps, and contract with its clauses, with the in-game date. Money is in " +
-        "pounds, as the game keeps it. Nothing in the game changes.",
+        "too), personality, reputation, caps, and contract with its clauses, with the in-game date. Also the club " +
+        "and its UID, whether the player is a woman or a newgen, and, for a player on loan, the club the player " +
+        "belongs to and the loan's last day. Money is in pounds, as the game keeps it. Nothing in the game changes.",
       staff:
         "Each member of staff's job and employer, abilities, attributes on the 1–20 scale, personality, reputation, " +
         "and contract (wage and dates), with the in-game date. Money is in pounds, as the game keeps it. Nothing in " +
@@ -2438,6 +2465,21 @@ export const en = {
     show: "Show in folder",
     showTitle: "Show the file in its folder",
     close: "Close",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Write the club's players to a CSV or JSON file",
+      choiceLabel: "Teams",
+      allTeams: "All of the club's teams",
+      teamScope: (count: number) =>
+        count === 0
+          ? "This team lists no players."
+          : `${entityCount.player(count)}: everyone the team shown lists, best first.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "The club's teams list no players."
+          : `${entityCount.player(count)}: everyone the club's teams list, each once, best first.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
@@ -2704,8 +2746,8 @@ export const en = {
     oneShare: "The game pays one of the two shares: clear the other to use this one.",
     /** The fee in the plan: the game pays it on the day. */
     arrangeFee: (amount: string) => `Fee ${amount}, paid by the game on the day`,
-    /** The contract in the plan: the wage per week and the end date, written out. */
-    arrangeContract: (wage: string, expires: string) => `Contract: ${wage} a week, until ${expires}`,
+    /** The contract in the plan: `wage` already includes the chosen wage period, `expires` is the end date. */
+    arrangeContract: (wage: string, expires: string) => `Contract: ${wage}, until ${expires}`,
     /** What arranging the transfer does, one line each, in the place of `does`. */
     arrangeDoes: [
       "Agreed now: the game makes the move when it reaches its next day",
@@ -2727,7 +2769,7 @@ export const en = {
     /** The plan's lines: the day the game makes the loan, its last day, what the club pays, the monthly fee, the option. */
     loanOn: (date: string) => `The game makes the loan on ${date}`,
     loanUntil: (date: string) => `The loan lasts until ${date}`,
-    loanWage: (money: string, share: number) => `The club pays ${money} a week (${format(share)}% of his wage)`,
+    loanWage: (money: string, share: number) => `The club pays ${money} (${format(share)}% of his wage)`,
     loanMonthlyFee: (money: string) => `Monthly fee ${money}`,
     loanOption: (money: string) => `Option to buy for ${money}`,
     /** The club he left this season, when the loan would make a third: in a window the game may call it off. */
@@ -2892,8 +2934,8 @@ export const en = {
       "the end of next season.",
     /** The signing can be made: `to` is the club. */
     staffSignRoute: (to: string) => `No club → ${to}`,
-    /** The contract the editor makes: `wage` and `expires` written out. */
-    staffSignContract: (wage: string, expires: string) => `New contract: ${wage} a week until ${expires}`,
+    /** The contract the editor makes: `wage` (with its period) and `expires` written out. */
+    staffSignContract: (wage: string, expires: string) => `New contract: ${wage} until ${expires}`,
     staffSignDoes: [
       "Joins the club where the job is: its department, made bigger when full, or as its director of football or " +
         "manager, when it has none",
@@ -2930,9 +2972,9 @@ export const en = {
       "season.",
     /** The signing can be made: `to` is the club. */
     signRoute: (to: string) => `Free agent → ${to}`,
-    /** The contract the editor makes: `wage` and `expires` written out, `status` the squad status's name. */
+    /** The contract the editor makes: `wage` (with its period) and `expires` written out, `status` the squad status's name. */
     signContract: (wage: string, expires: string, status: string) =>
-      `New contract: ${wage} a week until ${expires}, ${status}`,
+      `New contract: ${wage} until ${expires}, ${status}`,
     signDoesHeading: "What the signing does",
     signDoes: [
       "Joins the senior team of the club; a full squad list is made bigger",
@@ -3514,7 +3556,11 @@ export const en = {
     refreshTitle: "Read the club from the game again",
     searching: "Searching…",
     none: "—",
-    perWeek: "/wk",
+    perPeriod: {
+      weekly: "/wk",
+      monthly: "/mo",
+      yearly: "/yr",
+    },
     openProfile: "Open the profile",
     freeAgent: "Free agent",
     loan: "Loan",
@@ -4074,7 +4120,7 @@ export const en = {
       unwanted: () => "Surplus to requirements at his club",
       overBudget: (value: string) => `${value} over your budget`,
       stretch: (value: string) => `Just over budget (+${value})`,
-      wageHigh: (value: string) => `Wage ${value}/wk above your room`,
+      wageHigh: (value: string) => `Wage ${value} above your room`,
       biggerClub: () => "Plays for a bigger club",
       smallerClub: () => "Plays for a smaller club",
       reputationGap: () => "Too big a name for your club",
@@ -4087,7 +4133,7 @@ export const en = {
       belowLevel: () => "Below the squad's level",
       ageing: (value: string) => `Getting old (${value})`,
       expiring: (value: string) => `Contract ends in ${value} days`,
-      highWage: (value: string) => `High wage for his role (${value}/wk)`,
+      highWage: (value: string) => `High wage for his role (${value})`,
       unhappy: () => "Unhappy",
       lowMorale: () => "Low morale",
       blocked: () => "Needs games to grow",

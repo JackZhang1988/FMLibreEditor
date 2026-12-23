@@ -3,7 +3,9 @@
 // a whole team, the boxes that freeze it, the table), with cards between the two that say who in the shown team needs a
 // look: the injured, the banned, those with low morale, the tired, and those whose contracts are about to end; then who
 // rose and fell in the last month. The cards are all of one size, and the user picks which of them are shown and in
-// what order (see `homeCards.ts`). A manager with no club picks a club to follow instead, which the app remembers.
+// what order (see `homeCards.ts`). Export, beside the team's actions, writes the players of the shown team or of all
+// the teams to a file (see `ExportDialog.tsx`). A manager with no club picks a club to follow instead, which the app
+// remembers.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { call } from "./api";
@@ -11,10 +13,11 @@ import { updateClubAccent } from "./appearance";
 import { ClubSearch } from "./ClubSearch";
 import { ClubStaffTab } from "./ClubStaffTab";
 import { clubsByUid, nextMatch } from "./editing";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { SquadExport } from "./ExportDialog";
+import { describeError, formatDate, formatMoney, formatNumber, formatWage } from "./format";
 import { shownHomeCards, useHomeCards, type HomeCard } from "./homeCards";
 import { HomeCardsDialog, homeCardTitle } from "./HomeCardsDialog";
-import { clubProfileText, homeText as text, profileText, squadText } from "./labels";
+import { clubProfileText, homeText as text, profileText, squadText, wagePerPeriod } from "./labels";
 import { percentText } from "./MedicalGroup";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { useEarlierAbilities } from "./PlayerProgress";
@@ -232,6 +235,7 @@ export function MyClub({ version, gameDate, onOpenClub, onEmpty }: MyClubProps) 
               clubName={subject.name}
               version={version}
               label={text.squad}
+              tools={(teams, team) => <SquadExport teams={teams} team={team} />}
               extraView={{
                 label: clubProfileText.tabs.staff,
                 content: <MyClubStaff clubUid={subject.uid} version={version} />,
@@ -403,8 +407,8 @@ function ClubHead({ subject, subjects, version, gameDate, onSubject, onOpenClub,
               <div>
                 <dt>{clubProfileText.totalWageBudget}</dt>
                 <dd>
-                  {formatMoney(finances.totalWageBudget)}
-                  <span className="home-unit">{clubProfileText.perWeek}</span>
+                  {formatWage(finances.totalWageBudget)}
+                  <span className="home-unit">{wagePerPeriod}</span>
                 </dd>
               </div>
             </>

@@ -4681,6 +4681,11 @@ button.destroy[aria-disabled="true"]:hover {
   margin-left: 0;
 }
 
+/* In My club it ends the row of the team's actions. */
+.squad-actions .export-toggle {
+  margin-left: auto;
+}
+
 /* The export dialog is narrower than a mass edit's: a choice of three formats, and what a file holds. */
 .modal.export-dialog {
   width: min(620px, 100%);
@@ -4751,6 +4756,11 @@ button.destroy[aria-disabled="true"]:hover {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* What to cover, over the formats (My club). */
+.export-formats + .export-formats {
+  margin-top: 6px;
 }
 
 .export-formats legend {
@@ -7214,6 +7224,17 @@ button.destroy[aria-disabled="true"]:hover {
   width: 21px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.settings-period-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
 }
 
 .settings-check {

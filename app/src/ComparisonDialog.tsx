@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Ability } from "./Ability";
 import { call } from "./api";
 import { useAppearance } from "./appearance";
-import { describeError, formatDate, formatMoney } from "./format";
+import { describeError, formatDate, formatWage } from "./format";
 import {
   ATTRIBUTE_LABELS,
   comparisonText as text,
@@ -378,7 +378,7 @@ function ProfileBody({ columns }: { columns: readonly Column[] }) {
         label={fieldLabel("player", "contract.wage")}
         columns={columns}
         values={details.map((own) => own?.contract?.wage)}
-        show={(value) => <span className="compare-figure">{formatMoney(value)}</span>}
+        show={(value) => <span className="compare-figure">{formatWage(value)}</span>}
       />
       <tr>
         <th scope="row">{fieldLabel("player", "contract.expires")}</th>

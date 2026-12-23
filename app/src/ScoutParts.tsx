@@ -3,9 +3,9 @@
 // into words.
 
 import { type ReactNode } from "react";
-import { formatMoney } from "./format";
+import { formatMoney, formatWage } from "./format";
 import { InfoTip } from "./InfoTip";
-import { profileText, scoutingText as text } from "./labels";
+import { profileText, scoutingText as text, wagePerPeriodShort } from "./labels";
 import { ClubLogo, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import { tierOf } from "./PositionPitch";
 import type {
@@ -44,8 +44,8 @@ export const roleName = (key: string) => text.roles[key] ?? key.toUpperCase();
 /** "IFB", or "?" for a role the editor does not know. */
 export const roleAbbreviation = (key: string | null) => (key === null ? "?" : key.toUpperCase());
 
-/** The reasons whose value is an amount of money; the others' is a number of days. */
-const MONEY_REASONS: ReadonlySet<string> = new Set(["releaseClause", "overBudget", "stretch", "wageHigh"]);
+/** The reasons whose value is an amount of money; `wageHigh` is a weekly wage, the others one-off amounts. */
+const MONEY_REASONS: ReadonlySet<string> = new Set(["releaseClause", "overBudget", "stretch"]);
 
 export function reasonText(reason: Reason): string {
   const say = text.reasons[reason.code];
@@ -53,7 +53,15 @@ export function reasonText(reason: Reason): string {
     return reason.code;
   }
   const { value } = reason;
-  return say(value === null ? "" : MONEY_REASONS.has(reason.code) ? formatMoney(value) : String(Math.round(value)));
+  const shown =
+    value === null
+      ? ""
+      : reason.code === "wageHigh"
+        ? `${formatWage(value)}${wagePerPeriodShort}`
+        : MONEY_REASONS.has(reason.code)
+          ? formatMoney(value)
+          : String(Math.round(value));
+  return say(shown);
 }
 
 export function departureReasonText({ code, value }: DepartureReason): string {
@@ -61,7 +69,8 @@ export function departureReasonText({ code, value }: DepartureReason): string {
   if (!say) {
     return code;
   }
-  const shown = value === null ? "" : code === "highWage" ? formatMoney(value) : String(Math.round(value));
+  const shown =
+    value === null ? "" : code === "highWage" ? `${formatWage(value)}${wagePerPeriodShort}` : String(Math.round(value));
   return say(shown);
 }
 
@@ -69,6 +78,10 @@ export const signed = (points: number) => (points > 0 ? `+${points}` : String(po
 
 /** An amount in pounds, short, in the chosen currency: "£38.6M", "£36K". */
 export const shortMoney = (pounds: number) => formatMoney(pounds, { notation: "compact", maximumFractionDigits: 1 });
+
+/** A weekly wage in pounds, short, in the chosen currency and wage period: "£36K", "£1.9M". */
+export const shortWage = (poundsPerWeek: number) =>
+  formatWage(poundsPerWeek, { notation: "compact", maximumFractionDigits: 1 });
 
 /** How well a player plays a position, in the words of his profile ("Natural", "Competent"). */
 export const familiarity = (rating: number) => profileText.positionTiers[tierOf(Math.round(rating))];

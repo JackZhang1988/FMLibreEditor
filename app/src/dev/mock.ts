@@ -1437,7 +1437,7 @@ function fieldTable(entity: EditEntity): EditField[] {
       ...common,
       field("height", "u16", 140, 220),
       { ...field("nation", "pointer", 0x1_0000, 0x7fff_ffff_ffff), mass: false },
-      field("date_of_birth", "date", 19400101, 20201231),
+      field("date_of_birth", "date", 19400101, numberFromDate(GAME_DATE)),
       { ...field("city_of_birth", "pointer", 0x1_0000, 0x7fff_ffff_ffff), mass: false },
       { ...field("asking_price", "i32", 0, 2_000_000_000), blank: -1 },
       ...reputation,
@@ -1465,7 +1465,7 @@ function fieldTable(entity: EditEntity): EditField[] {
     ...common,
     ...reputation,
     { ...field("nation", "pointer", 0x1_0000, 0x7fff_ffff_ffff), mass: false },
-    field("date_of_birth", "date", 19400101, 20201231),
+    field("date_of_birth", "date", 19400101, numberFromDate(GAME_DATE)),
     ...STAFF_ATTRIBUTE_ORDER.map((key) =>
       STAFF_RATINGS.includes(key)
         ? field(`attribute.${key}`, "u8", 1, 20)

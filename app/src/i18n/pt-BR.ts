@@ -710,12 +710,20 @@ export const ptBR: Strings = {
 
     // Contract
     contract: "Contrato",
-    wage: "Salário por semana",
-    /** Under the wage: the game keeps money in pounds; `converted` when the app shows another currency. */
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "o jogo guarda libras; exibido pela taxa de câmbio do próprio FM"
-        : "o jogo guarda libras; outra moeda pode ser escolhida nas configurações",
+    wage: {
+      weekly: "Salário por semana",
+      monthly: "Salário por mês",
+      yearly: "Salário por ano",
+    },
+    /** Under the wage: the game keeps money in weekly pounds; `converted` for another currency, `scaled` for monthly/yearly. */
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "o jogo guarda libras por semana; exibido pela taxa de câmbio do próprio FM e 52 semanas por ano"
+        : converted
+          ? "o jogo guarda libras; exibido pela taxa de câmbio do próprio FM"
+          : scaled
+            ? "o jogo guarda libras por semana; exibido com 52 semanas por ano"
+            : "o jogo guarda libras por semana; moeda e período podem ser escolhidos nas configurações",
     signed: "Assinado em",
     expires: "Vence em",
     joined: "Chegou em",
@@ -854,7 +862,11 @@ export const ptBR: Strings = {
     /** A sell-on clause on the profit: its percentage of what the selling club makes over the amount. */
     clauseProfitShare: (percent: string, amount: string) => `${percent} do lucro acima de ${amount}`,
     /** The wage a clause gives from then on. */
-    clauseWage: (amount: string) => `${amount} por semana`,
+    clauseWage: {
+      weekly: (amount: string) => `${amount} por semana`,
+      monthly: (amount: string) => `${amount} por mês`,
+      yearly: (amount: string) => `${amount} por ano`,
+    },
     /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
     saleShareTitle: (club: string) => `Vai para ${club} na próxima transferência dele`,
     moraleTitle: "Felicidade geral no jogo: satisfeito com 10, um pouco feliz com 11, extremamente feliz com 15 e 20",
@@ -1185,7 +1197,11 @@ export const ptBR: Strings = {
     totalWageBudget: "Orçamento salarial total",
     ticketPrice: "Preço médio do ingresso",
     /** Under the labels of the two wage budgets, which are amounts per week. */
-    perWeek: "por semana",
+    perPeriod: {
+      weekly: "por semana",
+      monthly: "por mês",
+      yearly: "por ano",
+    },
     /** Clubs outside the leagues being played have no finance record in memory. */
     noFinances: "O FM guarda finanças apenas dos clubes das ligas que estão sendo jogadas.",
     /** Freezing the club's money, while the game can be written to, and what that does. */
@@ -1835,6 +1851,12 @@ export const ptBR: Strings = {
     settingsLabel: "Configurações",
     languageLabel: "Idioma",
     currencyLabel: "Moeda",
+    wagesLabel: "Salários",
+    wagePeriods: {
+      weekly: "Semanal",
+      monthly: "Mensal",
+      yearly: "Anual",
+    },
     themeLabel: "Tema",
     themeSystem: "Sistema",
     themeLight: "Claro",
@@ -2336,7 +2358,8 @@ export const ptBR: Strings = {
       player:
         "Habilidades, posições e avaliações de posição de cada jogador, atributos na escala de 1 a 20 (inclusive os ocultos), " +
         "personalidade, reputação, jogos pela seleção e contrato com as cláusulas, com a data do jogo. O dinheiro está em " +
-        "libras, como o jogo guarda. Nada muda no jogo.",
+        "libras, como o jogo guarda. Também o clube e seu UID, se é uma jogadora ou um jogador gerado e, para quem " +
+        "está emprestado, o clube ao qual pertence e o último dia do empréstimo. Nada muda no jogo.",
       staff:
         "Função e empregador de cada funcionário, habilidades, atributos na escala de 1 a 20, personalidade, reputação " +
         "e contrato (salário e datas), com a data do jogo. O dinheiro está em libras, como o jogo guarda. Nada " +
@@ -2365,6 +2388,21 @@ export const ptBR: Strings = {
     show: "Mostrar na pasta",
     showTitle: "Mostra o arquivo na pasta dele",
     close: "Fechar",
+
+    /** The export of "My club": the players of the shown team, or of all of the club's teams. */
+    squad: {
+      buttonTitle: "Grava os jogadores do clube em um arquivo CSV ou JSON",
+      choiceLabel: "Times",
+      allTeams: "Todos os times do clube",
+      teamScope: (count: number) =>
+        count === 0
+          ? "Este time não tem jogadores."
+          : `${entityCount.player(count)}: todos os do time exibido, os melhores primeiro.`,
+      allScope: (count: number) =>
+        count === 0
+          ? "Os times do clube não têm jogadores."
+          : `${entityCount.player(count)}: todos os dos times do clube, cada um uma vez, os melhores primeiro.`,
+    },
 
     /** The export of the Changes view: a CSV file of the changes its search and filters show. */
     changes: {
@@ -2613,7 +2651,7 @@ export const ptBR: Strings = {
     profitShareInvalid: "Digite um percentual do lucro de 1 a 50.",
     oneShare: "O jogo paga só um dos dois percentuais: esvazie o outro para usar este.",
     arrangeFee: (amount: string) => `Valor ${amount}, pago pelo jogo no dia`,
-    arrangeContract: (wage: string, expires: string) => `Contrato: ${wage} por semana, até ${expires}`,
+    arrangeContract: (wage: string, expires: string) => `Contrato: ${wage}, até ${expires}`,
     arrangeDoes: [
       "Combinado agora: o jogo faz a transferência quando chegar ao dia seguinte",
       "O histórico dele mantém as partidas desta temporada pelo clube antigo e lista o novo clube com o valor",
@@ -2629,7 +2667,7 @@ export const ptBR: Strings = {
     loanChecking: "Verificando o empréstimo…",
     loanOn: (date: string) => `O jogo faz o empréstimo em ${date}`,
     loanUntil: (date: string) => `O empréstimo dura até ${date}`,
-    loanWage: (money: string, share: number) => `O clube paga ${money} por semana (${format(share)}% do salário dele)`,
+    loanWage: (money: string, share: number) => `O clube paga ${money} (${format(share)}% do salário dele)`,
     loanMonthlyFee: (money: string) => `Taxa mensal ${money}`,
     loanOption: (money: string) => `Opção de compra por ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2756,7 +2794,7 @@ export const ptBR: Strings = {
       "Deixe vazio para usar o salário do funcionário do clube cuja função é mais parecida com a dela e um contrato até " +
       "o fim da próxima temporada.",
     staffSignRoute: (to: string) => `Sem clube → ${to}`,
-    staffSignContract: (wage: string, expires: string) => `Novo contrato: ${wage} por semana até ${expires}`,
+    staffSignContract: (wage: string, expires: string) => `Novo contrato: ${wage} até ${expires}`,
     staffSignDoes: [
       "Entra no clube onde fica a função: no departamento, que é ampliado se estiver cheio, ou como diretor de futebol ou " +
         "treinador, quando não há um",
@@ -2791,7 +2829,7 @@ export const ptBR: Strings = {
       "próxima temporada.",
     signRoute: (to: string) => `Sem clube → ${to}`,
     signContract: (wage: string, expires: string, status: string) =>
-      `Novo contrato: ${wage} por semana até ${expires}, ${status}`,
+      `Novo contrato: ${wage} até ${expires}, ${status}`,
     signDoesHeading: "O que a contratação faz",
     signDoes: [
       "Entra no time principal do clube; uma lista de elenco cheia é ampliada",
@@ -3270,7 +3308,11 @@ export const ptBR: Strings = {
     refreshTitle: "Lê o clube do jogo de novo",
     searching: "Buscando…",
     none: "—",
-    perWeek: "/sem",
+    perPeriod: {
+      weekly: "/sem",
+      monthly: "/mês",
+      yearly: "/ano",
+    },
     openProfile: "Abrir o perfil",
     freeAgent: "Sem clube",
     loan: "Empréstimo",
@@ -3801,7 +3843,7 @@ export const ptBR: Strings = {
       unwanted: () => "Fora dos planos no clube dele",
       overBudget: (value: string) => `${value} acima do seu orçamento`,
       stretch: (value: string) => `Um pouco acima do orçamento (+${value})`,
-      wageHigh: (value: string) => `Salário ${value}/sem acima da sua margem`,
+      wageHigh: (value: string) => `Salário ${value} acima da sua margem`,
       biggerClub: () => "Joga em um clube maior",
       smallerClub: () => "Joga em um clube menor",
       reputationGap: () => "Nome grande demais para o seu clube",
@@ -3813,7 +3855,7 @@ export const ptBR: Strings = {
       belowLevel: () => "Abaixo do nível do elenco",
       ageing: (value: string) => `Envelhecendo (${value})`,
       expiring: (value: string) => `Contrato termina em ${value} dias`,
-      highWage: (value: string) => `Salário alto para a função (${value}/sem)`,
+      highWage: (value: string) => `Salário alto para a função (${value})`,
       unhappy: () => "Insatisfeito",
       lowMorale: () => "Moral baixa",
       blocked: () => "Precisa de jogos para crescer",

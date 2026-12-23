@@ -33,7 +33,8 @@ The game shows a change once you press **Continue** in FM.
   on the whole team one click away; you choose which of them are buttons. A card's title lists
   its players alone in the table. You choose the cards too: hide any, change their order, or add
   low match sharpness, low cohesion, low tactical familiarity, unrest, room to grow and the
-  players out or in on loan. **Staff**, beside its team buttons, lists the club's entire staff;
+  players out or in on loan. **Export** writes the players of the team shown, or of all the
+  club's teams, to CSV or JSON. **Staff**, beside its team buttons, lists the club's entire staff;
   click a name to open their profile. With no club of your own, pick one to follow.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
@@ -69,6 +70,8 @@ The game shows a change once you press **Continue** in FM.
   from the game, and a player a shirt in his club's colours with his squad number.
 - See and sort player transfer values in the **Value** column, and filter by minimum or maximum
   value in your chosen currency.
+- See wages per week, per month or per year, as in the game's own preferences: pick one under
+  **Wages** in the settings. The lists, the filters, the profiles and every edit follow it.
 
 ![The player list and a player's profile](images/players.png)
 
@@ -207,7 +210,11 @@ game gave apart from what the app added. The app remembers it for the save.
   player or member of staff from the Ready-made actions menu of a profile.
 - Export the player, staff or club list, with its search and filters, to CSV or JSON for a
   spreadsheet or your own tools: attributes, positions, personality, contracts, club finances
-  and more, with the in-game date.
+  and more, with the in-game date. Players come with their club's UID, which the club export has
+  too, and players on loan with the club they belong to and the loan's last day.
+- Export your own players from **My club**: the team shown or all the club's teams, its linked B
+  team included, with the columns of the player list's export. They are picked by player, so a
+  namesake club's players never slip in.
 
 ## Care with your save
 

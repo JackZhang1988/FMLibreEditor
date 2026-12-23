@@ -241,6 +241,8 @@ interface SquadTabProps {
   label?: string;
   /** Shown between the team's summary and its actions: what stands out in the shown team (see `MyClub`). */
   overview?: (team: ClubTeam, tools: OverviewTools) => ReactNode;
+  /** Shown at the end of the row of the team's actions: what reads the squad's teams, the shown one among them. */
+  tools?: (teams: readonly ClubTeam[], team: ClubTeam) => ReactNode;
   /** An additional club-wide view beside the teams, as on My club. */
   extraView?: { label: string; content: ReactNode };
 }
@@ -262,7 +264,7 @@ export interface OverviewTools {
 }
 
 /** The squad of the club `clubUid`: a switch between its teams, the team's summary and actions, and its table. */
-export function SquadTab({ clubUid, clubName, version, panel, label, overview, extraView }: SquadTabProps) {
+export function SquadTab({ clubUid, clubName, version, panel, label, overview, tools, extraView }: SquadTabProps) {
   const { editable, onEdited } = useContext(EditorContext);
   const loaded = useSquads(clubUid, version);
   // The team Destroy's question is up for.
@@ -601,6 +603,7 @@ export function SquadTab({ clubUid, clubName, version, panel, label, overview, e
             />
             {/* What the actions cover, for whoever asks: not a line that is always there. */}
             <InfoTip label={appText.moreInfo} note={text.hint} />
+            {tools?.(teams, team)}
           </div>
 
           <div className="squad-actions">

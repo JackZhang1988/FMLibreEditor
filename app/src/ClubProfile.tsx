@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "
 import { EditableValue } from "./EditControls";
 import { freezeMoney, frozenClubs, renameStadium, stadiumName } from "./editing";
 import { converts, inCurrency } from "./currency";
-import { describeError, formatMoney, formatNumber } from "./format";
+import { describeError, formatMoney, formatNumber, formatWage } from "./format";
 import { InfoTip } from "./InfoTip";
 import { useKeptProfile } from "./kept";
 import { LeaguePrizesGroup } from "./LeaguePrizes";
@@ -16,8 +16,10 @@ import {
   profileText,
   SUPPORTER_MIX_LABELS,
   SUPPORTER_TRAIT_LABELS,
+  wagePerPeriod,
   type SupporterMixKey,
 } from "./labels";
+import { scalesWages } from "./wagePeriod";
 import { ClubLogo, PICTURE_SIZE } from "./Picture";
 import { ProfileHistory } from "./ProfileHistory";
 import { panelIds, ProfileTabs, TabPanel, TabsPlaceholder, useChangedTabs, useSeenTabs } from "./ProfileTabs";
@@ -331,7 +333,7 @@ function SupporterMix({ segments }: { segments: MixSegment[] }) {
 function FinancesGroup({ club, finances, version }: { club: number; finances: Finances | null; version: number }) {
   return (
     <section className="profile-group">
-      <GroupTitle note={finances ? profileText.wageNote(converts) : null}>{text.finances}</GroupTitle>
+      <GroupTitle note={finances ? profileText.wageNote(converts, scalesWages) : null}>{text.finances}</GroupTitle>
       {finances ? (
         <>
           <dl className="stats">
@@ -353,11 +355,11 @@ function FinancesGroup({ club, finances, version }: { club: number; finances: Fi
                 )}
               </EditableValue>
             </Fact>
-            <Fact label={perWeek(text.wageBudget)}>
-              <EditableValue field="finance.wage_budget">{formatMoney(finances.wageBudget)}</EditableValue>
+            <Fact label={perWagePeriod(text.wageBudget)}>
+              <EditableValue field="finance.wage_budget">{formatWage(finances.wageBudget)}</EditableValue>
             </Fact>
-            <Fact label={perWeek(text.totalWageBudget)}>
-              <EditableValue field="finance.total_wage_budget">{formatMoney(finances.totalWageBudget)}</EditableValue>
+            <Fact label={perWagePeriod(text.totalWageBudget)}>
+              <EditableValue field="finance.total_wage_budget">{formatWage(finances.totalWageBudget)}</EditableValue>
             </Fact>
             <Fact label={text.ticketPrice}>{formatTicketPrice(finances.ticketPrice)}</Fact>
           </dl>
@@ -657,12 +659,12 @@ function FreezeMoney({ club }: { club: number }) {
   );
 }
 
-/** The label of an amount per week: the name, with "per week" in small print under it. */
-function perWeek(label: string): ReactNode {
+/** The label of a wage amount: the name, with the chosen wage period ("per week", "per month", "per year") under it. */
+function perWagePeriod(label: string): ReactNode {
   return (
     <>
       {label}
-      <span className="unit">{text.perWeek}</span>
+      <span className="unit">{wagePerPeriod}</span>
     </>
   );
 }

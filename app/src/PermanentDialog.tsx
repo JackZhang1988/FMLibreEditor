@@ -8,8 +8,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toPounds, toShown } from "./currency";
 import { isoFromNumber, makeLoanPermanent, numberFromDate, planLoanPermanent } from "./editing";
-import { currencySymbol, describeError, formatAmount, formatDate, formatMoney } from "./format";
+import { currencySymbol, describeError, formatAmount, formatDate, formatMoney, formatWage } from "./format";
 import { changesText, fieldLabel, moveText, permanentText as text, profileText } from "./labels";
+import { wageToPounds, wageToShown } from "./wagePeriod";
 import { ClubLine } from "./MoveDialog";
 import {
   inputClass,
@@ -52,9 +53,9 @@ export function PermanentDialog({ uid, name, loan, contract, onDone, onClose }: 
   const alive = useRef(true);
   const running = useRef(false);
 
-  // The wage as his contract has it, in pounds; the input holds it in the chosen currency.
+  // The wage as his contract has it, in weekly pounds; the input holds it in the chosen currency and wage period.
   const wasWage = contract.wage;
-  const wasWageShown = toShown(wasWage);
+  const wasWageShown = wageToShown(wasWage);
   const wasExpires = contract.expires ? numberFromDate(contract.expires) : null;
   const [wageText, setWageText] = useState(String(wasWageShown));
   const [expiresText, setExpiresText] = useState(wasExpires === null ? "" : isoFromNumber(wasExpires));
@@ -82,7 +83,7 @@ export function PermanentDialog({ uid, name, loan, contract, onDone, onClose }: 
   const feeVerdict = judgeFee(feeText);
   const valid =
     wageVerdict.status !== "invalid" && expiresVerdict.status !== "invalid" && feeVerdict.status !== "invalid";
-  const wage = wageVerdict.status === "changed" ? toPounds(wageVerdict.value) : undefined;
+  const wage = wageVerdict.status === "changed" ? wageToPounds(wageVerdict.value) : undefined;
   const expires = expiresVerdict.status === "changed" ? expiresVerdict.value : undefined;
   const fee = feeVerdict.status === "changed" ? toPounds(feeVerdict.value) : undefined;
   const terms = termsOf(wage, expires);
@@ -155,7 +156,7 @@ export function PermanentDialog({ uid, name, loan, contract, onDone, onClose }: 
         ? { tone: "refused", message: outcome.error }
         : { tone: "ok", message: route(outcome.preview) };
 
-  const wageNote = termNote(wageVerdict, moveText.wageInvalid, formatMoney(wasWage));
+  const wageNote = termNote(wageVerdict, moveText.wageInvalid, formatWage(wasWage));
   const expiresNote = termNote(
     expiresVerdict,
     moveText.expiresInvalid,

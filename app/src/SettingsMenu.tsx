@@ -19,6 +19,7 @@ import { ShortcutsDialog } from "./ShortcutsDialog";
 import { THEMES, setTheme, theme as savedTheme, type Theme } from "./theme";
 import type { CareerInfo } from "./types";
 import { askToLeave } from "./useProfileEditing";
+import { WAGE_PERIODS, setWagePeriod, wagePeriod, type WagePeriod } from "./wagePeriod";
 
 /** The room the menu keeps between itself and its button. */
 const GAP = 4;
@@ -175,8 +176,11 @@ const LANGUAGES: readonly { id: Locale; name: string }[] = [
   { id: "zh-CN", name: "简体中文" },
 ];
 
-/** The name and hover text of the button: "Settings: English, Euro". */
-const BUTTON_LABEL = `${appText.settingsLabel}: ${LANGUAGES.find(({ id }) => id === locale)?.name ?? locale}, ${currencyName()}`;
+/** The name of each wage period, as the menu shows it. */
+const WAGE_PERIOD_NAMES: Record<WagePeriod, string> = appText.wagePeriods;
+
+/** The name and hover text of the button: "Settings: English, Euro, Yearly". */
+const BUTTON_LABEL = `${appText.settingsLabel}: ${LANGUAGES.find(({ id }) => id === locale)?.name ?? locale}, ${currencyName()}, ${WAGE_PERIOD_NAMES[wagePeriod]}`;
 
 /** The name of each theme, as the menu shows it. */
 const THEME_NAMES: Record<Theme, string> = {
@@ -210,7 +214,16 @@ interface Anchor {
 }
 
 /** The page of the menu on show: the settings, or the list of one of them. */
-type Page = "settings" | "language" | "currency" | "theme";
+type Page = "settings" | "language" | "currency" | "wages" | "theme";
+
+const WAGES_ICON = (
+  <span className="currency-sign" aria-hidden="true">
+    <svg className="settings-period-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
+      <path d="M3 8.5h14M7 2.5v3M13 2.5v3" />
+    </svg>
+  </span>
+);
 
 const CHECK = (
   <svg className="settings-check" viewBox="0 0 20 20" aria-hidden="true">
@@ -329,6 +342,13 @@ export function SettingsMenu({ busy, career, onCareer, onCareerChanged, views }:
     close();
     if (!busy && next !== currency) {
       askToLeave(() => setCurrency(next));
+    }
+  };
+
+  const chooseWagePeriod = (next: WagePeriod) => {
+    close();
+    if (!busy && next !== wagePeriod) {
+      askToLeave(() => setWagePeriod(next));
     }
   };
 
@@ -454,6 +474,26 @@ export function SettingsMenu({ busy, career, onCareer, onCareerChanged, views }:
         ))}
       </div>
     );
+  } else if (page === "wages") {
+    body = (
+      <div role="group" aria-label={appText.wagesLabel}>
+        {pageHead(appText.wagesLabel)}
+        {WAGE_PERIODS.map((period) => (
+          <button
+            key={period}
+            type="button"
+            role="menuitemradio"
+            aria-checked={period === wagePeriod}
+            data-item
+            tabIndex={-1}
+            onClick={() => chooseWagePeriod(period)}
+          >
+            {WAGE_PERIOD_NAMES[period]}
+            {period === wagePeriod && CHECK}
+          </button>
+        ))}
+      </div>
+    );
   } else if (page === "theme") {
     body = (
       <div role="group" aria-label={appText.themeLabel}>
@@ -554,6 +594,21 @@ export function SettingsMenu({ busy, career, onCareer, onCareerChanged, views }:
           </span>
           {appText.currencyLabel}
           <span className="settings-value">{currencyName()}</span>
+          {NEXT}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-label={`${appText.wagesLabel}: ${WAGE_PERIOD_NAMES[wagePeriod]}`}
+          data-item
+          data-page="wages"
+          tabIndex={-1}
+          onClick={() => openPage("wages")}
+        >
+          {WAGES_ICON}
+          {appText.wagesLabel}
+          <span className="settings-value">{WAGE_PERIOD_NAMES[wagePeriod]}</span>
           {NEXT}
         </button>
         <button

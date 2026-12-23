@@ -2180,6 +2180,8 @@ export const de: Strings = {
       player:
         "Für jeden Spieler: Fähigkeiten, Positionen und Positionsbewertungen, Attribute auf der Skala 1–20 (auch die " +
         "verborgenen), Persönlichkeit, Ansehen, Länderspiele und Vertrag mit seinen Klauseln, mit dem Spieldatum. " +
+        "Außerdem der Verein mit seiner UID, ob es eine Spielerin oder ein generierter Spieler ist und, bei " +
+        "verliehenen Spielern, der Mutterverein und der letzte Tag der Leihe. " +
         "Geldbeträge sind in Pfund, wie das Spiel sie speichert. Im Spiel ändert sich nichts.",
       staff:
         "Für jeden Mitarbeiter: Job und Verein, Fähigkeiten, Attribute auf der Skala 1–20, Persönlichkeit, Ansehen und " +

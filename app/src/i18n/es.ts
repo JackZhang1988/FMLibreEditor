@@ -2107,7 +2107,9 @@ export const es: Strings = {
       player:
         "De cada jugador: habilidades, posiciones y valoraciones por posición, atributos en la escala de 1 a 20 " +
         "(también los ocultos), personalidad, reputación, partidos internacionales, y contrato con sus cláusulas, " +
-        "con la fecha del juego. El dinero va en libras, como lo guarda el juego. No cambia nada en el juego.",
+        "con la fecha del juego. También el club y su UID, si es una jugadora o un jugador generado y, en los " +
+        "cedidos, el club al que pertenece y el último día de la cesión. " +
+        "El dinero va en libras, como lo guarda el juego. No cambia nada en el juego.",
       staff:
         "De cada empleado: puesto y club, habilidades, atributos en la escala de 1 a 20, personalidad, reputación, y " +
         "contrato (salario y fechas), con la fecha del juego. El dinero va en libras, como lo guarda el juego. No cambia " +

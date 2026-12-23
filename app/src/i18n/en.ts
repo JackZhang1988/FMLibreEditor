@@ -2406,8 +2406,9 @@ export const en = {
     contents: {
       player:
         "Each player's abilities, positions and position ratings, attributes on the 1–20 scale (the hidden ones " +
-        "too), personality, reputation, caps, and contract with its clauses, with the in-game date. Money is in " +
-        "pounds, as the game keeps it. Nothing in the game changes.",
+        "too), personality, reputation, caps, and contract with its clauses, with the in-game date. Also the club " +
+        "and its UID, whether the player is a woman or a newgen, and, for a player on loan, the club the player " +
+        "belongs to and the loan's last day. Money is in pounds, as the game keeps it. Nothing in the game changes.",
       staff:
         "Each member of staff's job and employer, abilities, attributes on the 1–20 scale, personality, reputation, " +
         "and contract (wage and dates), with the in-game date. Money is in pounds, as the game keeps it. Nothing in " +

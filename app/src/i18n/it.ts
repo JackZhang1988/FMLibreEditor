@@ -2144,7 +2144,9 @@ export const it: Strings = {
       player:
         "Per ogni giocatore: abilità, ruoli e valutazioni per ruolo, attributi sulla scala 1–20 (anche quelli " +
         "nascosti), personalità, reputazione, presenze e contratto con le sue clausole, con la data del gioco. Il " +
-        "denaro è in sterline, come lo tiene il gioco. Nel gioco non cambia nulla.",
+        "denaro è in sterline, come lo tiene il gioco. Inoltre il club e il suo UID, se si tratta di una giocatrice " +
+        "o di un giocatore generato e, per chi è in prestito, il club proprietario e l'ultimo giorno del prestito. " +
+        "Nel gioco non cambia nulla.",
       staff:
         "Per ogni membro dello staff: ruolo e società, abilità, attributi sulla scala 1–20, personalità, reputazione e " +
         "contratto (stipendio e date), con la data del gioco. Il denaro è in sterline, come lo tiene il gioco. Nel gioco " +

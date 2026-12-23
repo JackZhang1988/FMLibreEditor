@@ -2334,7 +2334,8 @@ export const ptBR: Strings = {
       player:
         "Habilidades, posições e avaliações de posição de cada jogador, atributos na escala de 1 a 20 (inclusive os ocultos), " +
         "personalidade, reputação, jogos pela seleção e contrato com as cláusulas, com a data do jogo. O dinheiro está em " +
-        "libras, como o jogo guarda. Nada muda no jogo.",
+        "libras, como o jogo guarda. Também o clube e seu UID, se é uma jogadora ou um jogador gerado e, para quem " +
+        "está emprestado, o clube ao qual pertence e o último dia do empréstimo. Nada muda no jogo.",
       staff:
         "Função e empregador de cada funcionário, habilidades, atributos na escala de 1 a 20, personalidade, reputação " +
         "e contrato (salário e datas), com a data do jogo. O dinheiro está em libras, como o jogo guarda. Nada " +

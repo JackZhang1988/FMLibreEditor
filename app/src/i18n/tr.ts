@@ -2076,7 +2076,8 @@ export const tr: Strings = {
       player:
         "Her oyuncunun yetenekleri, pozisyonları ve pozisyon puanları, 1–20 ölçeğinde özellikleri (gizliler dahil), " +
         "kişiliği, itibarı, milli maçları, sözleşmesi ve maddeleri; oyun tarihiyle birlikte. Paralar oyunun tuttuğu " +
-        "gibi sterlin. Oyunda hiçbir şey değişmez.",
+        "gibi sterlin. Ayrıca kulübü ve kulübünün UID'si, oyuncunun kadın ya da newgen olup olmadığı ve kiralık " +
+        "oyuncular için bağlı olduğu kulüp ile kiralığın son günü. Oyunda hiçbir şey değişmez.",
       staff:
         "Her personelin görevi ve kulübü, yetenekleri, 1–20 ölçeğinde özellikleri, kişiliği, itibarı ve sözleşmesi (maaş " +
         "ve tarihler); oyun tarihiyle birlikte. Paralar oyunun tuttuğu gibi sterlin. Oyunda hiçbir şey değişmez.",

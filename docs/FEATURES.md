@@ -205,7 +205,8 @@ game gave apart from what the app added. The app remembers it for the save.
   player or member of staff from the Ready-made actions menu of a profile.
 - Export the player, staff or club list, with its search and filters, to CSV or JSON for a
   spreadsheet or your own tools: attributes, positions, personality, contracts, club finances
-  and more, with the in-game date.
+  and more, with the in-game date. Players come with their club's UID, which the club export has
+  too, and players on loan with the club they belong to and the loan's last day.
 - Export your own players from **My club**: the team shown or all the club's teams, its linked B
   team included, with the columns of the player list's export. They are picked by player, so a
   namesake club's players never slip in.

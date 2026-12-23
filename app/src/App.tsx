@@ -313,6 +313,8 @@ function App() {
     run(appText.reloading, async () => {
       try {
         const { refrozen: again, ...reloaded } = await call<ReloadInfo>("reload");
+        // The game's date, which birth dates end at, may have moved on, and another save has nations and cities of its own.
+        forgetFieldTables();
         setConnection((c) => c && { ...c, ...reloaded });
         // Reading the game again may have found another career, whose history replaces the list.
         void reloadLog();

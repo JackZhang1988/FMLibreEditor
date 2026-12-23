@@ -2033,7 +2033,8 @@ export const id: Strings = {
       player:
         "Kemampuan, posisi dan rating posisi setiap pemain, atribut dalam skala 1–20 (termasuk yang tersembunyi), " +
         "kepribadian, reputasi, penampilan, dan kontrak beserta klausulnya, dengan tanggal dalam game. Uang dalam " +
-        "pound, seperti yang disimpan game. Tidak ada yang berubah di game.",
+        "pound, seperti yang disimpan game. Juga klub beserta UID-nya, apakah pemain itu wanita atau newgen, dan, " +
+        "untuk pemain pinjaman, klub pemiliknya serta hari terakhir peminjaman. Tidak ada yang berubah di game.",
       staff:
         "Jabatan dan klub setiap staf, kemampuan, atribut dalam skala 1–20, kepribadian, reputasi, dan kontrak " +
         "(gaji dan tanggal), dengan tanggal dalam game. Uang dalam pound, seperti yang disimpan game. Tidak ada yang " +

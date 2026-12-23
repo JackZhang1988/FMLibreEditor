@@ -5,10 +5,10 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toPounds } from "./currency";
 import { scoutingSuggest } from "./editing";
-import { currencySymbol, describeError, fold, formatMoney, formatNumber, formatPercent } from "./format";
+import { currencySymbol, describeError, fold, formatMoney, formatNumber, formatPercent, formatWage } from "./format";
 import { InfoTip } from "./InfoTip";
 import { intlLocale } from "./i18n";
-import { positionLabel, scoutingText as text } from "./labels";
+import { positionLabel, scoutingText as text, wagePerPeriodShort } from "./labels";
 import {
   ClubLine,
   type CompareAsk,
@@ -27,6 +27,7 @@ import {
   type RowHandlers,
   type ScoutPick,
   shortMoney,
+  shortWage,
   signed,
   StatusDot,
 } from "./ScoutParts";
@@ -632,7 +633,7 @@ const fitTitle = (f: Fitting) =>
 const moneyTitle = (s: Suggestion) =>
   [
     s.fee !== null && `${text.columns.fee}: ${formatMoney(s.fee)}`,
-    s.wage !== null && `${text.columns.wage}: ${formatMoney(s.wage)}${text.perWeek}`,
+    s.wage !== null && `${text.columns.wage}: ${formatWage(s.wage)}${wagePerPeriodShort}`,
     s.value !== null && `${text.columns.value}: ${formatMoney(s.value)}`,
   ]
     .filter(Boolean)
@@ -687,7 +688,7 @@ function SuggestionRow({
       </td>
       <td className="num scout-money" title={moneyTitle(s)}>
         <span className="scout-fee">{s.fee === null ? text.none : shortMoney(s.fee)}</span>
-        <span className="sub">{s.wage === null ? text.none : `${shortMoney(s.wage)}${text.perWeek}`}</span>
+        <span className="sub">{s.wage === null ? text.none : `${shortWage(s.wage)}${wagePerPeriodShort}`}</span>
       </td>
       <td className="scout-note-cell" title={all || undefined}>
         <div className="scout-reasons">

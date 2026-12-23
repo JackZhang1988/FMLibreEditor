@@ -710,12 +710,20 @@ export const ptPT: Strings = {
 
     // Contract
     contract: "Contrato",
-    wage: "Salário por semana",
-    /** Under the wage: the game keeps money in pounds; `converted` when the app shows another currency. */
-    wageNote: (converted: boolean): string =>
-      converted
-        ? "o jogo guarda libras; mostrado à taxa de câmbio do próprio FM"
-        : "o jogo guarda libras; outra moeda pode ser escolhida nas definições",
+    wage: {
+      weekly: "Salário por semana",
+      monthly: "Salário por mês",
+      yearly: "Salário por ano",
+    },
+    /** Under the wage: the game keeps money in weekly pounds; `converted` for another currency, `scaled` for monthly/yearly. */
+    wageNote: (converted: boolean, scaled: boolean): string =>
+      converted && scaled
+        ? "o jogo guarda libras por semana; mostrado à taxa de câmbio do próprio FM e 52 semanas por ano"
+        : converted
+          ? "o jogo guarda libras; mostrado à taxa de câmbio do próprio FM"
+          : scaled
+            ? "o jogo guarda libras por semana; mostrado com 52 semanas por ano"
+            : "o jogo guarda libras por semana; moeda e período podem ser escolhidos nas definições",
     signed: "Assinado em",
     expires: "Expira em",
     joined: "Juntou-se em",
@@ -854,7 +862,11 @@ export const ptPT: Strings = {
     /** A sell-on clause on the profit: its percentage of what the selling club makes over the amount. */
     clauseProfitShare: (percent: string, amount: string) => `${percent} do lucro acima de ${amount}`,
     /** The wage a clause gives from then on. */
-    clauseWage: (amount: string) => `${amount} por semana`,
+    clauseWage: {
+      weekly: (amount: string) => `${amount} por semana`,
+      monthly: (amount: string) => `${amount} por mês`,
+      yearly: (amount: string) => `${amount} por ano`,
+    },
     /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
     saleShareTitle: (club: string) => `Vai para ${club} na próxima transferência dele`,
     moraleTitle: "Felicidade geral no jogo: satisfeito com 10, um pouco feliz com 11, extremamente feliz com 15 e 20",
@@ -1185,7 +1197,11 @@ export const ptPT: Strings = {
     totalWageBudget: "Orçamento salarial total",
     ticketPrice: "Preço médio do bilhete",
     /** Under the labels of the two wage budgets, which are amounts per week. */
-    perWeek: "por semana",
+    perPeriod: {
+      weekly: "por semana",
+      monthly: "por mês",
+      yearly: "por ano",
+    },
     /** Clubs outside the leagues being played have no finance record in memory. */
     noFinances: "O FM guarda finanças apenas dos clubes das ligas que estão a ser jogadas.",
     /** Freezing the club's money, while the game can be written to, and what that does. */
@@ -1830,6 +1846,12 @@ export const ptPT: Strings = {
     settingsLabel: "Definições",
     languageLabel: "Idioma",
     currencyLabel: "Moeda",
+    wagesLabel: "Salários",
+    wagePeriods: {
+      weekly: "Semanal",
+      monthly: "Mensal",
+      yearly: "Anual",
+    },
     themeLabel: "Tema",
     themeSystem: "Sistema",
     themeLight: "Claro",
@@ -2622,7 +2644,7 @@ export const ptPT: Strings = {
     profitShareInvalid: "Introduza uma percentagem do lucro entre 1 e 50.",
     oneShare: "O jogo paga apenas uma das duas percentagens: esvazie a outra para usar esta.",
     arrangeFee: (amount: string) => `Valor ${amount}, pago pelo jogo no dia`,
-    arrangeContract: (wage: string, expires: string) => `Contrato: ${wage} por semana, até ${expires}`,
+    arrangeContract: (wage: string, expires: string) => `Contrato: ${wage}, até ${expires}`,
     arrangeDoes: [
       "Combinado agora: o jogo faz a transferência quando chegar ao dia seguinte",
       "O histórico dele mantém os jogos desta época pelo clube antigo e lista o novo clube com o valor",
@@ -2638,7 +2660,7 @@ export const ptPT: Strings = {
     loanChecking: "A verificar o empréstimo…",
     loanOn: (date: string) => `O jogo faz o empréstimo em ${date}`,
     loanUntil: (date: string) => `O empréstimo dura até ${date}`,
-    loanWage: (money: string, share: number) => `O clube paga ${money} por semana (${format(share)}% do salário dele)`,
+    loanWage: (money: string, share: number) => `O clube paga ${money} (${format(share)}% do salário dele)`,
     loanMonthlyFee: (money: string) => `Taxa mensal ${money}`,
     loanOption: (money: string) => `Opção de compra por ${money}`,
     loanThirdClub: (club: string, date: string) =>
@@ -2765,7 +2787,7 @@ export const ptPT: Strings = {
       "Deixe vazio para usar o salário do funcionário do clube cuja função é mais parecida com a dela e um contrato até " +
       "o fim da próxima época.",
     staffSignRoute: (to: string) => `Sem clube → ${to}`,
-    staffSignContract: (wage: string, expires: string) => `Novo contrato: ${wage} por semana até ${expires}`,
+    staffSignContract: (wage: string, expires: string) => `Novo contrato: ${wage} até ${expires}`,
     staffSignDoes: [
       "Entra no clube onde fica a função: no departamento, que é ampliado se estiver cheio, ou como diretor desportivo ou " +
         "treinador, quando não há um",
@@ -2800,7 +2822,7 @@ export const ptPT: Strings = {
       "próxima época.",
     signRoute: (to: string) => `Sem clube → ${to}`,
     signContract: (wage: string, expires: string, status: string) =>
-      `Novo contrato: ${wage} por semana até ${expires}, ${status}`,
+      `Novo contrato: ${wage} até ${expires}, ${status}`,
     signDoesHeading: "O que a contratação faz",
     signDoes: [
       "Entra na equipa principal do clube; uma lista de plantel cheia é ampliada",
@@ -3279,7 +3301,11 @@ export const ptPT: Strings = {
     refreshTitle: "Lê o clube do jogo de novo",
     searching: "A pesquisar…",
     none: "—",
-    perWeek: "/sem",
+    perPeriod: {
+      weekly: "/sem",
+      monthly: "/mês",
+      yearly: "/ano",
+    },
     openProfile: "Abrir o perfil",
     freeAgent: "Sem clube",
     loan: "Empréstimo",
@@ -3810,7 +3836,7 @@ export const ptPT: Strings = {
       unwanted: () => "Fora dos planos no clube dele",
       overBudget: (value: string) => `${value} acima do seu orçamento`,
       stretch: (value: string) => `Um pouco acima do orçamento (+${value})`,
-      wageHigh: (value: string) => `Salário ${value}/sem acima da sua margem`,
+      wageHigh: (value: string) => `Salário ${value} acima da sua margem`,
       biggerClub: () => "Joga num clube maior",
       smallerClub: () => "Joga num clube menor",
       reputationGap: () => "Nome demasiado grande para o seu clube",
@@ -3822,7 +3848,7 @@ export const ptPT: Strings = {
       belowLevel: () => "Abaixo do nível do plantel",
       ageing: (value: string) => `A envelhecer (${value})`,
       expiring: (value: string) => `Contrato termina em ${value} dias`,
-      highWage: (value: string) => `Salário alto para a função (${value}/sem)`,
+      highWage: (value: string) => `Salário alto para a função (${value})`,
       unhappy: () => "Insatisfeito",
       lowMorale: () => "Moral baixa",
       blocked: () => "Precisa de jogos para crescer",

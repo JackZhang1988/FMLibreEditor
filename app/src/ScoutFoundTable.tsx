@@ -3,9 +3,9 @@
 // join and what he would cost, and the actions on him. Any column with a title sorts it.
 
 import type { ReactNode } from "react";
-import { formatMoney, formatPercent } from "./format";
-import { scoutingText as text } from "./labels";
-import { ClubLine, FitBar, PlayerName, ProbabilityInfo, reasonText, RowActions, type RowHandlers, shortMoney, signed } from "./ScoutParts";
+import { formatMoney, formatPercent, formatWage } from "./format";
+import { scoutingText as text, wagePerPeriodShort } from "./labels";
+import { ClubLine, FitBar, PlayerName, ProbabilityInfo, reasonText, RowActions, type RowHandlers, shortMoney, shortWage, signed } from "./ScoutParts";
 import { type FoundSort, nextOrder, type Ranked } from "./scoutSort";
 import { type ColumnOrder, SortHeader } from "./SortHeader";
 import type { PlayerSummary, Suggestion } from "./types";
@@ -39,7 +39,7 @@ const level = (probability: number) => (probability >= 70 ? "good" : probability
 const moneyTitle = (s: Suggestion) =>
   [
     s.fee !== null && `${text.columns.fee}: ${formatMoney(s.fee)}`,
-    s.wage !== null && `${text.columns.wage}: ${formatMoney(s.wage)}${text.perWeek}`,
+    s.wage !== null && `${text.columns.wage}: ${formatWage(s.wage)}${wagePerPeriodShort}`,
     s.value !== null && `${text.columns.value}: ${formatMoney(s.value)}`,
   ]
     .filter(Boolean)
@@ -123,7 +123,7 @@ export function FoundTable<T extends Suggestion>({
               </td>
               <td className="num scout-money" title={moneyTitle(s)}>
                 <span className="scout-fee">{s.fee === null ? text.none : shortMoney(s.fee)}</span>
-                <span className="sub">{s.wage === null ? text.none : `${shortMoney(s.wage)}${text.perWeek}`}</span>
+                <span className="sub">{s.wage === null ? text.none : `${shortWage(s.wage)}${wagePerPeriodShort}`}</span>
               </td>
               {end.map((column) => (
                 <td key={column.key} className={column.className}>

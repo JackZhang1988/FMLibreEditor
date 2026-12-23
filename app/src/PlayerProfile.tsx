@@ -8,7 +8,7 @@ import { paceLabel } from "./DevelopmentSpeed";
 import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
 import { developmentSpeeds, frozenFitness, frozenPlayers, frozenPositions, keepPlaying, keepWorking } from "./editing";
-import { describeError, formatDate, formatNumber, formatMoney } from "./format";
+import { describeError, formatDate, formatNumber, formatMoney, formatWage } from "./format";
 import { useClubColours } from "./clubColours";
 import { useKeptProfile } from "./kept";
 import {
@@ -21,6 +21,7 @@ import {
   profileText,
   progressText,
   scoutingText,
+  wageLabel,
   type AttributeKey,
 } from "./labels";
 import { MedicalGroup, percentText } from "./MedicalGroup";
@@ -473,7 +474,7 @@ function PlayerDigest({ details }: { details: PlayerDetails }) {
           {contract && (
             <>
               <Fact label={profileText.squadStatus}>{profileText.squadStatusName(contract.squadStatus)}</Fact>
-              <Fact label={profileText.wage}>{formatMoney(contract.wage)}</Fact>
+              <Fact label={wageLabel}>{formatWage(contract.wage)}</Fact>
               <Fact label={profileText.expires}>{formatDate(contract.expires) || profileText.none}</Fact>
             </>
           )}

@@ -2,9 +2,9 @@
 // any column can sort it.
 
 import { useState } from "react";
-import { fold, formatDate, formatMoney } from "./format";
+import { fold, formatDate, formatMoney, formatWage } from "./format";
 import { intlLocale } from "./i18n";
-import { scoutingText as text } from "./labels";
+import { scoutingText as text, wagePerPeriodShort } from "./labels";
 import { departureReasonText, depthLineName, PlayerName, ReplacementButton } from "./ScoutParts";
 import { type ColumnOrder, SortHeader } from "./SortHeader";
 import type { Departure, DepartureAction, FmDate, PlayerSummary } from "./types";
@@ -140,7 +140,7 @@ export function ScoutDepartures({
                 <td className="num">
                   {d.notForSale ? text.reasons.notForSale("") : d.value === null ? text.none : formatMoney(d.value)}
                 </td>
-                <td className="num">{d.wage === null ? text.none : `${formatMoney(d.wage)}${text.perWeek}`}</td>
+                <td className="num">{d.wage === null ? text.none : `${formatWage(d.wage)}${wagePerPeriodShort}`}</td>
                 <td>{formatDate(d.player.contractExpires) || text.none}</td>
                 <td>
                   <span className="scout-action" data-action={d.action}>

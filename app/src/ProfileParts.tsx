@@ -19,7 +19,8 @@ export { LOWER_IS_BETTER };
 import { converts } from "./currency";
 import { extendContract, numberFromDate, plusYears } from "./editing";
 import { InfoTip } from "./InfoTip";
-import { describeError, formatDate, formatMoney, formatNumber } from "./format";
+import { scalesWages } from "./wagePeriod";
+import { describeError, formatDate, formatNumber, formatWage } from "./format";
 import {
   appText,
   PERSONALITY_LABELS,
@@ -27,6 +28,7 @@ import {
   profileTabsText,
   profileText,
   squadText,
+  wageLabel,
   type PersonalityKey,
 } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
@@ -696,12 +698,12 @@ export function GroupTitle({ children, note }: { children: ReactNode; note?: str
   );
 }
 
-/** The weekly wage, with the note that the game stores it in pounds on hover; an input while the wage can be edited. */
+/** The wage in the chosen period, with the note that the game keeps weekly pounds on hover; an input while editable. */
 export function WageFact({ wage }: { wage: number }) {
   return (
     <dl className="stats">
-      <Fact label={profileText.wage} title={profileText.wageNote(converts)}>
-        <EditableValue field="contract.wage">{formatMoney(wage)}</EditableValue>
+      <Fact label={wageLabel} title={profileText.wageNote(converts, scalesWages)}>
+        <EditableValue field="contract.wage">{formatWage(wage)}</EditableValue>
       </Fact>
     </dl>
   );

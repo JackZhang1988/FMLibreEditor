@@ -43,8 +43,8 @@ import {
   seasonLoanEnd,
   swapPlayers,
 } from "./editing";
-import { toPounds, toShown } from "./currency";
-import { currencySymbol, describeError, errorCode, formatAmount, formatDate, formatMoney } from "./format";
+import { toPounds } from "./currency";
+import { currencySymbol, describeError, errorCode, formatAmount, formatDate, formatMoney, formatWage } from "./format";
 import { InfoTip } from "./InfoTip";
 import {
   changesText,
@@ -55,7 +55,9 @@ import {
   positionLabel,
   profileText,
   releaseText,
+  wageWithPeriod,
 } from "./labels";
+import { wageToPounds, wageToShown } from "./wagePeriod";
 import { ClubLogo, PersonFace, PICTURE_SIZE, WithPicture } from "./Picture";
 import {
   inputClass,
@@ -524,9 +526,9 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
   // Set when a key moved the highlight, so that the row it reached scrolls into view; the mouse is not followed.
   const keyboardMoved = useRef(false);
 
-  // The wage as the contract has it, in pounds; the input holds it in the chosen currency.
+  // The wage as the contract has it, in weekly pounds; the input holds it in the chosen currency and wage period.
   const wasWage = contract?.wage ?? null;
-  const wasWageShown = wasWage === null ? null : toShown(wasWage);
+  const wasWageShown = wasWage === null ? null : wageToShown(wasWage);
   const wasExpires = contract?.expires ? numberFromDate(contract.expires) : null;
 
   const [mode, setMode] = useState<Mode>(canArrange ? "arrange" : "move");
@@ -605,7 +607,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
       feeVerdict.status !== "invalid" &&
       !invalidSellOn &&
       !invalidProfitShare);
-  const wage = hasTerms && wageVerdict.status === "changed" ? toPounds(wageVerdict.value) : undefined;
+  const wage = hasTerms && wageVerdict.status === "changed" ? wageToPounds(wageVerdict.value) : undefined;
   const expires = hasTerms && expiresVerdict.status === "changed" ? expiresVerdict.value : undefined;
   const fee = !staff && !signing && feeVerdict.status === "changed" ? toPounds(feeVerdict.value) : undefined;
   const terms = termsOf(wage, expires);
@@ -997,7 +999,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
               : "";
   const noteIsError = found !== null && settled && "error" in found;
 
-  const wageNote = termNote(wageVerdict, text.wageInvalid, wasWage === null ? null : formatMoney(wasWage));
+  const wageNote = termNote(wageVerdict, text.wageInvalid, wasWage === null ? null : formatWage(wasWage));
   const expiresNote = termNote(
     expiresVerdict,
     text.expiresInvalid,
@@ -1052,7 +1054,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
       lines.push(text.profitShareSummary(made.profitShare));
     }
     const { wage: pounds, expires: end } = made.contract;
-    lines.push(text.arrangeContract(formatMoney(pounds), formatDate(dateFromNumber(end))));
+    lines.push(text.arrangeContract(wageWithPeriod(formatWage(pounds)), formatDate(dateFromNumber(end))));
     return lines.join("\n");
   };
 
@@ -1062,7 +1064,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
       text.route(made.from.name, made.to.name),
       text.loanOn(formatDate(dateFromNumber(made.moveDay))),
       text.loanUntil(formatDate(dateFromNumber(made.until))),
-      text.loanWage(formatMoney(made.wage), made.wageShare),
+      text.loanWage(wageWithPeriod(formatWage(made.wage)), made.wageShare),
     ];
     if (made.monthlyFee > 0) {
       lines.push(text.loanMonthlyFee(formatMoney(made.monthlyFee)));
@@ -1090,7 +1092,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
       }
       if (made.staffContract) {
         const { wage: pounds, expires: end } = made.staffContract;
-        lines.push(text.staffSignContract(formatMoney(pounds), formatDate(dateFromNumber(end))));
+        lines.push(text.staffSignContract(wageWithPeriod(formatWage(pounds)), formatDate(dateFromNumber(end))));
       }
       return lines.join("\n");
     }
@@ -1099,7 +1101,7 @@ function MoveDialog({ player, kind, contract, onMoved, onClose }: MoveDialogProp
       if (made.contract) {
         const { wage: pounds, expires: end, squadStatus } = made.contract;
         const status = profileText.squadStatusName(squadStatus);
-        lines.push(text.signContract(formatMoney(pounds), formatDate(dateFromNumber(end)), status));
+        lines.push(text.signContract(wageWithPeriod(formatWage(pounds)), formatDate(dateFromNumber(end)), status));
       }
       return lines.join("\n");
     }

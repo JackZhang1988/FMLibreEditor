@@ -9,20 +9,23 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toPounds, toShown } from "./currency";
 import { addReleaseClause, changeClause, removeClause } from "./editing";
-import { describeError, formatAmount, formatDate, formatMoney, formatNumber } from "./format";
-import { clauseText as text, profileText } from "./labels";
+import { describeError, formatAmount, formatDate, formatMoney, formatNumber, formatWage } from "./format";
+import { clauseText as text, profileText, wageWithPeriod } from "./labels";
 import { ClubLogo, PICTURE_SIZE, WithPicture } from "./Picture";
 import { Fact } from "./ProfileParts";
 import type { Clause, FmDate, SaleShare } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
+import { wageToPounds, wageToShown } from "./wagePeriod";
 
 /**
  * The most an amount may be, in pounds, and a condition: as the editor checks them (see `clauses.rs`). The amount
- * inputs hold the chosen currency, so they take up to `MOST_AMOUNT_SHOWN`.
+ * inputs hold the chosen currency (and wage period for wage clauses), so they take up to `MOST_AMOUNT_SHOWN` (or
+ * `MOST_WAGE_SHOWN`).
  */
 const MOST_AMOUNT = 2_000_000_000;
 const MOST_AMOUNT_SHOWN = toShown(MOST_AMOUNT);
+const MOST_WAGE_SHOWN = wageToShown(MOST_AMOUNT);
 const MOST_CONDITION = 1_000;
 
 /** The kind of a release clause, the one the dialog adds. */
@@ -90,7 +93,7 @@ export function clauseDetail(clause: Clause, signed: FmDate | null = null): stri
     clause.amount === null
       ? null
       : WAGE_CLAUSES.has(clause.kind)
-        ? profileText.clauseWage(formatMoney(clause.amount))
+        ? wageWithPeriod(formatWage(clause.amount))
         : formatMoney(clause.amount);
   return [condition, amount].filter((part) => part !== null).join(" · ") || "✓";
 }
@@ -280,15 +283,17 @@ function ClauseDialog({ uid, name, clauses, room, signed, onClose }: ClauseDialo
 
   const row = (clause: Clause) => {
     const label = profileText.clauseName(clause.kind);
+    const isWage = WAGE_CLAUSES.has(clause.kind);
+    const maxAmount = isWage ? MOST_WAGE_SHOWN : MOST_AMOUNT_SHOWN;
     const conditionChanges = clause.condition !== null && KNOWN_CONDITIONS.has(clause.kind);
-    const shownAmount = clause.amount === null ? null : toShown(clause.amount);
+    const shownAmount = clause.amount === null ? null : isWage ? wageToShown(clause.amount) : toShown(clause.amount);
     const typedAmount = amounts[clause.index] ?? (shownAmount === null ? "" : String(shownAmount));
     const typedCondition = conditions[clause.index] ?? (clause.condition === null ? "" : String(clause.condition));
-    const amount = clause.amount === null ? null : wholeNumber(typedAmount, MOST_AMOUNT_SHOWN);
+    const amount = clause.amount === null ? null : wholeNumber(typedAmount, maxAmount);
     const condition = conditionChanges ? wholeNumber(typedCondition, MOST_CONDITION) : null;
     const invalid = (clause.amount !== null && amount === null) || (conditionChanges && condition === null);
     const change = {
-      ...(amount !== null && amount !== shownAmount && { amount: toPounds(amount) }),
+      ...(amount !== null && amount !== shownAmount && { amount: isWage ? wageToPounds(amount) : toPounds(amount) }),
       ...(condition !== null && condition !== clause.condition && { condition }),
     };
     const changed = Object.keys(change).length > 0;
@@ -337,7 +342,7 @@ function ClauseDialog({ uid, name, clauses, room, signed, onClose }: ClauseDialo
             title={
               invalid
                 ? amount === null && clause.amount !== null
-                  ? text.outOfRange(formatAmount(MOST_AMOUNT_SHOWN))
+                  ? text.outOfRange(formatAmount(maxAmount))
                   : text.outOfRange(formatNumber(MOST_CONDITION))
                 : undefined
             }

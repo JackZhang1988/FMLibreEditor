@@ -2,6 +2,7 @@
 
 import { call } from "./api";
 import { converts, toPounds, toShown } from "./currency";
+import { isWageField, scalesWages, wageToPounds, wageToShown } from "./wagePeriod";
 import type {
   ApplyReport,
   ArrangedPreview,
@@ -241,12 +242,16 @@ export const wholePercent = (stored: number): number => Math.floor((stored + 50)
 
 /**
  * The value the game shows for a stored one: attributes are stored 0–100 and shown 1–20, percentages are stored
- * 0–10000 and shown 0–100, and money is stored in pounds and shown in the chosen currency (see `currency.ts`). A
- * blank, such as an asking price that is not set, is shown as it is stored.
+ * 0–10000 and shown 0–100, and money is stored in pounds and shown in the chosen currency (see `currency.ts`), with
+ * wages also converted to the chosen period (see `wagePeriod.ts`). A blank, such as an asking price that is not set,
+ * is shown as it is stored.
  */
 export function shownValue(field: EditField, stored: number): number {
   if (field.kind === "i32") {
-    return stored === field.blank ? stored : toShown(stored);
+    if (stored === field.blank) {
+      return stored;
+    }
+    return isWageField(field.key) ? wageToShown(stored) : toShown(stored);
   }
   switch (field.scale) {
     case "attribute":
@@ -259,20 +264,24 @@ export function shownValue(field: EditField, stored: number): number {
 }
 
 /**
- * Whether `field` is stored otherwise than it is shown, as attributes, percentages and money in another currency than
- * pounds are: what is shown is rounded or converted, so a list of changes has the values as stored in a hover text.
- * False for a field the table lacks.
+ * Whether `field` is stored otherwise than it is shown, as attributes, percentages, money in another currency than
+ * pounds and wages in another period than weekly are: what is shown is rounded or converted, so a list of changes has
+ * the values as stored in a hover text. False for a field the table lacks.
  */
 export const isStoredFiner = (field: EditField | undefined): boolean =>
-  field !== undefined && (field.scale !== "plain" || (field.kind === "i32" && converts));
+  field !== undefined &&
+  (field.scale !== "plain" || (field.kind === "i32" && (converts || (scalesWages && isWageField(field.key)))));
 
 /**
  * The stored value to write for a value typed as shown: the middle of the stored values the game shows as it; for
- * money, the nearest whole pound.
+ * money, the nearest whole pound (and weekly pound for wages).
  */
 export function storedValue(field: EditField, shown: number): number {
   if (field.kind === "i32") {
-    return shown === field.blank ? shown : toPounds(shown);
+    if (shown === field.blank) {
+      return shown;
+    }
+    return isWageField(field.key) ? wageToPounds(shown) : toPounds(shown);
   }
   switch (field.scale) {
     case "attribute":

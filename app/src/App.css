@@ -9450,6 +9450,18 @@ kbd {
   color: rgb(246 247 249 / 0.85);
 }
 
+/* Current profile: its mark, a person in a viewfinder, and its words while there is room for them. */
+.masthead .current-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Reload data has a mark only where its words have no room. */
+.reload-data svg {
+  display: none;
+}
+
 /* A masthead that does not fit the window stands closer, a step at a time, and takes only the steps it needs (see
    `mastheadFit.ts`): the language, a count on the Changes tab and the window's width decide, so that in the window the
    app opens in (1280 wide) English keeps all its room where Turkish and Russian take the first step. The first keeps
@@ -9458,13 +9470,6 @@ kbd {
   gap: 12px;
 }
 
-.masthead .current-person {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.masthead.tighter .current-person span,
 .masthead.tight .palette-open-label {
   display: none;
 }
@@ -9477,10 +9482,14 @@ kbd {
   gap: 8px;
 }
 
-/* The second: everything closer still, and the tabs and the date set a little smaller. */
+/* The second: everything closer still, the tabs and the date set a little smaller, and Current profile only its mark. */
 .masthead.tighter {
   gap: 8px;
   padding: 0 8px 0 10px;
+}
+
+.masthead.tighter .current-person span {
+  display: none;
 }
 
 .masthead.tighter .tab {
@@ -9525,6 +9534,21 @@ kbd {
 
 .masthead.keyless .masthead-side > .palette-open {
   padding: 4px 7px;
+}
+
+/* And last the words of Reload data, whose mark stands in for them: its title still names it. Portuguese with a count
+   on the Changes tab needs it at 960. */
+.masthead.wordless .reload-data {
+  display: inline-flex;
+  align-items: center;
+}
+
+.masthead.wordless .reload-data svg {
+  display: block;
+}
+
+.masthead.wordless .reload-data span {
+  display: none;
 }
 
 /* The palette: a search box over the window, near its top, and as tall whatever it found, so that it does not jump as

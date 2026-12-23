@@ -908,8 +908,18 @@ function App() {
               </span>
             ))}
           {connection ? (
-            <button onClick={reload} disabled={!idle} title={withShortcut(appText.reload, SHORTCUTS.reload)}>
-              {appText.reload}
+            <button
+              className="reload-data"
+              aria-label={appText.reload}
+              onClick={reload}
+              disabled={!idle}
+              title={withShortcut(appText.reload, SHORTCUTS.reload)}
+            >
+              {/* On show only in the narrowest masthead, in place of the words (see mastheadFit.ts). */}
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M16.1 12.2a6.5 6.5 0 1 1-1.5-6.8l1.9 2.1m0-4v4h-4" />
+              </svg>
+              <span>{appText.reload}</span>
             </button>
           ) : (
             <button onClick={detect} disabled={!idle} title={withShortcut(appText.refresh, SHORTCUTS.reload)}>
